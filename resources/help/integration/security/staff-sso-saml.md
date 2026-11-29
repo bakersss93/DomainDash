@@ -13,51 +13,51 @@ This article is a short version. The full guide, including PowerShell snippets a
 
 > **Note:** Assigning *groups* to an Entra enterprise application needs Microsoft Entra ID P1 or higher. On the Free tier you can only assign users, and group-to-role mapping will not work as described.
 
+The connection page is laid out in the order you work: **Values for Microsoft Entra**, **Values from Microsoft Entra**, **Group to role mapping**, **Connection options**. It also has a **Setup guide** button (this article) and a short **Steps in Microsoft Entra** checklist.
+
 ## 1. Create the enterprise application in Entra
 
 1. Sign in at entra.microsoft.com and go to **Identity > Applications > Enterprise applications > New application > Create your own application**.
 2. Name it `{company}` and choose **Integrate any other application you don't find in the gallery (Non-gallery)**.
 3. Open **Properties** and set **Assignment required?** to **Yes**.
 4. Open **Users and groups > Add user/group**. Assign security groups, for example `DD-Administrators` and `DD-Technicians`. Note each group's **Object ID** (Groups > the group > Overview).
-5. Open **Single sign-on > SAML**.
+5. Open **Single sign-on > SAML** and leave the tab open.
 
-## 2. Create the connection in {company}
+## 2. Open the new connection in {company}
 
-1. Open **Admin > Settings > Single sign-on** and select the new-connection button under **Staff SAML connections**.
-2. **Name**: for example `Staff sign-in` (only admins see it).
-3. **Allowed email domains**: your staff email domain(s), one per line, for example `contoso.com`.
-4. **Entra tenant ID (Directory ID)**: Entra > Overview > Tenant ID.
-5. Select **Create connection**. The page now shows **Values to paste into Microsoft Entra**.
+Open **Admin > Settings > Single sign-on** and select the new-connection button under **Staff SAML connections**. The first card, **Values for Microsoft Entra**, is filled in straight away, each value with a **Copy** button. The URLs contain this connection's ID, which is reserved when the page opens and used when you save, so they do not change.
 
-## 3. Finish in Entra
+## 3. Paste the values into Entra
 
-In **Single sign-on > SAML > Basic SAML Configuration > Edit** paste the three values from {company}:
+In **Single sign-on > SAML > Basic SAML Configuration > Edit** paste the values, using the same names Entra shows:
 
 | Entra field | {company} value |
 |---|---|
 | Identifier (Entity ID) | `{app_url}/saml/<connection-id>/metadata` |
 | Reply URL (Assertion Consumer Service URL) | `{app_url}/saml/<connection-id>/acs` |
-| Sign-on URL | `{app_url}/saml/<connection-id>/login` |
+| Sign on URL (Optional) | `{app_url}/saml/<connection-id>/login` |
+| Relay State (Optional) | leave blank |
+| Logout URL (Optional) | leave blank |
 
-Leave Relay State and Logout URL empty. The Sign-on URL matters: {company} refuses sign-ins that were not started from {company}.
+The Sign on URL matters: {company} refuses sign-ins that were not started from {company}.
 
 In **Attributes & Claims**:
 
-- Keep the defaults for object ID, tenant ID and email. If your users have no `mail` value, change the email claim to `user.userprincipalname`.
-- **Add a group claim > Groups assigned to the application**, source attribute **Group ID**. Use "assigned to the application" on purpose: with "All groups", users in more than 150 groups get no groups.
+- Entra sends the object ID (`objectidentifier`), tenant ID (`tenantid`) and display name claims by default. Nothing to add.
+- Email: the default claim is `user.mail`. If your users have no `mail` value, change its source to `user.userprincipalname`.
+- **You must add the group claim**: **Add a group claim > Security groups**, source attribute **Group ID**. Choose **Groups assigned to the application** to avoid the 150-group limit, where users in more groups get no groups at all. Leave "Customize the name of the group claim" unticked.
 
 In **SAML Certificates**, sign the SAML assertion with SHA-256 and copy the **App Federation Metadata Url**.
 
-## 4. Import metadata and map groups
+## 4. Bring the Entra values back and map groups
 
-Back in {company}, open the connection:
+Back in {company}, on the same page:
 
-1. Paste the **App Federation Metadata URL**, tick **Fetch the metadata URL now and fill the fields below**, and save. (Or paste the XML in **...or paste Federation Metadata XML**.)
-2. **Entra group to role mapping**: each staff role is listed. Paste the Object IDs of the groups whose members should get it, one per line. Customer roles are never listed.
-3. **Default role (when no group matches)**: leave it on **None (deny)** so people in no mapped group cannot sign in.
-4. **Create accounts automatically on first sign-in**: on if staff should be created from Entra, off to require an existing account.
-5. **Trust Microsoft for MFA**: tick only if an Entra Conditional Access policy requires MFA for this application.
-6. Tick **Enabled** and save. Use **Check configuration**, then **Test sign-in** in a private window.
+1. **Values from Microsoft Entra**: paste the **App Federation Metadata URL** (preferred). Or paste the metadata XML, or enter the values by hand: **Entra tenant ID (Directory ID)**, **Login URL (Identity Provider Single Sign-On URL)**, **Microsoft Entra Identifier (Identity Provider Issuer)** and **Certificate (Base64)** (upload the `.cer` file or paste it).
+2. Under each certificate, **Certificate information** shows what {company} read from the certificate itself: subject, serial number, signature algorithm, valid from and to, and SHA-1 and SHA-256 thumbprints. It warns when fewer than 60 days remain.
+3. **Group to role mapping**: each staff role is listed. Paste the Object IDs of the groups whose members should get it, one per line. Customer roles are never listed. Leave **Default role (when no group matches)** on **None (deny)** so people in no mapped group cannot sign in.
+4. **Connection options**: set the **Name** and **Allowed email domains** (your staff domains, one per line, for example `contoso.com`). Tick **Create accounts automatically on first sign-in** if staff should be created from Entra, or leave it off to require an existing account. Tick **Trust Microsoft for MFA** only if an Entra Conditional Access policy requires MFA for this application.
+5. Tick **Enabled** and select **Create connection**. Use **Check configuration**, then **Test sign-in** in a private window.
 
 Roles are re-read from the groups at every sign-in. Removing someone from a group removes the role (and their sessions) at their next sign-in attempt.
 
@@ -74,7 +74,7 @@ Mapped groups can point at the staff roles, **Administrator** and **Technician**
 
 ## Certificate rollover
 
-Before the SAML certificate expires: add a **New Certificate** in Entra (inactive), select **Refresh certificates from metadata URL** in {company} so both are trusted, then **Make certificate active** in Entra, test, and remove the old one. **Check configuration** warns 30 days before expiry.
+Before the SAML certificate expires: add a **New Certificate** in Entra (inactive), select **Refresh certificates from metadata URL** in {company} (or upload it as the **Second certificate**) so both are trusted, then **Make certificate active** in Entra, test, and remove the old one. The form and **Check configuration** warn 60 days before expiry.
 
 ## Safety rules that always apply
 
@@ -82,7 +82,7 @@ Before the SAML certificate expires: add a **New Certificate** in Entra (inactiv
 - Staff accounts cannot use client Microsoft sign-in, and client accounts cannot use staff SAML.
 - Every attempt, success or failure with the reason, is written to **Admin > Audit Logs** as an `sso.*` security event.
 - Single logout is not implemented: logging out of {company} ends the {company} session only.
-- Changing `APP_URL` changes the values in Entra. Update all three values.
+- Changing `APP_URL` changes the values in Entra. Update Identifier, Reply URL and Sign on URL.
 
 ## Troubleshooting (common)
 

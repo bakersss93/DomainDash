@@ -54,7 +54,7 @@ class SsoTenantIsolationTest extends SsoTestCase
             'domains' => 'CONTOSO.com',
         ];
 
-        $this->actingAs($this->admin())->post(route('admin.sso.store'), $payload)->assertSessionHasErrors('domains');
+        $this->actingAs($this->admin())->storeConnection($payload)->assertSessionHasErrors('domains');
     }
 
     public function test_database_enforces_domain_uniqueness_across_connections(): void

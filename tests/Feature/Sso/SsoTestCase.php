@@ -32,6 +32,14 @@ abstract class SsoTestCase extends TestCase
         $this->idpKey = SamlFixture::keyPair();
     }
 
+    /** Submit the create form the way a browser does: open it first (reserves the connection UUID in the session). */
+    protected function storeConnection(array $payload)
+    {
+        $this->get(route('admin.sso.create'));
+
+        return $this->post(route('admin.sso.store'), $payload + ['connection_uuid' => (string) session('sso_pending_connection_uuid')]);
+    }
+
     protected function staffConnection(array $attrs = [], array $domains = ['contoso.com']): SamlConnection
     {
         return SamlFixture::connection($attrs + ['type' => 'staff'], $domains, $this->idpKey);

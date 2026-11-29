@@ -152,6 +152,7 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::get('/sso/create', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'create'])->name('admin.sso.create');
         Route::post('/sso/microsoft', [\App\Http\Controllers\Admin\LoginPolicyController::class, 'updateMicrosoft'])->name('admin.sso.microsoft');
         Route::post('/sso', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'store'])->name('admin.sso.store');
+        Route::post('/sso/certificate-info', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'certificateInfo'])->name('admin.sso.certificate-info');
         Route::post('/sso/settings', [\App\Http\Controllers\Admin\LoginPolicyController::class, 'updatePolicy'])->name('admin.sso.settings');
         Route::get('/sso/{connection}', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'edit'])->name('admin.sso.edit');
         Route::put('/sso/{connection}', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'update'])->name('admin.sso.update');

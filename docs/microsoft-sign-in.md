@@ -31,8 +31,10 @@ Safety rules that always apply:
 
 # Part 1. Staff sign-in (SAML) with Entra group mapping
 
-You will do some work in Entra, some in DomainDash, then finish in Entra. DomainDash only shows the three URLs for Entra
-after the connection has been saved once, so expect to visit Entra twice.
+The new-connection page in DomainDash shows the three values Entra asks for **before you save anything**, so you only need
+to visit Entra once. The page is laid out in the same order as the work: (1) values for Entra, (2) values from Entra,
+(3) group to role mapping, (4) connection options. Select **Setup guide** at the top of the page to open this procedure
+in a new tab.
 
 Licensing note: assigning *groups* to an enterprise application needs Microsoft Entra ID P1 or higher. On the Free tier
 you can only assign individual users and the groups claim will not work as described.
@@ -45,47 +47,63 @@ you can only assign individual users and the groups claim will not work as descr
 3. Open **Properties** and set **Assignment required?** to **Yes**. Save. (Only assigned people can sign in.)
 4. Open **Users and groups > Add user/group**. Create (or reuse) security groups, for example `DD-Administrators`
    and `DD-Technicians`, and assign them to the app. Note each group's **Object ID** (Groups > the group > Overview).
-5. Open **Single sign-on > SAML**.
+5. Open **Single sign-on > SAML**. Leave this tab open.
 
-## 1B. Create the connection in DomainDash
+## 1B. Open the new connection in DomainDash
 
-1. **Settings > Single sign-on > Staff SAML connection**.
-2. **Name**: for example `Staff sign-in` (only admins see it).
-3. **Allowed email domains**: your staff email domain(s), one per line, for example `contoso.com`.
-4. **Entra tenant ID**: Entra > Overview > Tenant ID.
-5. Save. The page now shows **Values to paste into Microsoft Entra**.
+**Settings > Single sign-on > Staff SAML connections > new connection.** The first card, **Values for Microsoft Entra**,
+is already filled in. Each value has a **Copy** button. The URLs contain this connection's ID, which is reserved when
+the page opens and used when you save, so they will not change. They are built from `APP_URL`.
 
-## 1C. Finish in Entra
+## 1C. Paste the values into Entra
 
-In the enterprise app, **Single sign-on > SAML > Basic SAML Configuration > Edit**:
+In the enterprise app, **Single sign-on > SAML > Basic SAML Configuration > Edit**. Use the names exactly as Entra shows them:
 
-| Entra field | Value (copy from the DomainDash connection page) |
+| Entra field | DomainDash value (card "Values for Microsoft Entra") |
 |---|---|
 | Identifier (Entity ID) | `https://<your-domain>/saml/<connection-id>/metadata` |
 | Reply URL (Assertion Consumer Service URL) | `https://<your-domain>/saml/<connection-id>/acs` |
-| Sign-on URL | `https://<your-domain>/saml/<connection-id>/login` |
+| Sign on URL (Optional) | `https://<your-domain>/saml/<connection-id>/login` |
+| Relay State (Optional) | leave blank |
+| Logout URL (Optional) | leave blank (single logout is not supported) |
 
-Leave Relay State and Logout URL empty. The Sign-on URL matters: DomainDash refuses sign-ins that were not started from
-DomainDash, so the app tile in myapps.microsoft.com must start from this URL.
+The Sign on URL matters: DomainDash refuses sign-ins that were not started from DomainDash, so the app tile in
+myapps.microsoft.com must start from this URL.
 
-**Attributes & Claims > Edit**:
+**Attributes & Claims > Edit**. Entra's defaults already match what DomainDash reads:
 
-* Keep the defaults for object ID, tenant ID and email. If your users have no `mail` value, change the email claim to `user.userprincipalname`.
-* **Add a group claim > Groups assigned to the application**, Source attribute **Group ID**. Use "assigned to the application" on purpose: with "All groups", a user in more than 150 groups gets no groups at all.
+| What DomainDash reads | Claim name | In Entra |
+|---|---|---|
+| Entra user object ID (required) | `http://schemas.microsoft.com/identity/claims/objectidentifier` | sent by default, nothing to add |
+| Entra tenant ID (required) | `http://schemas.microsoft.com/identity/claims/tenantid` | sent by default, nothing to add |
+| Email | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress` (falls back to the NameID when that is an email address) | default is `user.mail`. If your users have no `mail` value, change the source to `user.userprincipalname` |
+| Display name | `http://schemas.microsoft.com/identity/claims/displayname` | sent by default |
+| Groups | `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups` | **you must add this**: **Add a group claim > Security groups**, Source attribute **Group ID** (or "Groups assigned to the application"). Do not tick "Customize the name of the group claim" |
+
+Use **Security groups** with **Group ID** together with the assignment in step 1A: with "All groups", a user in more than
+150 groups gets a group-overage reference instead of the list, and DomainDash refuses that sign-in with a clear message.
+Choose **Groups assigned to the application** to avoid it.
 
 **SAML Certificates**: signing option **Sign SAML assertion**, algorithm SHA-256. Copy the **App Federation Metadata Url**.
 
-## 1D. Import metadata and map groups
+## 1D. Bring the Entra values back and map groups
 
-Back in DomainDash, open the connection:
+Back on the DomainDash connection page:
 
-1. Paste the **App Federation Metadata URL**, tick **Fetch the metadata URL now**, save. (Or paste the downloaded Federation Metadata XML.)
-2. **Entra group to role mapping**: DomainDash lists every **staff role** (read from the roles table, so custom roles appear
-   automatically; customer roles are never listed). For each role paste the Object IDs of the groups whose members should get it, one per line.
-3. **Default role**: leave on *None (deny)* so people in no mapped group cannot sign in.
-4. **Create accounts automatically on first sign-in**: on if you want staff created from Entra; off to require an existing account.
-5. **Trust Microsoft for MFA**: tick only if an Entra Conditional Access policy requires MFA for the DomainDash app.
-6. Tick **Enabled**, save, then use **Check configuration** and **Test sign-in** in a private window.
+1. **Values from Microsoft Entra**: paste the **App Federation Metadata URL** (preferred; the box "Import from this URL when
+   I save" is ticked for new connections). Or paste the metadata XML. Or enter the values by hand: **Entra tenant ID
+   (Directory ID)**, **Login URL (Identity Provider Single Sign-On URL)**, **Microsoft Entra Identifier (Identity Provider
+   Issuer)**, and the **Certificate (Base64)**, which you can upload as the `.cer` file or paste.
+2. Once a certificate is present DomainDash shows **Certificate information** read from the certificate itself: subject,
+   serial number, signature algorithm, valid from and to, and the SHA-1 and SHA-256 thumbprints. Compare the thumbprint with
+   the one Entra shows. A warning appears when fewer than 60 days remain.
+3. **Group to role mapping**: DomainDash lists every **staff role** (read from the roles table; customer roles are never
+   listed). For each role paste the Object IDs of the groups whose members should get it, one per line.
+   **Default role (when no group matches)**: leave on *None (deny)* so people in no mapped group cannot sign in.
+4. **Connection options**: **Name** and **Allowed email domains** (your staff domains, one per line).
+   **Create accounts automatically on first sign-in**: on to create staff from Entra, off to require an existing account.
+   **Trust Microsoft for MFA**: tick only if an Entra Conditional Access policy requires MFA for the DomainDash app.
+5. Tick **Enabled**, select **Create connection**, then use **Check configuration** and **Test sign-in** in a private window.
 
 Roles are re-read from the groups on **every** sign-in. Removing someone from the group removes the role (and their sessions)
 at their next sign-in attempt. Signing in again with no mapped group is refused.
@@ -93,8 +111,9 @@ at their next sign-in attempt. Signing in again with no mapped group is refused.
 ## 1E. Certificate rollover (before the 3-year expiry)
 
 1. Entra > SAML Certificates > **New Certificate** (inactive). 2. In DomainDash click **Refresh certificates from metadata URL**
-(or paste it into *Second signing certificate*) and save; both are now trusted. 3. In Entra **Make certificate active**.
-4. Test, then remove the old certificate. **Check configuration** warns 30 days before expiry.
+(or upload or paste it into **Second certificate (Base64, for rollover)**) and save; both are now trusted and each shows its own
+Certificate information. 3. In Entra **Make certificate active**. 4. Test, then remove the old certificate.
+The form warns 60 days before expiry; **Check configuration** does too.
 
 ## 1F. Optional: PowerShell (Microsoft.Graph) for the staff app
 

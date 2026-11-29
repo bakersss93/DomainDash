@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SamlConnection;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Saml\CertificateInfo;
 use App\Services\Saml\ConnectionValidator;
 use App\Services\Saml\MetadataImporter;
 use App\Services\Saml\SamlException;
@@ -15,11 +16,14 @@ use App\Services\Microsoft\MicrosoftSettings;
 use App\Services\Saml\SsoPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Administrator-only (route group `role:Administrator`). */
 class SamlConnectionsController extends Controller
 {
+    private const PENDING_UUID_KEY = 'sso_pending_connection_uuid';
+
     public function __construct(private ConnectionValidator $validator, private MetadataImporter $importer, private SamlService $saml)
     {
     }
@@ -50,26 +54,55 @@ class SamlConnectionsController extends Controller
             'enabled' => false,
         ]);
 
-        return view('admin.sso.form', $this->formData($connection));
+        // Pre-generate the UUID so the Entra values can be shown before the first save. It is bound to this
+        // session and reused until it is consumed, so reloads and validation errors keep the same URLs.
+        $uuid = (string) session(self::PENDING_UUID_KEY);
+        if (! $this->isFreshUuid($uuid)) {
+            $uuid = (string) Str::uuid();
+            session([self::PENDING_UUID_KEY => $uuid]);
+        }
+
+        return view('admin.sso.form', $this->formData($connection) + ['pendingUuid' => $uuid]);
     }
 
     public function store(Request $request)
     {
+        $uuid = strtolower((string) $request->input('connection_uuid'));
+        $sessionUuid = (string) session(self::PENDING_UUID_KEY);
+        if (! hash_equals($sessionUuid, $uuid) || ! $this->isFreshUuid($uuid)) {
+            session()->forget(self::PENDING_UUID_KEY);
+            throw ValidationException::withMessages(['connection_uuid' => ['The connection ID on this form is not valid or was already used. The form has been reset: re-check the Entra values shown at the top of the page, then submit again.']]);
+        }
+
         [$data, $errors] = $this->prepare($request, null);
         $this->throwIf($errors);
 
-        $connection = DB::transaction(function () use ($data) {
-            $c = SamlConnection::create(collect($data)->except('domains')->all());
+        $connection = DB::transaction(function () use ($data, $uuid) {
+            $c = (new SamlConnection())->forceFill(['uuid' => $uuid] + collect($data)->except('domains')->all());
+            $c->save();
             $c->syncDomains($data['domains']);
 
             return $c;
         });
+        session()->forget(self::PENDING_UUID_KEY);
 
         AuditLogger::logAction('sso.connection.created', $connection, "Created SSO connection {$connection->name} ({$connection->type})", [
             'new_values' => $this->auditValues($connection),
         ]);
 
         return redirect()->route('admin.sso.edit', $connection)->with('status', 'Connection created. Paste the values below into Microsoft Entra, then enable it.');
+    }
+
+    /** Live preview of a pasted / uploaded certificate (parsed server side; the file name is never used). */
+    public function certificateInfo(Request $request)
+    {
+        $cert = $this->validator->normaliseCert((string) $request->input('cert', ''));
+        abort_if(strlen($cert) > 20000, 422);
+
+        return response()->json([
+            'ok' => $cert === '' || CertificateInfo::describe($cert) !== null,
+            'html' => $cert === '' ? '' : view('admin.sso.partials.cert-info', ['info' => CertificateInfo::describe($cert)])->render(),
+        ]);
     }
 
     public function edit(SamlConnection $connection)
@@ -168,8 +201,8 @@ class SamlConnectionsController extends Controller
             $info[] = "{$label} expires {$until->toDateString()}";
             if ($until->isPast()) {
                 $problems[] = "{$label} has expired.";
-            } elseif ($until->lt(now()->addDays(30))) {
-                $problems[] = "{$label} expires within 30 days.";
+            } elseif ($until->lt(now()->addDays(CertificateInfo::WARN_DAYS))) {
+                $problems[] = "{$label} expires within ".CertificateInfo::WARN_DAYS." days.";
             }
         }
 
@@ -237,6 +270,13 @@ class SamlConnectionsController extends Controller
         [$data, $errors] = $this->validator->validate($in, $existing);
 
         return [$data, $importErrors + $errors];
+    }
+
+    /** A canonical lower-case v4 UUID that no connection uses yet. */
+    private function isFreshUuid(string $uuid): bool
+    {
+        return (bool) preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $uuid)
+            && ! SamlConnection::query()->where('uuid', $uuid)->exists();
     }
 
     private function throwIf(array $errors): void

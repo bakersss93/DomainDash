@@ -81,19 +81,35 @@ class SamlConnection extends Model
         return array_values(array_filter([$this->idp_x509_cert, $this->idp_x509_cert_2]));
     }
 
-    // SP values the admin pastes into Entra.
+    // SP values the admin pastes into Entra. They derive from APP_URL (the root URL is forced to it) and the UUID only,
+    // so the create form can show them before the row exists.
+    public static function spEntityIdFor(string $uuid): string
+    {
+        return url('/saml/'.$uuid.'/metadata');
+    }
+
+    public static function acsUrlFor(string $uuid): string
+    {
+        return url('/saml/'.$uuid.'/acs');
+    }
+
+    public static function loginUrlFor(string $uuid): string
+    {
+        return url('/saml/'.$uuid.'/login');
+    }
+
     public function spEntityId(): string
     {
-        return url('/saml/'.$this->uuid.'/metadata');
+        return self::spEntityIdFor($this->uuid);
     }
 
     public function acsUrl(): string
     {
-        return url('/saml/'.$this->uuid.'/acs');
+        return self::acsUrlFor($this->uuid);
     }
 
     public function loginUrl(): string
     {
-        return url('/saml/'.$this->uuid.'/login');
+        return self::loginUrlFor($this->uuid);
     }
 }

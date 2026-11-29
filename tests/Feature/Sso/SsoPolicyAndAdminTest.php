@@ -152,7 +152,7 @@ class SsoPolicyAndAdminTest extends SsoTestCase
         $this->actingAs($tech);
         $this->get(route('admin.sso.index'))->assertForbidden();
         $this->get(route('admin.sso.edit', $c))->assertForbidden();
-        $this->post(route('admin.sso.store'), $this->payload())->assertForbidden();
+        $this->storeConnection($this->payload())->assertForbidden();
         $this->put(route('admin.sso.update', $c), $this->payload())->assertForbidden();
         $this->delete(route('admin.sso.destroy', $c))->assertForbidden();
         $this->post(route('admin.sso.settings'), ['staff_login' => 'both', 'client_login' => 'both'])->assertForbidden();
@@ -163,7 +163,7 @@ class SsoPolicyAndAdminTest extends SsoTestCase
     {
         $this->actingAs($this->admin());
 
-        $this->post(route('admin.sso.store'), $this->payload())->assertSessionHasNoErrors();
+        $this->storeConnection($this->payload())->assertSessionHasNoErrors();
         $c = SamlConnection::firstOrFail();
         $this->assertSame(['contoso.com', 'fabrikam.com'], $c->domainList());
         $this->assertSame([['group_id' => '11111111-1111-1111-1111-111111111111', 'role' => 'Technician']], $c->group_role_map);
@@ -191,7 +191,7 @@ class SsoPolicyAndAdminTest extends SsoTestCase
     {
         $this->actingAs($this->admin());
 
-        $this->post(route('admin.sso.store'), $this->payload(['type' => 'client']))->assertSessionHasNoErrors();
+        $this->storeConnection($this->payload(['type' => 'client']))->assertSessionHasNoErrors();
         $this->assertSame('staff', SamlConnection::firstOrFail()->type);
         $this->get(route('admin.sso.create', ['type' => 'client']))->assertOk()->assertDontSee('client_id');
         $this->get(route('admin.sso.index'))->assertOk()->assertDontSee('Client connection');
@@ -208,25 +208,25 @@ class SsoPolicyAndAdminTest extends SsoTestCase
         $page->assertDontSee('group_map[Customer]', false)->assertDontSee('group_map[Viewer]', false);
 
         $payload = $this->payload(['group_role_map' => null, 'group_map' => ['Administrator' => '', 'Auditor' => "AAAAAAAA-0000-0000-0000-000000000001\n11111111-1111-1111-1111-111111111111"]]);
-        $this->post(route('admin.sso.store'), $payload)->assertSessionHasNoErrors();
+        $this->storeConnection($payload)->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing([
             ['group_id' => 'aaaaaaaa-0000-0000-0000-000000000001', 'role' => 'Auditor'],
             ['group_id' => '11111111-1111-1111-1111-111111111111', 'role' => 'Auditor'],
         ], SamlConnection::firstOrFail()->group_role_map);
 
         // A customer role can never be mapped.
-        $this->post(route('admin.sso.store'), $this->payload(['domains' => 'other.org', 'group_map' => ['Customer' => '22222222-2222-2222-2222-222222222222']]))->assertSessionHasErrors('group_role_map');
+        $this->storeConnection($this->payload(['domains' => 'other.org', 'group_map' => ['Customer' => '22222222-2222-2222-2222-222222222222']]))->assertSessionHasErrors('group_role_map');
     }
 
     public function test_tenant_id_must_match_entity_id_and_urls_must_be_safe(): void
     {
         $this->actingAs($this->admin());
 
-        $this->post(route('admin.sso.store'), $this->payload(['entra_tenant_id' => '99999999-9999-9999-9999-999999999999']))->assertSessionHasErrors('idp_entity_id');
-        $this->post(route('admin.sso.store'), $this->payload(['idp_sso_url' => 'http://login.example.com/saml']))->assertSessionHasErrors('idp_sso_url');
-        $this->post(route('admin.sso.store'), $this->payload(['idp_sso_url' => 'https://169.254.169.254/saml']))->assertSessionHasErrors('idp_sso_url');
-        $this->post(route('admin.sso.store'), $this->payload(['idp_x509_cert' => 'not a cert']))->assertSessionHasErrors('idp_x509_cert');
-        $this->post(route('admin.sso.store'), $this->payload(['domains' => '']))->assertSessionHasErrors('domains'); // enabled needs domains
+        $this->storeConnection($this->payload(['entra_tenant_id' => '99999999-9999-9999-9999-999999999999']))->assertSessionHasErrors('idp_entity_id');
+        $this->storeConnection($this->payload(['idp_sso_url' => 'http://login.example.com/saml']))->assertSessionHasErrors('idp_sso_url');
+        $this->storeConnection($this->payload(['idp_sso_url' => 'https://169.254.169.254/saml']))->assertSessionHasErrors('idp_sso_url');
+        $this->storeConnection($this->payload(['idp_x509_cert' => 'not a cert']))->assertSessionHasErrors('idp_x509_cert');
+        $this->storeConnection($this->payload(['domains' => '']))->assertSessionHasErrors('domains'); // enabled needs domains
         $this->assertSame(0, SamlConnection::count());
     }
 
@@ -269,7 +269,7 @@ class SsoPolicyAndAdminTest extends SsoTestCase
     {
         $this->actingAs($this->admin());
 
-        $this->post(route('admin.sso.store'), $this->payload([
+        $this->storeConnection($this->payload([
             'idp_entity_id' => '', 'idp_sso_url' => '', 'idp_x509_cert' => '', 'entra_tenant_id' => '',
             'metadata_xml' => $this->metadataXml($this->idpKey),
         ]))->assertSessionHasNoErrors();
