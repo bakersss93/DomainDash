@@ -7,6 +7,7 @@
         'sync_halo_assets' => 'Sync enabled asset types (domains, internet, hosting, SSL) to and from HaloPSA',
         'sync_itglue' => 'Sync enabled asset types (domains, internet, hosting, SSL) to IT Glue',
         'sync_microsoft_partner' => 'Sync Microsoft partner customer tenants (Settings > Microsoft Partner)',
+        'sync_microsoft_365' => 'Sync Microsoft 365 licences and licensed users of mapped client tenants (Services > Microsoft 365)',
     ];
 @endphp
 <x-settings.form-card area="sync" tab="schedule" title="Scheduled syncs" :description="'Server timezone: '.date_default_timezone_get().'. Cron must run php artisan schedule:run every minute.'" save="Save schedule">

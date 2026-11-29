@@ -39,6 +39,7 @@ class ScheduleRegistrar
         self::scheduleSyncTask($schedule, $syncSchedule['sync_halo_assets'] ?? [], 'sync-halo-assets', 'sync-halo-assets', $timezone);
         self::scheduleSyncTask($schedule, $syncSchedule['sync_itglue'] ?? [], 'sync-itglue', 'sync-itglue', $timezone);
         self::scheduleSyncTask($schedule, $syncSchedule['sync_microsoft_partner'] ?? [], 'sync-microsoft-partner', 'sync-microsoft-partner', $timezone);
+        self::scheduleSyncTask($schedule, $syncSchedule['sync_microsoft_365'] ?? [], 'sync-microsoft-365', 'sync-microsoft-365', $timezone);
 
         // Halo / IT Glue local mirrors (queued; no-ops when the integration is not configured).
         // Pushes to Halo / IT Glue stay on the admin-configured sync_halo_assets / sync_itglue tasks above.

@@ -16,6 +16,11 @@ class ClientTenantChange
     /** @param array $originalValues the client's attributes before the update */
     public static function revokeAndAudit(Client $client, array $originalValues): int
     {
+        // Licence snapshots, consent state and billing links belong to the old tenant.
+        if (strtolower((string) ($originalValues['microsoft_tenant_id'] ?? '')) !== strtolower((string) $client->microsoft_tenant_id)) {
+            \App\Services\Microsoft\Licensing\M365Sync::purgeClient($client->id);
+        }
+
         $revoked = 0;
         foreach ($client->users()->get() as $u) {
             $revoked += SessionRevoker::revoke($u);

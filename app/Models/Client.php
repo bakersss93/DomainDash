@@ -43,6 +43,21 @@ class Client extends Model
         return $this->hasOne(PartnerCustomerTenant::class, 'tenant_id', 'microsoft_tenant_id');
     }
 
+    public function m365Subscriptions()
+    {
+        return $this->hasMany(M365Subscription::class);
+    }
+
+    public function m365UserLicenses()
+    {
+        return $this->hasMany(M365UserLicense::class);
+    }
+
+    public function m365State()
+    {
+        return $this->hasOne(M365TenantState::class);
+    }
+
     public function users()
     {
         return $this->belongsToMany(User::class, 'client_user');

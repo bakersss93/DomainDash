@@ -66,6 +66,19 @@ class SyncDispatcher
         return $run;
     }
 
+    /** Microsoft 365 licence snapshots for every mapped client tenant, or one client. A live identical run is returned instead. */
+    public function refreshM365Licences(?int $clientId = null, ?int $userId = null, bool $automated = false): \App\Models\SyncRun
+    {
+        if ($run = SyncRun::active(\App\Jobs\SyncM365LicensingJob::PROVIDER, \App\Jobs\SyncM365LicensingJob::SCOPE, $clientId)) {
+            return $run;
+        }
+
+        $run = SyncRun::queue(\App\Jobs\SyncM365LicensingJob::PROVIDER, \App\Jobs\SyncM365LicensingJob::SCOPE, $clientId, $userId);
+        \App\Jobs\SyncM365LicensingJob::dispatch($run->id, $clientId, $automated);
+
+        return $run;
+    }
+
     public function refreshHaloClient(Client $client, ?int $userId = null): SyncRun
     {
         if ($run = SyncRun::active('halo', 'assets', $client->id)) {
