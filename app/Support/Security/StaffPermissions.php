@@ -16,6 +16,8 @@ class StaffPermissions
         'domain-pricing.view', 'domain-pricing.manage',
         // Integration set-up articles in Support > Help (API keys, certificates, SSO). Never for customer roles.
         'help.integrations.view',
+        // HaloPSA billing comparison for Microsoft 365 licences. Staff only: it shows what clients are billed.
+        'm365.billing',
     ];
 
     /** Role names that are internal staff roles. */

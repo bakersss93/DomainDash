@@ -20,7 +20,7 @@ class RolePermissionSeeder extends Seeder
             'internet.view','internet.order','internet.manage','internet.cancel','internet.diagnostics',
             'clients.view','clients.manage','users.view','users.manage','users.impersonate',
             'settings.manage','apikeys.manage','analytics.view','tickets.create','sync.run','domain-pricing.view','domain-pricing.manage',
-            'help.integrations.view'
+            'help.integrations.view','m365.view','m365.billing'
         ];
 
         foreach ($perms as $p) { Permission::findOrCreate($p); }
@@ -36,11 +36,11 @@ class RolePermissionSeeder extends Seeder
         $tech->syncPermissions([
             'domains.view','dns.manage','domains.transfer','domains.register','services.view','ssl.view',
             'internet.view','internet.order','internet.manage','tickets.create','domain-pricing.view',
-            'help.integrations.view'
+            'help.integrations.view','m365.view'
         ]);
 
         // Customer defaults (read-only on assigned resources + DNS manage as allowed via checkbox UI)
-        $cust->syncPermissions(['domains.view','services.view','ssl.view','internet.view','tickets.create']);
+        $cust->syncPermissions(['domains.view','services.view','ssl.view','internet.view','tickets.create','m365.view']);
 
         // Ensure an initial admin exists (in case InitialAdminSeeder didn't run)
         $existing = User::where('email', 'admin@domaindash.com')->exists();

@@ -1,6 +1,16 @@
 # Plan: Microsoft 365 services section (licence packages and assignments)
 
-Status: **plan only — not built.** Written Nov 2026 for review before any work starts.
+Status: **implemented (Nov 2026).** See docs/microsoft-partner-connection.md section 7 for how it works.
+
+Owner decisions applied: customers see packages AND which users hold which licence (`m365.view`, customer-grantable, granted to the Customer role by default); the existing Partner app is reused (made multi-tenant with delegated permissions); GDAP role is Global Reader; HaloPSA billing comparison is in the first release.
+
+Deviations from this plan:
+- One extra delegated scope pair for sign-in (`openid`, `profile`) and a single redirect URI that serves both the Authorise sign-in and the per-tenant admin consent answer.
+- Per-tenant consent is a first-class step (status per tenant, "Grant consent" via the tenant-wide admin consent URL); the Partner Center consent API is not used.
+- Only users that hold a licence are stored. SKU pools of 10,000+ seats (free/trial) are excluded from totals and warnings.
+- Billing: the link is per client + SKU to a HaloPSA recurring invoice line, with an explicit staff-only "Set HaloPSA to N" push (the Vocus flow also writes lines, so the same capability is offered). `m365.billing` is staff only.
+- Staff list/detail are available to Administrator and Technician with `m365.view`; authorise / disconnect / consent are Administrator only.
+- Product names ship as a full snapshot of Microsoft's CSV (not a subset) plus an admin command to refresh it.
 
 ## Goal
 

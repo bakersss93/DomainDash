@@ -85,6 +85,8 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::post('/tickets', [TicketController::class,'store'])->middleware('permission:tickets.create')->name('tickets.store');
 
         // Internet services: read-only customer view of the user's own clients' services (staff are sent to the admin page).
+        // Microsoft 365 licences of the user's own client (read-only; staff are sent to the admin page).
+        Route::get('/microsoft-365', [\App\Http\Controllers\CustomerM365Controller::class, 'index'])->middleware('permission:m365.view')->name('m365.index');
         Route::get('/internet', [\App\Http\Controllers\CustomerInternetController::class, 'index'])->middleware('permission:internet.view')->name('internet.index');
         Route::post('/internet/request-new', [\App\Http\Controllers\CustomerInternetController::class, 'requestNew'])->middleware(['permission:internet.order', 'throttle:6,10'])->name('internet.request-new');
         Route::get('/internet/{service}', [\App\Http\Controllers\CustomerInternetController::class, 'show'])->whereNumber('service')->middleware('permission:internet.view')->name('internet.show');
@@ -137,6 +139,21 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
             Route::put('/domains/pricing/{domainPricing}/common-domain', [DomainPricingController::class, 'updateCommonDomain'])
                 ->middleware(['role:Administrator|Technician', 'permission:domain-pricing.manage'])
                 ->name('admin.domains.pricing.common-domain');
+        });
+
+        // Microsoft 365 licensing (staff): list, client detail, sync and the HaloPSA billing comparison (m365.billing).
+        Route::prefix('admin/services/microsoft-365')->middleware(['role:Administrator|Technician', 'permission:m365.view'])->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\M365Controller::class, 'index'])->name('admin.m365.index');
+            Route::post('/sync', [\App\Http\Controllers\Admin\M365Controller::class, 'sync'])->middleware(['permission:sync.run', 'throttle:6,1'])->name('admin.m365.sync');
+            Route::get('/{client}', [\App\Http\Controllers\Admin\M365Controller::class, 'show'])->whereNumber('client')->name('admin.m365.show');
+            Route::post('/{client}/sync', [\App\Http\Controllers\Admin\M365Controller::class, 'syncClient'])->whereNumber('client')->middleware(['permission:sync.run', 'throttle:12,1'])->name('admin.m365.sync.client');
+            Route::middleware(['permission:m365.billing', 'throttle:30,1'])->group(function () {
+                Route::get('/{client}/halo/lines', [\App\Http\Controllers\Admin\M365Controller::class, 'haloLines'])->whereNumber('client')->name('admin.m365.halo.lines');
+                Route::put('/{client}/billing/{sku}', [\App\Http\Controllers\Admin\M365Controller::class, 'link'])->whereNumber('client')->name('admin.m365.billing.link');
+                Route::delete('/{client}/billing/{sku}', [\App\Http\Controllers\Admin\M365Controller::class, 'unlink'])->whereNumber('client')->name('admin.m365.billing.unlink');
+                Route::post('/{client}/billing-refresh', [\App\Http\Controllers\Admin\M365Controller::class, 'refreshBilling'])->whereNumber('client')->name('admin.m365.billing.refresh');
+                Route::post('/{client}/billing/{sku}/push', [\App\Http\Controllers\Admin\M365Controller::class, 'push'])->whereNumber('client')->middleware('throttle:12,1')->name('admin.m365.billing.push');
+            });
         });
 
         // Admin area
@@ -202,6 +219,11 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
             Route::post('/sync', [\App\Http\Controllers\Admin\MicrosoftPartnerController::class, 'sync'])->name('admin.partner.sync');
             Route::post('/tenants/{tenant}/map', [\App\Http\Controllers\Admin\MicrosoftPartnerController::class, 'map'])->whereNumber('tenant')->name('admin.partner.map');
             Route::delete('/tenants/{tenant}/map', [\App\Http\Controllers\Admin\MicrosoftPartnerController::class, 'clear'])->whereNumber('tenant')->name('admin.partner.clear');
+            // Licensing: partner admin sign-in (authorization code + PKCE), per-tenant admin consent, one redirect URI.
+            Route::post('/authorise', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'authorise'])->name('admin.partner.authorise');
+            Route::post('/disconnect', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'disconnect'])->name('admin.partner.disconnect');
+            Route::post('/consent/{client}', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'consent'])->whereNumber('client')->name('admin.partner.consent');
+            Route::get('/callback', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'callback'])->name('admin.partner.callback');
         });
         Route::get('/settings/{area}', [SettingsController::class,'area'])->where('area', '[a-z0-9-]+')->name('admin.settings.area');
         // Settings -> Vocus modals (JSON): PPPoE realms, service scopes and plans.

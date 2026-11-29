@@ -123,7 +123,7 @@
                 </li>
 
                 <!-- Services (with nested submenus for future expansion) -->
-                <li class="nav-item nav-section {{ request()->routeIs('admin.services.*') ? 'expanded' : '' }}">
+                <li class="nav-item nav-section {{ request()->routeIs('admin.services.*') || request()->routeIs('admin.m365.*') ? 'expanded' : '' }}">
                     <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
                         <span class="text">Services</span>
@@ -194,6 +194,14 @@
                                 </li>
                             </ul>
                         </li>
+                        @can('m365.view')
+                        <li class="nav-item">
+                            <a href="{{ route('admin.m365.index') }}" class="nav-link {{ request()->routeIs('admin.m365.*') ? 'active' : '' }}" @if(request()->routeIs('admin.m365.*')) aria-current="page" @endif>
+                                <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+                                <span class="text">Microsoft 365</span>
+                            </a>
+                        </li>
+                        @endcan
                     </ul>
                 </li>
 
@@ -208,6 +216,19 @@
                         <a href="{{ route('internet.index') }}" class="nav-link {{ request()->routeIs('internet.*') ? 'active' : '' }}" @if(request()->routeIs('internet.*')) aria-current="page" @endif>
                             <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>
                             <span class="text">Internet</span>
+                        </a>
+                    </li>
+                @endif
+
+                @php
+                    $__showCustomerM365 = $__navUser && ! $__navUser->isStaff() && $__navUser->can('m365.view')
+                        && $__navUser->clients()->whereNotNull('clients.microsoft_tenant_id')->where('clients.microsoft_tenant_id', '!=', '')->exists();
+                @endphp
+                @if($__showCustomerM365)
+                    <li class="nav-item">
+                        <a href="{{ route('m365.index') }}" class="nav-link {{ request()->routeIs('m365.*') ? 'active' : '' }}" @if(request()->routeIs('m365.*')) aria-current="page" @endif>
+                            <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+                            <span class="text">Microsoft 365</span>
                         </a>
                     </li>
                 @endif
