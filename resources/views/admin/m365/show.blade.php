@@ -17,9 +17,10 @@
     @if ($state?->consent_status === 'missing')
         <x-ui.alert variant="danger" title="Consent missing for this tenant">
             The customer tenant has not granted consent to the app. An Administrator can use "Grant consent" in Settings &rsaquo; Microsoft Partner &rsaquo; Licensing. It needs the Cloud Application Administrator or Application Administrator role in this customer's GDAP relationship, or the customer's own admin.
+            <x-ui.error-help :article="\App\Support\Help\HelpHint::LICENSING" />
         </x-ui.alert>
     @elseif ($state?->last_error_reason)
-        <x-ui.alert variant="danger" title="Last sync failed">{{ $state->last_error }}@if ($state->retry_after) (Microsoft asked to retry after {{ $state->retry_after }} seconds.)@endif</x-ui.alert>
+        <x-ui.alert variant="danger" title="Last sync failed">{{ \App\Support\Help\HelpHint::strip($state->last_error) }}@if ($state->retry_after) (Microsoft asked to retry after {{ $state->retry_after }} seconds.)@endif <x-ui.error-help :article="\App\Support\Help\HelpHint::LICENSING" /></x-ui.alert>
     @endif
     <p class="ui-muted" style="font-size:13px;margin-bottom:1rem;">
         Tenant <span style="font-family:monospace;">{{ $client->microsoft_tenant_id }}</span>

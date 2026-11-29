@@ -10,6 +10,7 @@
     <div class="dd-settings-page space-y-4">
         <x-ui.page-header title="Platform HTTPS" subtitle="Serve DomainDash over HTTPS with a Let's Encrypt (DNS-01 via Synergy) or uploaded certificate.">
             <x-slot name="actions">
+                <x-ui.help-link article="platform/platform-https" variant="primary" />
                 <x-ui.button variant="secondary" :href="route('admin.settings')">Back to settings</x-ui.button>
             </x-slot>
         </x-ui.page-header>

@@ -21,8 +21,21 @@
     $unmappedClients = $allClients->filter(fn ($c) => trim((string) $c->microsoft_tenant_id) === '')->values();
 @endphp
 @if (session('partner_error'))
-    <x-ui.alert variant="danger" title="Microsoft Partner">{{ session('partner_error') }}</x-ui.alert>
+    <x-ui.alert variant="danger" title="Microsoft Partner">{{ session('partner_error') }} <x-ui.error-help /></x-ui.alert>
 @endif
+
+<div class="dd-set-actions" style="justify-content:flex-start;margin-bottom:12px;">
+    <x-ui.help-link article="integrations/microsoft-partner-connection" variant="primary" />
+</div>
+
+<x-ui.setup-steps title="How mapping works" summary="Show how mapping works" :open="$mappedCount === 0">
+    <li><strong>Sync now</strong> reads your customer tenants from Microsoft (needs the Connection tab to be saved and tested).</li>
+    <li>For each unmapped tenant DomainDash shows a <strong>Suggested</strong> client, found from the tenant's default domain (matching a client's domains or email domains) or a similar name. Suggestions are never applied automatically.</li>
+    <li>Select <strong>Confirm suggestion</strong>, or type a client and select <strong>Map</strong> (<strong>Change</strong> if one is already set). <strong>Clear</strong> removes a mapping.</li>
+    <li>One tenant maps to one client. Mapping fills the client's <strong>Allowed Microsoft tenant ID</strong>, which keeps that client's users to their own Microsoft tenant for Sign in with Microsoft and Microsoft 365 licensing.</li>
+    <li>Any change signs the client's users out straight away and is written to the audit log. A tenant that drops out of Microsoft's list is flagged <strong>Not in last sync</strong>; its mapping is kept.</li>
+    <li>You can skip this tab and type a tenant ID by hand on the client's edit page instead.</li>
+</x-ui.setup-steps>
 
 <x-ui.card title="Customer tenants" :description="$total.' tenants synced, '.$mappedCount.' mapped to a DomainDash client. Mapping a tenant lets that client\'s users sign in with Microsoft from that tenant only. Changing a mapping signs the client\'s users out.'">
     <form method="GET" action="{{ route('admin.settings.area', 'microsoft-partner') }}" class="dd-set-actions" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px;">

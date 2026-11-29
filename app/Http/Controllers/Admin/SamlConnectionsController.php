@@ -160,11 +160,11 @@ class SamlConnectionsController extends Controller
         try {
             $meta = $this->importer->fromUrl($connection->metadata_url);
         } catch (SamlException $e) {
-            return back()->withErrors(['metadata_url' => $e->getMessage()]);
+            return back()->withErrors(['metadata_url' => $e->getMessage()])->with('error_help', \App\Support\Help\HelpHint::STAFF_SAML);
         }
 
         if ($meta['entra_tenant_id'] && $meta['entra_tenant_id'] !== strtolower($connection->entra_tenant_id)) {
-            return back()->withErrors(['metadata_url' => 'The metadata belongs to a different Entra tenant; refusing to apply it.']);
+            return back()->withErrors(['metadata_url' => 'The metadata belongs to a different Entra tenant; refusing to apply it.'])->with('error_help', \App\Support\Help\HelpHint::STAFF_SAML);
         }
 
         $old = $this->auditValues($connection);
@@ -217,7 +217,8 @@ class SamlConnectionsController extends Controller
         }
 
         return back()->with($problems ? 'sso_check_problems' : 'status', $problems ?: 'Configuration looks good. '.implode('; ', $info).'. Use "Test sign-in" to try it end to end.')
-            ->with('sso_check_info', $info);
+            ->with('sso_check_info', $info)
+            ->with($problems ? ['error_help' => \App\Support\Help\HelpHint::STAFF_SAML] : []);
     }
 
     /** Staff "Microsoft only" needs a working SAML connection: the last enabled one cannot be switched off or deleted. */

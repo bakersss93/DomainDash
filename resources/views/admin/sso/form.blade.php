@@ -17,9 +17,6 @@
         ];
     @endphp
     <style>
-        .sso-copy { display: flex; gap: .5rem; align-items: stretch; }
-        .sso-copy input { flex: 1 1 auto; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--dd-text-sm); }
-        .sso-copy .ui-btn { flex: 0 0 auto; min-width: 5.5rem; justify-content: center; }
         .sso-steps { list-style: decimal outside; margin: 0; padding-left: 1.25rem; display: grid; gap: .375rem; font-size: var(--dd-text-sm); color: var(--dd-text); }
         .sso-steps li::marker { color: var(--dd-accent-text); font-weight: 600; }
         .sso-details > summary { cursor: pointer; font-weight: 600; font-size: var(--dd-text-sm); }
@@ -44,8 +41,6 @@
         .sso-file { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
         .sso-file input[type=file] { font-size: var(--dd-text-sm); max-width: 100%; color: var(--dd-text-soft); }
         @media (max-width: 560px) {
-            .sso-copy { flex-direction: column; }
-            .sso-copy .ui-btn { width: 100%; }
             .sso-cert dl { grid-template-columns: 1fr; gap: 0; }
             .sso-cert dd { margin-bottom: .5rem; }
         }
@@ -54,7 +49,7 @@
         <x-ui.page-header :title="$c->exists ? 'Edit staff SSO connection' : 'New staff SSO connection'"
                           subtitle="Microsoft Entra ID (SAML 2.0) for your own staff. Copy the values from the first card into the Entra enterprise application, then bring the Entra values back here.">
             <x-slot name="actions">
-                <x-ui.button :href="route('help.show', ['security', 'staff-sso-saml'])" variant="primary" target="_blank" rel="noopener">Setup guide</x-ui.button>
+                <x-ui.help-link article="security/staff-sso-saml" variant="primary" />
                 <x-ui.button :href="route('admin.sso.index')" variant="secondary">Back</x-ui.button>
             </x-slot>
         </x-ui.page-header>
@@ -65,11 +60,13 @@
         @if (session('sso_check_problems'))
             <x-ui.alert variant="warning" title="Configuration check found problems">
                 <ul class="list-disc pl-5">@foreach ((array) session('sso_check_problems') as $p)<li>{{ $p }}</li>@endforeach</ul>
+                <x-ui.error-help :article="\App\Support\Help\HelpHint::STAFF_SAML" />
             </x-ui.alert>
         @endif
         @if ($errors->any())
             <x-ui.alert variant="danger" title="Please fix the following">
                 <ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                <x-ui.error-help :article="\App\Support\Help\HelpHint::STAFF_SAML" />
             </x-ui.alert>
         @endif
 
@@ -93,14 +90,7 @@
         <x-ui.card title="Values for Microsoft Entra" description="Enterprise application > Single sign-on > Basic SAML Configuration > Edit. Copy each value into the field with the same name.">
             <div class="sso-grid">
                 @foreach ($entraValues as $row)
-                    <div class="ui-field">
-                        <label class="ui-label" for="{{ $row['id'] }}">{{ $row['label'] }}</label>
-                        <div class="sso-copy">
-                            <input class="ui-input" id="{{ $row['id'] }}" type="text" readonly value="{{ $row['value'] }}" onclick="this.select()" aria-describedby="{{ $row['id'] }}-help">
-                            <button type="button" class="ui-btn ui-btn--secondary" data-sso-copy="{{ $row['id'] }}">Copy</button>
-                        </div>
-                        <p class="ui-help" id="{{ $row['id'] }}-help">{{ $row['hint'] }}</p>
-                    </div>
+                    <x-ui.copy-field :id="$row['id']" :label="$row['label']" :value="$row['value']" :hint="$row['hint']" />
                 @endforeach
                 <div class="sso-na">
                     <strong>Relay State (Optional) — leave blank</strong>
@@ -110,15 +100,8 @@
                     <strong>Logout URL (Optional) — leave blank</strong>
                     <span class="ui-help">Single logout is not supported: signing out of this platform does not sign you out of Microsoft.</span>
                 </div>
-                <div class="ui-field">
-                    <label class="ui-label" for="sso-v-metadata">Service provider metadata URL (optional, if your tool can import it)</label>
-                    <div class="sso-copy">
-                        <input class="ui-input" id="sso-v-metadata" type="text" readonly value="{{ \App\Models\SamlConnection::spEntityIdFor($uuid) }}" onclick="this.select()">
-                        <button type="button" class="ui-btn ui-btn--secondary" data-sso-copy="sso-v-metadata">Copy</button>
-                    </div>
-                </div>
+                <x-ui.copy-field id="sso-v-metadata" label="Service provider metadata URL (optional, if your tool can import it)" :value="\App\Models\SamlConnection::spEntityIdFor($uuid)" />
             </div>
-            <p class="ui-help" role="status" aria-live="polite" id="sso-copy-status" style="margin-top: .75rem;"></p>
             @unless ($c->exists)
                 <p class="ui-help">These URLs are final: they contain this connection's ID, which is reserved when you open this page and used when you select <strong>Create connection</strong>. They are built from the platform address ({{ rtrim(url('/'), '/') }}).</p>
             @endunless
@@ -252,28 +235,6 @@
 
     <script>
         (function () {
-            var status = document.getElementById('sso-copy-status');
-            function fallbackCopy(input) {
-                input.focus(); input.select(); input.setSelectionRange(0, input.value.length);
-                try { return document.execCommand('copy'); } catch (e) { return false; }
-            }
-            document.querySelectorAll('[data-sso-copy]').forEach(function (btn) {
-                var label = btn.textContent;
-                btn.addEventListener('click', function () {
-                    var input = document.getElementById(btn.getAttribute('data-sso-copy'));
-                    var done = function (ok) {
-                        btn.textContent = ok ? 'Copied' : 'Press Ctrl+C';
-                        if (status) { status.textContent = ok ? 'Copied to the clipboard.' : 'Copy failed: the value is selected, press Ctrl+C.'; }
-                        setTimeout(function () { btn.textContent = label; }, 2000);
-                    };
-                    if (navigator.clipboard && window.isSecureContext) {
-                        navigator.clipboard.writeText(input.value).then(function () { done(true); }, function () { done(fallbackCopy(input)); });
-                    } else {
-                        done(fallbackCopy(input));
-                    }
-                });
-            });
-
             // Certificate upload / paste: normalise to bare Base64 and ask the server to describe it.
             var infoUrl = @json(route('admin.sso.certificate-info'));
             var token = @json(csrf_token());

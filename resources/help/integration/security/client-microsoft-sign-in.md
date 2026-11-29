@@ -11,18 +11,21 @@ Clients do not get their own Entra app and there is no group mapping. You regist
 
 There is no always-visible Microsoft button on the login page. People type their email first; if their account is set up for Microsoft sign-in they are taken to the **Single sign-on** view (see [Logging in](/support/help/getting-started/logging-in)). Everyone else just sees the password form, so the page never reveals which addresses exist.
 
-The full guide, PowerShell snippets and all troubleshooting reasons are in `docs/microsoft-sign-in.md`.
-
 ## 1. Register the app in Entra
 
 1. Entra > **Identity > Applications > App registrations > New registration**.
 2. **Name**: for example `{company} client sign-in`. Clients see this name on the Microsoft sign-in screen.
 3. **Supported account types**: **Multiple Entra ID tenants** with **Allow all tenants** (older Entra screens: "Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant)"). Do not choose "Any Entra ID Tenant + Personal Microsoft accounts" or "Personal accounts only".
 4. **Redirect URI**: platform **Web**, exactly as shown in **Admin > Settings > Single sign-on > Sign in with Microsoft (clients)**. It is `{app_url}/auth/microsoft/callback`.
-5. Copy the **Application (client) ID** from the Overview page.
-6. **Certificates & secrets > New client secret**. Copy the secret **Value** immediately (shown once). Add a calendar reminder for its expiry: when it expires, client sign-in stops until you create a new secret and save it in {company}.
-7. **Authentication**: leave the implicit-grant boxes unticked.
-8. **API permissions**: add Microsoft Graph delegated permissions `openid`, `profile`, `email` and `User.Read`.
+5. **Authentication**: leave the implicit-grant boxes (**Access tokens** and **ID tokens**) unticked. {company} uses the authorization-code flow with a client secret and receives the ID token from Microsoft's token endpoint.
+6. **Certificates & secrets > New client secret.** Copy the secret **Value** (not the Secret ID) immediately (shown once). Add a calendar reminder for its expiry: when it expires, client sign-in stops until you create a new secret and save it in {company}.
+7. **API permissions**: add Microsoft Graph delegated permissions `openid`, `profile`, `email` and `User.Read`.
+8. Optional, only for **Trust Microsoft sign-in for MFA (clients)**: **Token configuration > Add optional claim > ID**, add `amr`.
+9. Copy the **Application (client) ID** from the **Overview** page into {company} (next section).
+
+The **Single sign-on** page shows the same checklist (**Steps in Microsoft Entra**), with a Copy button for the redirect URI.
+
+> **Note:** **Allow only certain tenants (Preview)** also works instead of **Allow all tenants**, but every client tenant must then be added to that list or its users cannot sign in. {company}'s own **Allowed Microsoft tenant IDs** restriction is simpler to maintain.
 
 ## 2. Save it in {company}
 

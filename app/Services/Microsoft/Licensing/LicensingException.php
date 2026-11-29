@@ -12,6 +12,8 @@ use RuntimeException;
  */
 class LicensingException extends RuntimeException
 {
+    public const HELP = 'integrations/microsoft-365-licensing';
+
     public function __construct(string $message, public readonly string $reason, public readonly ?int $status = null, public readonly ?int $retryAfter = null, public readonly ?string $aadsts = null)
     {
         parent::__construct($message);

@@ -71,7 +71,7 @@
                         <td>
                             <div style="display:flex;flex-wrap:wrap;gap:4px;">
                                 @if ($st?->consent_status === 'missing')<x-ui.badge variant="danger">Consent missing</x-ui.badge>@endif
-                                @if ($st?->last_error_reason && $st->consent_status !== 'missing')<x-ui.badge variant="danger" title="{{ $st->last_error }}">Sync error: {{ str_replace('_', ' ', $st->last_error_reason) }}</x-ui.badge>@endif
+                                @if ($st?->last_error_reason && $st->consent_status !== 'missing')<x-ui.badge variant="danger" title="{{ \App\Support\Help\HelpHint::strip($st->last_error) }}">Sync error: {{ str_replace('_', ' ', $st->last_error_reason) }}</x-ui.badge><x-ui.error-help :article="\App\Support\Help\HelpHint::LICENSING" />@endif
                                 @if ($s['suspended'] > 0)<x-ui.badge variant="warning">{{ $s['suspended'] }} suspended/warning</x-ui.badge>@endif
                                 @if ($s['over_assigned'] > 0)<x-ui.badge variant="danger">{{ $s['over_assigned'] }} over-assigned</x-ui.badge>@endif
                                 @if ($s['available'] > 0)<x-ui.badge variant="warning">{{ $s['available'] }} unassigned</x-ui.badge>@endif

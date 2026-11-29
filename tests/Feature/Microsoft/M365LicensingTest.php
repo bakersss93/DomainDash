@@ -231,7 +231,8 @@ class M365LicensingTest extends TestCase
         $html = $this->actingAs($this->admin())->get(route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'licensing']))->assertOk()->getContent();
 
         $this->assertStringContainsString('https://dash.example.test/admin/settings/microsoft-partner/callback', $html);
-        $this->assertStringContainsString('id="m365-copy"', $html);
+        $this->assertStringContainsString('data-copy-for="m365-redirect"', $html);
+        $this->assertStringContainsString('LicenseAssignment.Read.All', $html);
         $this->assertStringContainsString('Authorised as', $html);
         $this->assertStringContainsString('Pat Partner', $html);
         $this->assertStringContainsString('Re-authorise', $html);

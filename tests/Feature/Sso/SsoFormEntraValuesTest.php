@@ -57,7 +57,7 @@ class SsoFormEntraValuesTest extends SsoTestCase
             ->assertSee(url('/saml/'.$uuid.'/acs'), false)
             ->assertSee(url('/saml/'.$uuid.'/login'), false)
             ->assertSee('name="connection_uuid" value="'.$uuid.'"', false)
-            ->assertSee('data-sso-copy="sso-v-acs"', false)
+            ->assertSee('data-copy-for="sso-v-acs"', false)
             ->assertSee('navigator.clipboard', false)
             ->assertSee('Setup guide')
             ->assertSee(route('help.show', ['security', 'staff-sso-saml']), false)

@@ -196,7 +196,7 @@ class PartnerGraphClient
 
         $hint = match (true) {
             $status === 401 => 'The token was rejected.',
-            $status === 403 => 'The app registration lacks the required application permission or admin consent (see docs/microsoft-partner-connection.md).',
+            $status === 403 => "Add the Microsoft Graph APPLICATION permission DelegatedAdminRelationship.Read.All (type Application, not Delegated) to the app registration, then select 'Grant admin consent' under API permissions. For the Contracts or Both source also add Directory.Read.All.",
             $status === 429 => 'Microsoft is throttling requests; try again later.',
             $status >= 500 => 'Microsoft Graph had a temporary problem; try again later.',
             default => 'The request was not accepted.',

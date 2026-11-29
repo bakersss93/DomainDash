@@ -22,7 +22,10 @@ class MicrosoftPartnerController extends Controller
 {
     private function back(string $tab, string $key, string $message): RedirectResponse
     {
-        return redirect()->route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => $tab])->with($key, $message);
+        $redirect = redirect()->route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => $tab])->with($key, $message);
+
+        // Errors link to the setup guide (rendered as a permission-gated link, never as HTML in the message).
+        return $key === 'partner_error' ? $redirect->with('error_help', \App\Support\Help\HelpHint::PARTNER) : $redirect;
     }
 
     public function update(Request $request): RedirectResponse

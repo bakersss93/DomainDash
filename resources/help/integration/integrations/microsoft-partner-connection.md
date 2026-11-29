@@ -9,7 +9,7 @@ related: [client-microsoft-sign-in, sync-scheduler, users-roles-permissions-mfa]
 
 If your organisation is a Microsoft partner (CSP reseller or GDAP), {company} can read your list of customer tenants and let you map each tenant to a client. The mapping fills the client's **Allowed Microsoft tenant ID**, which is what keeps that client's users to their own Microsoft tenant for [client Microsoft sign-in](/support/help/security/client-microsoft-sign-in). The connection is **read-only** towards Microsoft. You can skip it and type tenant IDs by hand on **Admin > Clients > Edit** instead.
 
-**Where:** **Admin > Settings > Integrations > Microsoft Partner** (tabs **Connection** and **Customer tenants**). Administrators only.
+**Where:** **Admin > Settings > Integrations > Microsoft Partner** (tabs **Connection**, **Licensing** and **Customer tenants**). Administrators only.
 
 ## 1. Choose the customer list source
 
@@ -23,19 +23,26 @@ Start with the default: its permission is narrow. `Directory.Read.All` is a broa
 
 ## 2. Register an app in your own (partner) tenant
 
-1. In your Entra admin centre go to **App registrations > New registration**. Name it for example `{company} partner sync`, with **Supported account types: Multiple Entra ID tenants** and **Allow all tenants** (needed if you also use Microsoft 365 licensing; tenant listing on its own works with a single-tenant app). Leave the redirect URI for now; the Licensing tab shows the one to add (platform **Web**).
-2. Copy the **Directory (tenant) ID** and the **Application (client) ID**.
-3. **Certificates & secrets > New client secret.** Copy the secret **Value** (not the secret ID) straight away. Note its expiry date and replace it before then.
-4. **API permissions > Add a permission > Microsoft Graph > Application permissions.** Add the permission(s) from the table above.
-5. Select **Grant admin consent** for your tenant. A Global Administrator must do this, otherwise Microsoft answers 403.
+The **Connection** tab shows the same steps (**Steps in Microsoft Entra**) and a **Values for Microsoft Entra** card with Copy buttons. Use the **Setup guide** button on any Microsoft Partner tab to open this article.
+
+1. In the Entra admin centre of your own tenant go to **App registrations > New registration**.
+2. Name it, for example `{company} partner sync`. Set **Supported account types** to **Multiple Entra ID tenants** and **Allow all tenants**. Leave the redirect URI empty; the **Licensing** tab shows the one to add (platform **Web**).
+3. On the app's **Overview** page copy the **Directory (tenant) ID** into **Partner tenant ID** and the **Application (client) ID** into **Application (client) ID**.
+4. **Certificates & secrets > New client secret.** Copy the secret **Value** (not the Secret ID) straight away into **Client secret**. Note its expiry date and replace it before then.
+5. **API permissions > Add a permission > Microsoft Graph > Application permissions.** Add the permission(s) from the table above: `DelegatedAdminRelationship.Read.All` always, and `Directory.Read.All` only for **Contracts** or **Both**.
+6. Select **Grant admin consent** for your tenant. A Global Administrator must do this, otherwise Microsoft answers 403.
+
+> **Note:** **Allow only certain tenants (Preview)** also works for the customer list on its own, because it only talks to your own tenant. If you also use [Microsoft 365 licensing](/support/help/integrations/microsoft-365-licensing), every customer tenant would have to be added to that list, so **Allow all tenants** is simpler.
 
 ## 3. Save the connection
 
-On the **Connection** tab enter **Partner tenant ID**, **Application (client) ID**, **Client secret** and **Customer list source**, then select **Save connection**. The secret is stored encrypted and never shown again; leave the field untouched to keep it.
+On the **Connection** tab check **Partner tenant ID**, **Application (client) ID**, **Client secret** and **Customer list source** (the value to pick matches the permissions you added), then select **Save connection**. The secret is stored encrypted and never shown again; leave the field untouched to keep it.
 
 Select **Test connection** to check that a token is issued and the list can be read, then **Sync now**. Syncs run on the queue worker like the other integrations (see [Sync scheduler](/support/help/platform/sync-scheduler)). To refresh automatically, switch on **Sync Microsoft partner customer tenants** under **Admin > Settings > Sync scheduler**.
 
 ## 4. Map tenants to clients
+
+The **Customer tenants** tab has a **How mapping works** checklist with the same rules as below.
 
 The **Customer tenants** tab lists every tenant, with a search box and filter. For unmapped tenants {company} shows a **Suggested** client, found by:
 
@@ -65,5 +72,3 @@ Suggestions are never applied automatically. Select **Confirm suggestion**, or t
 | AADSTS700016 / AADSTS90002 | Application ID or tenant ID not found. |
 | HTTP 403 Authorization_RequestDenied | Permission missing or admin consent not granted. |
 | Empty list | You have no customers of that relationship type. Try **Both**. |
-
-The full technical guide, including ideas not yet built (licence counts, GDAP expiry warnings), is `docs/microsoft-partner-connection.md` in the project.

@@ -9,8 +9,6 @@ related: [client-microsoft-sign-in, users-roles-permissions-mfa, audit-logs-and-
 
 Staff sign in through SAML 2.0 to **your own** Microsoft Entra tenant. Entra security groups decide which {company} role each person gets. You need a Global Administrator or Cloud Application Administrator in Entra, and {company} running on its real https address (`APP_URL`, currently `{app_url}`). It does not work on localhost or plain http.
 
-This article is a short version. The full guide, including PowerShell snippets and the complete troubleshooting tables, is `docs/microsoft-sign-in.md` in the project.
-
 > **Note:** Assigning *groups* to an Entra enterprise application needs Microsoft Entra ID P1 or higher. On the Free tier you can only assign users, and group-to-role mapping will not work as described.
 
 The connection page is laid out in the order you work: **Values for Microsoft Entra**, **Values from Microsoft Entra**, **Group to role mapping**, **Connection options**. It also has a **Setup guide** button (this article) and a short **Steps in Microsoft Entra** checklist.

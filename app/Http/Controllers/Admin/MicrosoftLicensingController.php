@@ -24,7 +24,9 @@ class MicrosoftLicensingController extends Controller
 
     private function back(string $key, string $message): RedirectResponse
     {
-        return redirect()->route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'licensing'])->with($key, $message);
+        $redirect = redirect()->route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'licensing'])->with($key, $message);
+
+        return $key === 'partner_error' ? $redirect->with('error_help', \App\Support\Help\HelpHint::LICENSING) : $redirect;
     }
 
     public function authorise(Request $request): RedirectResponse

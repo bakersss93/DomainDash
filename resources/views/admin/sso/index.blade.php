@@ -17,6 +17,7 @@
         @if ($errors->any())
             <x-ui.alert variant="danger" title="Please fix the following">
                 <ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                <x-ui.error-help :article="\App\Support\Help\HelpHint::CLIENT_SIGN_IN" />
             </x-ui.alert>
         @endif
 
@@ -50,14 +51,22 @@
 
         @include('admin.sso.partials.https-warning')
 
+        <x-ui.setup-steps :open="($ms['client_id'] ?? '') === ''">
+            <li>In the <strong>Entra admin centre of your own tenant</strong> open <strong>App registrations &gt; New registration</strong>. Name it (clients see this name on the Microsoft sign-in screen).</li>
+            <li><strong>Supported account types</strong>: <strong>Multiple Entra ID tenants</strong> with <strong>Allow all tenants</strong>. Do not choose personal Microsoft accounts. (<em>Allow only certain tenants (Preview)</em> also works, but every client tenant must then be added to that list.)</li>
+            <li><strong>Redirect URI</strong>: platform <strong>Web</strong>, pasted from the Redirect URI field below. It must match exactly.</li>
+            <li><strong>Authentication</strong>: leave the implicit-grant boxes (<strong>Access tokens</strong> and <strong>ID tokens</strong>) unticked. This platform uses the authorization-code flow with a client secret and receives the ID token from Microsoft's token endpoint.</li>
+            <li><strong>Certificates &amp; secrets &gt; New client secret.</strong> Copy the secret <strong>Value</strong> (not the Secret ID) straight away into <strong>Client secret</strong>, and set a reminder before it expires.</li>
+            <li><strong>API permissions &gt; Microsoft Graph &gt; Delegated permissions</strong>: <code class="ui-code">openid</code>, <code class="ui-code">profile</code>, <code class="ui-code">email</code> and <code class="ui-code">User.Read</code>.</li>
+            <li>Optional, for <strong>Trust Microsoft sign-in for MFA</strong>: <strong>Token configuration &gt; Add optional claim &gt; ID</strong> token, add <code class="ui-code">amr</code>.</li>
+            <li>Copy the <strong>Application (client) ID</strong> from <strong>Overview</strong> into the field below, tick <strong>Enable Sign in with Microsoft for clients</strong> and save. Then switch on <strong>Enable Microsoft sign-in</strong> for each client user.</li>
+        </x-ui.setup-steps>
+
         <form method="POST" action="{{ route('admin.sso.microsoft') }}">
             @csrf
             <x-ui.card title="Sign in with Microsoft (clients)" description="One multi-tenant Entra app registration in your own tenant. Clients are never created automatically: you add each client user first, then they can link their Microsoft work account.">
-                <div class="ui-field">
-                    <label class="ui-label">Redirect URI (paste into the Entra app registration, platform "Web")</label>
-                    <input class="ui-input" type="text" readonly value="{{ $msRedirectUri }}" onclick="this.select()">
-                    <p class="ui-help">Derived from APP_URL (https once HTTPS is set up). It must match exactly.</p>
-                </div>
+                <x-slot name="actions"><x-ui.help-link article="security/client-microsoft-sign-in" size="sm" /></x-slot>
+                <x-ui.copy-field id="sso-ms-redirect" label="Redirect URI (paste into the Entra app registration, platform Web)" :value="$msRedirectUri" hint="Derived from APP_URL (https once HTTPS is set up). It must match exactly." />
                 <div class="ui-field">
                     <input type="hidden" name="enabled" value="0">
                     <label class="flex items-center gap-2"><input type="checkbox" name="enabled" value="1" @checked(old('enabled', $ms['enabled']))> Enable Sign in with Microsoft for clients</label>
@@ -85,7 +94,7 @@
                     @endif
                 </div>
                 <x-slot name="footer">
-                    <span class="ui-card__hint">Needs delegated permissions openid, profile, email (User.Read). See docs/microsoft-sign-in.md.</span>
+                    <span class="ui-card__hint">Needs delegated permissions openid, profile, email and User.Read.</span>
                     <x-ui.button type="submit" variant="primary">Save Microsoft sign-in</x-ui.button>
                 </x-slot>
             </x-ui.card>
@@ -94,6 +103,7 @@
         <form method="POST" action="{{ route('admin.sso.settings') }}">
             @csrf
             <x-ui.card title="Login method policy" description="Choose how each audience may sign in. Microsoft sign-in is never blocked; this controls the password.">
+                <x-slot name="actions"><x-ui.help-link article="security/client-microsoft-sign-in" size="sm" /></x-slot>
                 <x-ui.field label="Staff" name="staff_login" as="select" help="Microsoft only is refused unless an enabled staff SAML connection exists and an active Administrator keeps the password exception.">
                     <option value="both" @selected(old('staff_login', $policy['staff_login']) === 'both')>Password and Microsoft</option>
                     <option value="microsoft_only" @selected(old('staff_login', $policy['staff_login']) === 'microsoft_only')>Microsoft only</option>

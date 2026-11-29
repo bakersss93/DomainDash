@@ -292,6 +292,7 @@
     {{-- Header --}}
     <x-ui.page-header title="API Keys" subtitle="Create and manage keys for the DomainDash REST API.">
         <x-slot name="actions">
+            <x-ui.help-link article="security/api-keys-and-scopes" />
             <button id="btn-new-key" class="ui-btn ui-btn--primary" type="button">
                 <x-ui.icon name="plus" :size="16" /> New API key
             </button>
