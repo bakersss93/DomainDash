@@ -412,6 +412,16 @@ html.dark {
         margin-top: 0;
     }
 
+    /* General vertical rhythm. Newer pages wrap cards in <form>, put alerts / includes between them,
+       or stack sibling <form>s and <section>s, so the adjacent-card rule above never matches and the
+       blocks touched. Any block that directly follows another block, inside a page or a form that is
+       itself in a page, gets one stack step. :where() keeps specificity at zero so an explicit margin
+       on a component always wins. Grid / flex wrappers that already use `gap` are excluded, and
+       modals and other overlays are not part of the page flow. */
+    :where(.ui-page, .dd-page, .ui-page form, .dd-page form):not(.grid, .ui-card-grid, .ui-form-grid, .dd-set-split, .dd-set-grid, .dd-set-form, .dd-tabs__panel, .flex) > :where(.ui-card, form, section, fieldset, .ui-alert, .dd-alert, .dd-alert-box, .ui-table-wrap, .ui-empty):not([hidden], .ui-modal, .dd-modal) + :where(.ui-card, form, section, fieldset, .ui-alert, .dd-alert, .dd-alert-box, .ui-table-wrap, .ui-empty):not([hidden], .ui-modal, .dd-modal) {
+        margin-top: var(--dd-stack, 1rem);
+    }
+
     /* Equal-height card rows: items stretch, the body grows, the footer is pinned to the bottom. */
     .ui-card-grid {
         display: grid;
@@ -942,6 +952,12 @@ html.dark {
         font-size: var(--dd-text-xs);
         font-weight: 500;
         color: var(--dd-danger-text);
+    }
+
+    /* Consecutive fields (or a field next to a field grid) get one stack step, so a help text never
+       sits against the next label. Grid parents keep using their own gap. */
+    :where(.ui-card__body, form, fieldset, .ui-modal__body):not(.grid, .ui-form-grid, .ui-card-grid, .dd-set-form, .dd-set-grid, .flex) > :where(.ui-field, .ui-form-grid, fieldset, .dd-set-form) + :where(.ui-field, .ui-form-grid, fieldset, .dd-set-form) {
+        margin-top: var(--dd-stack, 1rem);
     }
 
     .ui-field.has-error input,
@@ -2866,3 +2882,7 @@ body.notif-lock { overflow: hidden; }
     border-radius: var(--dd-radius);
 }
 .dd-worker-hint button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Two-column block that collapses to one column on narrow screens (replaces inline 1fr 1fr grids). */
+.dd-grid-2 { display: grid; grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .dd-grid-2 { grid-template-columns: minmax(0, 1fr); } }

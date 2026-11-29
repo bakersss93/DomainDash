@@ -318,7 +318,7 @@
             <div class="dd-card" style="margin-bottom:24px;">
                 <h2 style="font-size:16px;font-weight:600;margin-bottom:12px;">Integration Actions</h2>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="dd-grid-2" style="gap:16px;">
                     {{-- ITGlue Sync --}}
                     <div style="border:1px solid var(--dd-border);border-radius:6px;padding:14px;">
                         <h3 style="font-size:14px;font-weight:600;margin-bottom:6px;color:var(--dd-status-info-fg);">

@@ -92,7 +92,7 @@
         </div>
     @endif
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    <div class="dd-grid-2" style="gap:20px;">
 
         {{-- Live service details --}}
         <div style="background:var(--surface-muted,#f8fafc);border:1px solid var(--border-subtle);border-radius:10px;padding:18px;">
