@@ -38,4 +38,12 @@ class PlatformCertificate extends Model
     {
         return $this->not_after !== null && $this->not_after->isPast();
     }
+
+    /** Generated URLs switch to https when a certificate is active (UrlHardening caches that answer briefly). */
+    protected static function booted(): void
+    {
+        $forget = fn () => \Illuminate\Support\Facades\Cache::forget('platform_https.active_cert');
+        static::saved($forget);
+        static::deleted($forget);
+    }
 }

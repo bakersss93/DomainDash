@@ -317,7 +317,7 @@
             <div style="font-weight:600;margin-bottom:6px;">Rewst setup</div>
             <ol style="margin:0;padding-left:20px;color:var(--text-muted);line-height:1.7;">
                 <li>In Rewst, create a custom integration and import the downloaded OpenAPI file.</li>
-                <li>Set the base URL to <code>{{ rtrim(config('app.url'), '/') }}/api</code> (the document's <code>baseUrl</code> variable is pre-filled with <code>{{ rtrim(config('app.url'), '/') }}</code>).</li>
+                <li>Set the base URL to <code>{{ url('/api') }}</code> (the document's <code>baseUrl</code> variable is pre-filled with <code>{{ url('/') }}</code>).</li>
                 <li>Authenticate with an API key sent in the <code>x-api-key</code> header (not a Bearer token). Create a key below and grant only the scopes your workflows need.</li>
                 <li>Send <code>Accept: application/json</code> on requests so errors come back as JSON.</li>
             </ol>

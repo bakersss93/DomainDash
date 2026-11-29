@@ -81,6 +81,8 @@
             </details>
         </x-ui.card>
 
+        @include('admin.sso.partials.https-warning')
+
         <x-ui.card title="Values for Microsoft Entra" description="Enterprise application > Single sign-on > Basic SAML Configuration > Edit. Copy each value into the field with the same name.">
             <div class="sso-grid">
                 @foreach ($entraValues as $row)

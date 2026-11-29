@@ -39,6 +39,8 @@ in a new tab.
 Licensing note: assigning *groups* to an enterprise application needs Microsoft Entra ID P1 or higher. On the Free tier
 you can only assign individual users and the groups claim will not work as described.
 
+> **Important:** Set up HTTPS first (**Settings > HTTPS**). Every address you paste into Entra is built from the platform's own web address, and it switches to `https://` automatically once a certificate is active or "Force HTTPS" is on. Entra only accepts https reply addresses, and the set-up pages show a warning while the addresses are still `http://`. If you set up HTTPS after creating the connection, copy the values into Entra again.
+
 ## 1A. Create the enterprise application in Entra
 
 1. Sign in at <https://entra.microsoft.com>. Go to **Identity > Applications > Enterprise applications >

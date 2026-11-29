@@ -15,6 +15,8 @@ This article is a short version. The full guide, including PowerShell snippets a
 
 The connection page is laid out in the order you work: **Values for Microsoft Entra**, **Values from Microsoft Entra**, **Group to role mapping**, **Connection options**. It also has a **Setup guide** button (this article) and a short **Steps in Microsoft Entra** checklist.
 
+> **Important:** Set up HTTPS first (**Settings > HTTPS**). Every address you paste into Entra is built from the platform's own web address, and it switches to `https://` automatically once a certificate is active or "Force HTTPS" is on. Entra only accepts https reply addresses, and the set-up pages show a warning while the addresses are still `http://`. If you set up HTTPS after creating the connection, copy the values into Entra again.
+
 ## 1. Create the enterprise application in Entra
 
 1. Sign in at entra.microsoft.com and go to **Identity > Applications > Enterprise applications > New application > Create your own application**.

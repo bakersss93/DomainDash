@@ -46,6 +46,6 @@ class ApiDocsController extends Controller
 
     private function baseUrl(): string
     {
-        return rtrim((string) config('app.url'), '/');
+        return (\App\Support\Security\UrlHardening::rootUrl() ?: rtrim((string) config('app.url'), '/'));
     }
 }

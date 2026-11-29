@@ -48,13 +48,15 @@
             @endif
         </x-ui.card>
 
+        @include('admin.sso.partials.https-warning')
+
         <form method="POST" action="{{ route('admin.sso.microsoft') }}">
             @csrf
             <x-ui.card title="Sign in with Microsoft (clients)" description="One multi-tenant Entra app registration in your own tenant. Clients are never created automatically: you add each client user first, then they can link their Microsoft work account.">
                 <div class="ui-field">
                     <label class="ui-label">Redirect URI (paste into the Entra app registration, platform "Web")</label>
                     <input class="ui-input" type="text" readonly value="{{ $msRedirectUri }}" onclick="this.select()">
-                    <p class="ui-help">Derived from APP_URL. It must match exactly.</p>
+                    <p class="ui-help">Derived from APP_URL (https once HTTPS is set up). It must match exactly.</p>
                 </div>
                 <div class="ui-field">
                     <input type="hidden" name="enabled" value="0">

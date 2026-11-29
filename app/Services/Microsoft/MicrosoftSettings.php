@@ -64,9 +64,9 @@ class MicrosoftSettings
         return (bool) self::all()['require_client_tenant'];
     }
 
-    /** Derived from APP_URL (never from the request Host header). */
+    /** Derived from APP_URL, upgraded to https once platform HTTPS is set up (never from the request Host header). */
     public static function redirectUri(): string
     {
-        return rtrim((string) config('app.url'), '/').'/auth/microsoft/callback';
+        return (\App\Support\Security\UrlHardening::rootUrl() ?: rtrim((string) config('app.url'), '/')).'/auth/microsoft/callback';
     }
 }
