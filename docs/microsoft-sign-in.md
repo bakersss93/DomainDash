@@ -7,6 +7,14 @@ real **https** address (`APP_URL` in `.env`, for example `https://portal.example
 
 DomainDash is not tied to any one company. Every name, domain and URL below comes from your own settings and `APP_URL`.
 
+## Which Entra object each feature needs
+
+| Feature | Entra object | Tenant setting |
+|---|---|---|
+| Staff sign-in (SAML) | Enterprise application (non-gallery) | Your tenant only |
+| Client "Sign in with Microsoft" | App registration | Multiple Entra ID tenants |
+| Microsoft Partner connection + M365 licensing | App registration (a separate app from the client sign-in app) | Multiple Entra ID tenants |
+
 ## How it works, in plain English
 
 There are two separate ways to sign in with Microsoft. People never see which one is used: they type their work email
@@ -154,7 +162,7 @@ own tenant. Any client user whose organisation has a Microsoft work or school ac
 
 1. Entra > **Identity > Applications > App registrations > New registration**.
 2. **Name**: for example `DomainDash client sign-in` (clients see this name on the Microsoft consent/sign-in screen).
-3. **Supported account types**: **Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant)**.
+3. **Supported account types**: **Multiple Entra ID tenants** with **Allow all tenants** (older Entra screens: "Accounts in any organizational directory"). Do not choose "Any Entra ID Tenant + Personal Microsoft accounts" or "Personal accounts only".
    Do not choose personal Microsoft accounts.
 4. **Redirect URI**: platform **Web**, value exactly as shown in **Settings > Single sign-on > Sign in with Microsoft (clients)**.
    It is `APP_URL` + `/auth/microsoft/callback`, for example `https://portal.example.com/auth/microsoft/callback`. Register.
