@@ -13,6 +13,7 @@ use App\Services\Microsoft\Partner\PartnerSettings;
 use App\Services\Microsoft\Partner\PartnerTenantMapper;
 use App\Services\Sync\SyncDispatcher;
 use App\Support\Redactor;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -94,25 +95,57 @@ class MicrosoftPartnerController extends Controller
         return $this->back('customers', 'success', 'Sync queued. The customer list updates when the queue worker finishes (reload to see it).');
     }
 
-    public function map(Request $request, PartnerCustomerTenant $tenant, PartnerTenantMapper $mapper): RedirectResponse
+    public function map(Request $request, PartnerCustomerTenant $tenant, PartnerTenantMapper $mapper): RedirectResponse|JsonResponse
     {
-        $request->validate(['client' => ['required', 'max:300']]);
-
-        $client = $this->resolveClient((string) $request->input('client'));
-        if ($client === null) {
-            return $this->back('customers', 'partner_error', 'Choose a client from the list.');
+        $client = $this->resolveClient(trim((string) $request->input('client', '')));
+        if ($client === null || mb_strlen((string) $request->input('client')) > 300) {
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => 'Choose a client from the list.'], 422)
+                : $this->back('customers', 'partner_error', 'Choose a client from the list.');
         }
 
         $mapper->map($tenant, $client);
+        $message = ($tenant->display_name ?? 'The tenant')." is mapped to {$client->business_name}.";
 
-        return $this->back('customers', 'success', "{$tenant->display_name} is mapped to {$client->business_name}.");
+        return $request->expectsJson()
+            ? $this->rowsResponse($request, $tenant, $message)
+            : $this->back('customers', 'success', $message);
     }
 
-    public function clear(PartnerCustomerTenant $tenant, PartnerTenantMapper $mapper): RedirectResponse
+    public function clear(Request $request, PartnerCustomerTenant $tenant, PartnerTenantMapper $mapper): RedirectResponse|JsonResponse
     {
         $mapper->clear($tenant);
 
-        return $this->back('customers', 'success', 'Mapping removed.');
+        return $request->expectsJson()
+            ? $this->rowsResponse($request, $tenant, 'Mapping removed.')
+            : $this->back('customers', 'success', 'Mapping removed.');
+    }
+
+    /**
+     * JSON for the in-place update on the Customer tenants tab: the changed row plus every other row currently on the
+     * page (their suggestions can change once a client is taken), re-rendered with the same partial as the page.
+     */
+    private function rowsResponse(Request $request, PartnerCustomerTenant $changed, string $message): JsonResponse
+    {
+        $ids = collect((array) $request->input('rows', []))
+            ->filter(fn ($id) => is_scalar($id) && ctype_digit((string) $id))
+            ->map(fn ($id) => (int) $id)->push($changed->id)->unique()->take(100)->values();
+
+        $unmappedClients = Client::query()->orderBy('business_name')->get(['id', 'business_name', 'microsoft_tenant_id'])
+            ->filter(fn ($c) => trim((string) $c->microsoft_tenant_id) === '')->values();
+        $suggester = app(\App\Services\Microsoft\Partner\PartnerTenantSuggester::class);
+
+        $rows = [];
+        foreach (PartnerCustomerTenant::query()->with('client:id,business_name,microsoft_tenant_id')->whereIn('id', $ids)->get() as $t) {
+            $rows[$t->id] = view('admin.settings.tabs.microsoft-partner._tenant-row', compact('t', 'suggester', 'unmappedClients'))->render();
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => $message,
+            'rows' => $rows,
+            'mapped' => PartnerCustomerTenant::whereHas('client')->count(),
+        ]);
     }
 
     /** Accepts a client id, or the datalist text "Business name (#id)". */

@@ -69,49 +69,7 @@
             </thead>
             <tbody>
                 @forelse ($tenants as $t)
-                    @php
-                        $mapped = $t->client;
-                        $suggestion = $mapped ? null : $suggester->suggest($t, $unmappedClients);
-                    @endphp
-                    <tr>
-                        <td>
-                            <strong>{{ $t->display_name ?? 'Unnamed tenant' }}</strong>
-                            @if ($t->relationship_status === 'not_seen') <x-ui.badge variant="warning">Not in last sync</x-ui.badge> @endif
-                            <div class="dd-set-help" style="font-family:monospace;">{{ $t->tenant_id }}</div>
-                        </td>
-                        <td>{{ $t->default_domain ?? '-' }}</td>
-                        <td>
-                            @if ($mapped)
-                                <x-ui.badge variant="success">Mapped</x-ui.badge>
-                                <a href="{{ route('admin.clients.edit', $mapped) }}">{{ $mapped->business_name }}</a>
-                            @elseif ($suggestion)
-                                <x-ui.badge variant="info">Suggested</x-ui.badge>
-                                {{ $suggestion['client']->business_name }}
-                                <div class="dd-set-help">{{ $suggestion['reason'] }}</div>
-                            @else
-                                <span class="dd-set-help">No suggestion</span>
-                            @endif
-                        </td>
-                        <td>
-                            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-                                @if ($suggestion)
-                                    <form method="POST" action="{{ route('admin.partner.map', $t) }}">@csrf
-                                        <input type="hidden" name="client" value="{{ $suggestion['client']->id }}">
-                                        <x-ui.button type="submit" size="sm">Confirm suggestion</x-ui.button>
-                                    </form>
-                                @endif
-                                <form method="POST" action="{{ route('admin.partner.map', $t) }}" style="display:flex;gap:6px;">@csrf
-                                    <input type="text" name="client" list="partner-clients" class="ui-input" style="min-width:180px;" placeholder="{{ $mapped ? 'Change client' : 'Choose client' }}" aria-label="Client for {{ $t->display_name }}" autocomplete="off">
-                                    <x-ui.button type="submit" variant="secondary" size="sm">{{ $mapped ? 'Change' : 'Map' }}</x-ui.button>
-                                </form>
-                                @if ($mapped)
-                                    <form method="POST" action="{{ route('admin.partner.clear', $t) }}" onsubmit="return confirm('Remove this mapping? The client\'s users will be signed out.');">@csrf @method('DELETE')
-                                        <x-ui.button type="submit" variant="danger" size="sm">Clear</x-ui.button>
-                                    </form>
-                                @endif
-                            </div>
-                        </td>
-                    </tr>
+                    @include('admin.settings.tabs.microsoft-partner._tenant-row')
                 @empty
                     <tr><td colspan="4" class="dd-set-help">No tenants match.</td></tr>
                 @endforelse
@@ -120,3 +78,49 @@
         <div style="margin-top:12px;">{{ $tenants->links() }}</div>
     @endif
 </x-ui.card>
+
+<div id="partner-toast" role="status" aria-live="polite" style="position:fixed;bottom:20px;right:20px;z-index:60;display:none;max-width:420px;" class="ui-alert"></div>
+<script>
+(function () {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const toast = document.getElementById('partner-toast');
+    let timer = null;
+    function say(text, ok) {
+        toast.textContent = text;
+        toast.className = 'ui-alert ' + (ok ? 'ui-alert--success' : 'ui-alert--danger');
+        toast.style.display = 'block';
+        clearTimeout(timer);
+        timer = setTimeout(function () { toast.style.display = 'none'; }, 5000);
+    }
+    document.addEventListener('submit', async function (e) {
+        const form = e.target.closest('form[data-partner-ajax]');
+        if (!form) return;
+        e.preventDefault();
+        if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
+        const body = new FormData(form);
+        document.querySelectorAll('[data-partner-row]').forEach(function (tr) { body.append('rows[]', tr.dataset.partnerRow); });
+        const buttons = form.querySelectorAll('button');
+        buttons.forEach(function (b) { b.disabled = true; });
+        try {
+            const res = await fetch(form.action, { method: 'POST', body: body, headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+            const data = await res.json().catch(function () { return {}; });
+            if (!res.ok || !data.ok) {
+                say(data.message || 'That did not work. Reload the page and try again.', false);
+                buttons.forEach(function (b) { b.disabled = false; });
+                return;
+            }
+            Object.entries(data.rows || {}).forEach(function ([id, html]) {
+                const tr = document.querySelector('[data-partner-row="' + id + '"]');
+                if (!tr) return;
+                const tpl = document.createElement('template');
+                tpl.innerHTML = html.trim();
+                if (tpl.content.firstElementChild) tr.replaceWith(tpl.content.firstElementChild);
+            });
+            say(data.message, true);
+        } catch (err) {
+            say('That did not work. Reload the page and try again.', false);
+            buttons.forEach(function (b) { b.disabled = false; });
+        }
+    });
+})();
+</script>

@@ -527,7 +527,7 @@ class MicrosoftPartnerTest extends MicrosoftTestCase
         $tenant = $this->tenant(self::T1, 'Alpha');
 
         $this->actingAs($admin)->post(route('admin.partner.map', $tenant), ['client' => 'Nobody (#9999)'])->assertSessionHas('partner_error');
-        $this->actingAs($admin)->post(route('admin.partner.map', $tenant), [])->assertSessionHasErrors('client');
+        $this->actingAs($admin)->post(route('admin.partner.map', $tenant), [])->assertSessionHas('partner_error');
         $this->assertSame(0, Client::whereNotNull('microsoft_tenant_id')->count());
     }
 
@@ -668,5 +668,40 @@ class MicrosoftPartnerTest extends MicrosoftTestCase
             $this->assertStringContainsString('The required permission is present', $e->getMessage());
             $this->assertStringNotContainsString('not the Application (client) ID', $e->getMessage());
         }
+    }
+
+    public function test_map_and_clear_update_rows_in_place_via_json(): void
+    {
+        $admin = $this->admin();
+        $alpha = $this->tenant(self::T1, 'Alpha Pty Ltd', 'alpha.example');
+        $beta = $this->tenant(self::T2, 'Beta', 'beta.example');
+        $client = Client::create(['business_name' => 'Alpha Pty Ltd']);
+
+        $res = $this->actingAs($admin)->postJson(route('admin.partner.map', $alpha), ['client' => $client->id, 'rows' => [$alpha->id, $beta->id, 'x', 999999]])
+            ->assertOk()->assertJson(['ok' => true, 'mapped' => 1]);
+        $rows = $res->json('rows');
+        $this->assertSame([$alpha->id, $beta->id], array_map('intval', array_keys($rows)));
+        $this->assertStringContainsString('Mapped', $rows[$alpha->id]);
+        $this->assertStringContainsString('data-partner-row="'.$alpha->id.'"', $rows[$alpha->id]);
+        $this->assertStringContainsString('Clear', $rows[$alpha->id]);
+        $this->assertSame(self::T1, $client->fresh()->microsoft_tenant_id);
+
+        $this->actingAs($admin)->postJson(route('admin.partner.map', $beta), ['client' => 'Nobody (#9999)'])
+            ->assertStatus(422)->assertJson(['ok' => false]);
+
+        $res = $this->actingAs($admin)->postJson(route('admin.partner.clear', $alpha), ['_method' => 'DELETE', 'rows' => [$alpha->id]])
+            ->assertOk()->assertJson(['ok' => true, 'mapped' => 0]);
+        $this->assertStringNotContainsString('>Clear<', $res->json('rows')[$alpha->id]);
+        $this->assertNull($client->fresh()->microsoft_tenant_id);
+    }
+
+    public function test_customer_tenants_page_wires_the_in_place_forms(): void
+    {
+        $this->tenant(self::T1, 'Alpha');
+        $html = $this->actingAs($this->admin())->get(route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'customers']))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-partner-ajax', $html);
+        $this->assertStringContainsString('data-partner-row=', $html);
+        $this->assertStringContainsString('id="partner-toast"', $html);
     }
 }
