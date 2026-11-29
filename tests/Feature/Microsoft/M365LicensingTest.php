@@ -714,7 +714,7 @@ class M365LicensingTest extends TestCase
 
     // ---- HaloPSA billing --------------------------------------------------------------------------------------
 
-    private function fakeHalo(array $lines = null): void
+    private function fakeHalo(array $lines = null, ?int $invoiceClientId = 42): void
     {
         $lines ??= [['id' => 801, 'item_shortdescription' => 'M365 Business Premium', 'qty_order' => 8, 'unit_price' => 30, 'isinactive' => false], ['id' => 802, 'item_shortdescription' => 'Other', 'qty_order' => 1]];
         Setting::put('halo', ['base_url' => 'https://halo.example.com', 'client_id' => 'cid', 'api_key' => FakeCredential::secret('halo')]);
@@ -724,7 +724,7 @@ class M365LicensingTest extends TestCase
             'halo.example.com/auth/token*' => Http::response(['access_token' => 't', 'expires_in' => 3600]),
             'halo.example.com/api/recurringinvoice/updatelines*' => Http::response([['id' => 801]]),
             'halo.example.com/api/recurringinvoice/700*' => Http::response(['id' => 700, 'lines' => $lines]),
-            'halo.example.com/api/recurringinvoice*' => Http::response(['record_count' => 1, 'invoices' => [['id' => 700, 'name' => 'Managed services', 'client_id' => 42, 'contract_ref' => 'MS-1', 'lines' => $lines]]]),
+            'halo.example.com/api/recurringinvoice*' => Http::response(['record_count' => 1, 'invoices' => [['id' => 700, 'name' => 'Managed services', 'client_id' => $invoiceClientId, 'contract_ref' => 'MS-1', 'lines' => $lines]]]),
         ]);
         Cache::flush();
     }
@@ -831,6 +831,52 @@ class M365LicensingTest extends TestCase
         $log = AuditLog::where('action', 'm365.billing.pushed')->first();
         $this->assertSame(8, $log->old_values['billed_quantity']);
         $this->assertSame(10, $log->new_values['quantity']);
+    }
+
+    public function test_disconnect_during_a_token_redemption_is_not_undone_by_the_rotated_token(): void
+    {
+        $this->authorised();
+        $rotated = FakeCredential::secret('rotated');
+        Http::fake([
+            'login.microsoftonline.com/'.self::T1.'/oauth2/v2.0/token' => function () use ($rotated) {
+                // An administrator disconnects while Microsoft is answering.
+                Setting::put(LicensingAuth::KEY, ['refresh_token' => '', 'authorised_name' => '', 'authorised_upn' => '', 'authorised_at' => null, 'rotated_at' => null]);
+
+                return Http::response(['access_token' => 'at', 'expires_in' => 3600, 'refresh_token' => $rotated]);
+            },
+        ]);
+
+        try {
+            app(LicensingAuth::class)->accessTokenFor(self::T1);
+            $this->fail('Expected the redemption to be discarded.');
+        } catch (LicensingException $e) {
+            $this->assertSame('reauthorise_required', $e->reason);
+        }
+
+        $this->assertSame('', LicensingAuth::state()['refresh_token']);
+        $this->assertFalse(LicensingAuth::status()['authorised']);
+    }
+
+    public function test_invoices_halo_reports_for_another_client_are_never_offered_linked_or_pushed(): void
+    {
+        // Halo ignoring the client_id filter must not expose another client's recurring invoice.
+        $this->fakeHalo(null, 999);
+        $c = $this->client();
+        $this->seedData($c);
+        $admin = $this->admin();
+
+        $json = $this->actingAs($admin)->getJson(route('admin.m365.halo.lines', $c))->assertOk()->json();
+        $this->assertSame([], $json['invoices']);
+        $this->actingAs($admin)->putJson(route('admin.m365.billing.link', [$c, self::SKU_BP]), ['recurring_invoice_id' => 700, 'line_id' => 801])->assertStatus(422);
+
+        // A link made earlier, whose invoice Halo now reports under another client, cannot be pushed.
+        M365BillingLink::create(['client_id' => $c->id, 'sku_id' => self::SKU_BP, 'halo_recurring_invoice_id' => 700, 'halo_recurring_invoice_name' => 'x', 'halo_line_id' => 801, 'billed_quantity' => 8]);
+        $this->actingAs($admin)->post(route('admin.m365.billing.push', [$c, self::SKU_BP]), ['confirm' => 1])->assertSessionHas('error', 'The linked recurring invoice no longer belongs to this client in HaloPSA.');
+        Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'updatelines'));
+
+        // Missing client_id on the Halo row counts as not matching.
+        $this->fakeHalo(null, null);
+        $this->assertSame([], app(M365Billing::class)->pickerFor($c));
     }
 
     public function test_push_without_a_link_or_without_halo_changes_nothing(): void

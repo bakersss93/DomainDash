@@ -79,8 +79,11 @@ class LicensingAuth
 
     public function disconnect(): void
     {
-        Setting::put(self::KEY, ['refresh_token' => '', 'authorised_name' => '', 'authorised_upn' => '', 'authorised_at' => null, 'rotated_at' => null]);
-        $this->forgetTokens();
+        // Under the rotation lock, so an in-flight redemption cannot write a rotated token back afterwards.
+        Cache::lock('m365-refresh-token', 60)->block(30, function () {
+            Setting::put(self::KEY, ['refresh_token' => '', 'authorised_name' => '', 'authorised_upn' => '', 'authorised_at' => null, 'rotated_at' => null]);
+            $this->forgetTokens();
+        });
     }
 
     // ---- authorise (partner tenant, authorization code + PKCE) --------------------------------------------------
@@ -137,14 +140,16 @@ class LicensingAuth
 
         $claims = $this->idTokenClaims((string) $response->json('id_token'), $flow['nonce']);
 
-        Setting::put(self::KEY, [
-            'refresh_token' => $refresh,
-            'authorised_name' => $claims['name'],
-            'authorised_upn' => $claims['upn'],
-            'authorised_at' => now()->toIso8601String(),
-            'rotated_at' => now()->toIso8601String(),
-        ]);
-        $this->forgetTokens();
+        Cache::lock('m365-refresh-token', 60)->block(30, function () use ($refresh, $claims) {
+            Setting::put(self::KEY, [
+                'refresh_token' => $refresh,
+                'authorised_name' => $claims['name'],
+                'authorised_upn' => $claims['upn'],
+                'authorised_at' => now()->toIso8601String(),
+                'rotated_at' => now()->toIso8601String(),
+            ]);
+            $this->forgetTokens();
+        });
 
         return ['name' => $claims['name'], 'upn' => $claims['upn']];
     }
@@ -224,7 +229,19 @@ class LicensingAuth
         }
 
         // One redemption at a time: every redemption can rotate the refresh token, and a stale one must never be reused.
-        return Cache::lock('m365-refresh-token', 60)->block(30, function () use ($tenantId, $key) {
+        return Cache::lock('m365-refresh-token', 60)->block(30, function () use ($tenantId, $key, $fresh) {
+            // Another caller may have redeemed while we waited for the lock.
+            if (! $fresh) {
+                try {
+                    $cached = Cache::get($key);
+                    if (is_string($cached) && $cached !== '') {
+                        return Crypt::decryptString($cached);
+                    }
+                } catch (Throwable) {
+                    // unreadable: redeem below
+                }
+            }
+
             $refresh = self::state()['refresh_token'];
             if ($refresh === '') {
                 throw new LicensingException('Microsoft 365 licensing is not authorised.', 'not_authorised');
@@ -242,8 +259,12 @@ class LicensingAuth
             }
 
             $new = $response->json('refresh_token');
+            $state = self::state();
+            if ($state['refresh_token'] !== $refresh) {
+                // Disconnected or re-authorised meanwhile: discard this token and the rotated one.
+                throw new LicensingException('Microsoft 365 licensing authorisation changed; try again.', 'reauthorise_required');
+            }
             if (is_string($new) && $new !== '' && ! hash_equals($refresh, $new)) {
-                $state = self::state();
                 $state['refresh_token'] = $new;
                 $state['rotated_at'] = now()->toIso8601String();
                 Setting::put(self::KEY, $state);

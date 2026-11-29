@@ -61,7 +61,7 @@ class M365Billing
     public function pickerFor(Client $client): array
     {
         $out = [];
-        foreach ($this->halo()->listClientRecurringInvoices((int) $client->halopsa_reference, null, true) as $invoice) {
+        foreach ($this->ownInvoices($client) as $invoice) {
             $lines = [];
             foreach ((array) $invoice['lines'] as $raw) {
                 if ($l = self::line($raw)) {
@@ -125,7 +125,7 @@ class M365Billing
         }
 
         $invoices = [];
-        foreach ($this->halo()->listClientRecurringInvoices((int) $client->halopsa_reference, null, true) as $invoice) {
+        foreach ($this->ownInvoices($client) as $invoice) {
             foreach ((array) $invoice['lines'] as $raw) {
                 if ($l = self::line($raw)) {
                     $invoices[$invoice['id']][$l['id']] = $l;
@@ -176,6 +176,12 @@ class M365Billing
             throw ValidationException::withMessages(['push' => 'The link does not belong to this subscription.']);
         }
 
+        // Re-confirm at push time that the invoice still belongs to this client in HaloPSA.
+        $ownIds = array_map(fn ($i) => (int) $i['id'], $this->ownInvoices($client));
+        if (! in_array((int) $link->halo_recurring_invoice_id, $ownIds, true)) {
+            throw ValidationException::withMessages(['push' => 'The linked recurring invoice no longer belongs to this client in HaloPSA.']);
+        }
+
         $quantity = $sub->total();
         $halo = $this->halo();
         $raw = null;
@@ -210,6 +216,20 @@ class M365Billing
             'quantity' => is_numeric($qty) ? (int) round((float) $qty) : null,
             'inactive' => (bool) ($raw['isinactive'] ?? false),
         ];
+    }
+
+    /**
+     * The client's recurring invoices with lines, keeping only rows HaloPSA reports as belonging to this client.
+     * Defensive: never rely on Halo honouring the client_id filter alone (a missing client_id counts as not matching).
+     */
+    private function ownInvoices(Client $client): array
+    {
+        $ref = (int) $client->halopsa_reference;
+
+        return array_values(array_filter(
+            $this->halo()->listClientRecurringInvoices($ref, null, true),
+            fn ($invoice) => isset($invoice['client_id']) && (int) $invoice['client_id'] === $ref && $ref > 0
+        ));
     }
 
     private function halo(): HaloPsaClient
