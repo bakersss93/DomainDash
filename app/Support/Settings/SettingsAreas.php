@@ -28,7 +28,7 @@ final class SettingsAreas
     public static function all(): array
     {
         return [
-            'branding' => ['title' => 'Branding', 'description' => 'Colours and logo for light and dark mode.', 'icon' => 'sun', 'tabs' => ['branding' => 'Branding']],
+            'branding' => ['title' => 'Branding', 'description' => 'Colours and logo for light and dark mode, and the login page background.', 'icon' => 'sun', 'tabs' => ['branding' => 'Branding']],
             'email' => ['title' => 'Email (SMTP)', 'description' => 'Outgoing mail server and a test message.', 'icon' => 'inbox', 'tabs' => ['smtp' => 'SMTP'], 'setting' => 'smtp'],
             'backups' => ['title' => 'Backups', 'description' => 'SFTP destination, schedule and retention.', 'icon' => 'download', 'tabs' => ['backup' => 'Backups'], 'setting' => 'backup'],
             'https' => ['title' => 'Platform HTTPS', 'description' => "Let's Encrypt or uploaded certificate, force HTTPS, renewal.", 'icon' => 'shield', 'tabs' => [], 'route' => 'admin.https'],

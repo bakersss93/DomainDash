@@ -141,7 +141,6 @@
     .mon-filters { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; flex: 1 1 360px; }
     .mon-filters .ui-input { width: auto; min-width: 0; }
     .mon-q { flex: 1 1 200px; min-width: 160px !important; }
-    .mon-date { display: inline-flex; gap: .3rem; align-items: center; font-size: 12px; color: var(--dd-text-soft); }
     .mon-find { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; padding: .75rem 1rem; background: var(--dd-surface); border: 1px solid var(--dd-border); border-radius: var(--dd-radius-lg); }
     .mon-find__label { font-size: 13px; font-weight: 600; color: var(--dd-text-soft); }
     .mon-find__input { flex: 1 1 280px; min-width: 0; }
@@ -157,7 +156,8 @@
     .mon-chip:hover { background: var(--dd-surface-muted); color: var(--dd-text); }
     .mon-chip[aria-pressed="true"] { background: var(--dd-accent-soft); border-color: var(--dd-accent); color: var(--dd-accent-text); }
     .mon-chip:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 1px; }
-    .mon-date { display: inline-flex; gap: .3rem; align-items: center; font-size: 12px; color: var(--dd-text-soft); }
+    .mon-daterange { display: inline-flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; }
+    .mon-date { display: inline-flex; gap: .3rem; align-items: center; font-size: 12px; color: var(--dd-text-soft); white-space: nowrap; }
     .mon-date .ui-input { width: auto; padding-block: .15rem; font-size: 12px; }
     .mon-line { display: flex; align-items: center; gap: .4rem; min-width: 0; }
     .mon-line__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 46ch; }
@@ -446,7 +446,9 @@
             pair[0].addEventListener('change', function () { s[pair[1]] = pair[0].value; s.page = 1; renderChips(); load(); });
         });
         from.appendChild(fi); to.appendChild(ti);
-        box.appendChild(from); box.appendChild(to);
+        var range = el('div', 'mon-daterange');
+        range.appendChild(from); range.appendChild(to);
+        box.appendChild(range);
     }
 
     function renderToggles() {

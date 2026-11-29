@@ -36,23 +36,32 @@
                         @csrf
                         @method('PUT')
 
-                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.55rem 1rem;">
-                            @foreach($permissions as $permission)
-                                <label style="display:flex;align-items:{{ isset($labels[$permission->name]) ? 'flex-start' : 'center' }};gap:0.5rem;color:var(--dd-text);font-size:0.92rem;">
-                                    <input type="checkbox"
-                                           name="permissions[]"
-                                           value="{{ $permission->name }}"
-                                           @checked($role->hasPermissionTo($permission->name))>
-                                    <span>
-                                        {{ $permission->name }}
-                                        @if(isset($labels[$permission->name]))
-                                            <strong style="display:block;font-size:0.85rem;">{{ $labels[$permission->name]['label'] }}</strong>
-                                            <small style="display:block;color:var(--dd-text-soft);font-size:0.8rem;">{{ $labels[$permission->name]['description'] }}</small>
-                                        @endif
-                                    </span>
+                        @php
+                            $plain = $permissions->reject(fn ($p) => isset($labels[$p->name]));
+                            $described = $permissions->filter(fn ($p) => isset($labels[$p->name]));
+                        @endphp
+                        <div class="dd-perm-grid">
+                            @foreach($plain as $permission)
+                                <label class="dd-perm">
+                                    <input type="checkbox" name="permissions[]" value="{{ $permission->name }}" @checked($role->hasPermissionTo($permission->name))>
+                                    <span class="dd-perm__name">{{ $permission->name }}</span>
                                 </label>
                             @endforeach
                         </div>
+                        @if($described->isNotEmpty())
+                            <div class="dd-perm-grid dd-perm-grid--described">
+                                @foreach($described as $permission)
+                                    <label class="dd-perm dd-perm--described">
+                                        <input type="checkbox" name="permissions[]" value="{{ $permission->name }}" @checked($role->hasPermissionTo($permission->name))>
+                                        <span class="dd-perm__text" title="{{ $labels[$permission->name]['description'] }}">
+                                            <span class="dd-perm__name">{{ $permission->name }}</span>
+                                            <strong class="dd-perm__label">{{ $labels[$permission->name]['label'] }}</strong>
+                                            <small class="dd-perm__desc">{{ $labels[$permission->name]['description'] }}</small>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @endif
 
                         <div style="margin-top:1rem;display:flex;justify-content:flex-end;">
                             <button type="submit" class="btn-accent">Save permissions</button>

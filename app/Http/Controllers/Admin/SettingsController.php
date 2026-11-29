@@ -139,9 +139,9 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate([
-            'branding'      => 'array:company_name,primary,accent,text,bg,button_text,primary_dark,accent_dark,text_dark,bg_dark,button_text_dark',
+            'branding'      => 'array:company_name,primary,accent,text,bg,button_text,primary_dark,accent_dark,text_dark,bg_dark,button_text_dark,login_bg,login_bg2',
             'branding.company_name' => ['nullable', 'string', 'max:100'],
-            ...collect(['primary','accent','text','bg','button_text','primary_dark','accent_dark','text_dark','bg_dark','button_text_dark'])
+            ...collect(['primary','accent','text','bg','button_text','primary_dark','accent_dark','text_dark','bg_dark','button_text_dark','login_bg','login_bg2'])
                 ->mapWithKeys(fn ($k) => ["branding.$k" => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/']])->all(),
             'smtp'          => 'array:host,port,username,password,encryption,from,from_name',
             'smtp.host'     => ['nullable', 'string', 'max:255', new \App\Rules\SafeHostname()],

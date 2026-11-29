@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@php $loginBg = \App\Support\Branding::loginBackground(); @endphp
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if ($loginBg) style="{{ $loginBg['css'] }}" @endif>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +9,9 @@
         <title>{{ config('app.name', 'DomainDash') }}</title>
         <link rel="icon" href="{{ asset('favicon.ico') }}">
 
-        {{-- Signed-out visitors have no dark_mode preference: follow the OS setting. --}}
+        {{-- Signed-out visitors have no dark_mode preference: follow the OS setting, unless the owner set a login
+             background (Settings > Branding): then the login pages always use the light card on that colour. --}}
+        @unless ($loginBg)
         <script>
             try {
                 if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -16,6 +19,7 @@
                 }
             } catch (e) {}
         </script>
+        @endunless
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -27,7 +31,7 @@
         <!-- Styles -->
         @livewireStyles
     </head>
-    <body>
+    <body @if ($loginBg) class="dd-login-branded dd-login-on-{{ $loginBg['tone'] }}" @endif>
         <div class="font-sans text-ink antialiased">
             {{ $slot }}
         </div>

@@ -2886,3 +2886,26 @@ body.notif-lock { overflow: hidden; }
 /* Two-column block that collapses to one column on narrow screens (replaces inline 1fr 1fr grids). */
 .dd-grid-2 { display: grid; grid-template-columns: 1fr 1fr; }
 @media (max-width: 760px) { .dd-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Permission checkboxes: plain ones in a compact grid, described ones as aligned cards below it. */
+.dd-perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.5rem 1rem; align-items: center; }
+.dd-perm-grid--described { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); align-items: stretch; margin-top: 1rem; gap: 0.75rem; }
+.dd-perm { display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: var(--dd-text); font-size: 0.92rem; }
+.dd-perm input[type='checkbox'] { flex: none; margin: 0; }
+.dd-perm__name { overflow-wrap: anywhere; }
+.dd-perm--described { align-items: flex-start; padding: 0.75rem 0.875rem; border: 1px solid var(--dd-border); border-radius: var(--dd-radius); background: var(--dd-surface-soft); }
+.dd-perm--described input[type='checkbox'] { margin-top: 0.2rem; }
+.dd-perm__text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.dd-perm__label { font-size: 0.85rem; font-weight: 650; }
+.dd-perm__desc { color: var(--dd-text-soft); font-size: 0.8rem; line-height: 1.4; }
+
+/* Settings > Branding > Login page background: fields and live preview. */
+.dd-login-bg { min-width: 0; margin-inline: 0; padding: 0; border: 0; }
+.dd-login-bg__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.dd-login-bg__row { display: flex; align-items: center; gap: 0.5rem; }
+.dd-login-bg__row input[type='color'] { flex: none; width: 2.5rem; height: 2.5rem; padding: 0.125rem; border: 1px solid var(--dd-border); border-radius: var(--dd-radius); background: var(--dd-surface); }
+.dd-login-bg__row .ui-input { flex: 1 1 auto; min-width: 0; max-width: 9rem; }
+.dd-login-bg__preview { display: flex; flex-direction: column; align-items: center; gap: 0.625rem; margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--dd-border); border-radius: var(--dd-radius-lg); background: var(--dd-surface-soft); }
+.dd-login-bg__caption { font-size: var(--dd-text-sm); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dd-text-soft); }
+.dd-login-bg__card { padding: 0.5rem 2.5rem; border-radius: var(--dd-radius); background: #fff; color: #1b1d22; font-size: var(--dd-text-sm); box-shadow: var(--dd-shadow-xs); }
+.dd-login-bg__note { font-size: var(--dd-text-xs); color: var(--dd-text-soft); }
