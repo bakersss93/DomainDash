@@ -622,4 +622,51 @@ class MicrosoftPartnerTest extends MicrosoftTestCase
         $this->assertNotFalse($sync);
         $this->assertLessThan($search, $sync, 'Sync now is rendered in the header, before the filters');
     }
+
+    private function jwtFor(array $claims): string
+    {
+        $b64 = fn ($v) => rtrim(strtr(base64_encode(json_encode($v)), '+/', '-_'), '=');
+
+        return $b64(['alg' => 'RS256', 'typ' => 'JWT']).'.'.$b64($claims).'.sig';
+    }
+
+    public function test_connection_test_403_explains_which_app_tenant_and_permissions_the_token_has(): void
+    {
+        $this->configurePartner();
+        $other = 'ffffffff-1111-2222-3333-444444444444';
+        Http::fake([
+            'login.microsoftonline.com/*' => Http::response(['access_token' => $this->jwtFor(['appid' => $other, 'tid' => self::PARTNER, 'roles' => []]), 'expires_in' => 3600]),
+            'graph.microsoft.com/*' => Http::response(['error' => ['code' => 'Authorization_RequestDenied']], 403),
+        ]);
+
+        try {
+            app(\App\Services\Microsoft\Partner\PartnerGraphClient::class)->test();
+            $this->fail('Expected a 403.');
+        } catch (\App\Services\Microsoft\Partner\PartnerGraphException $e) {
+            $m = $e->getMessage();
+            $this->assertStringContainsString("application {$other}", $m);
+            $this->assertStringContainsString('application permissions: none', $m);
+            $this->assertStringContainsString('That is not the Application (client) ID saved here.', $m);
+            $this->assertStringContainsString('Missing: DelegatedAdminRelationship.Read.All', $m);
+            $this->assertStringNotContainsString(self::PSECRET, $m);
+        }
+    }
+
+    public function test_sync_403_with_the_permission_present_says_so(): void
+    {
+        $this->configurePartner();
+        Http::fake([
+            'login.microsoftonline.com/*' => Http::response(['access_token' => $this->jwtFor(['appid' => self::PAPP, 'tid' => self::PARTNER, 'roles' => ['DelegatedAdminRelationship.Read.All']]), 'expires_in' => 3600]),
+            'graph.microsoft.com/*' => Http::response(['error' => ['code' => 'Authorization_RequestDenied']], 403),
+        ]);
+
+        try {
+            app(\App\Services\Microsoft\Partner\PartnerGraphClient::class)->listCustomers();
+            $this->fail('Expected a 403.');
+        } catch (\App\Services\Microsoft\Partner\PartnerGraphException $e) {
+            $this->assertStringContainsString('application permissions: DelegatedAdminRelationship.Read.All', $e->getMessage());
+            $this->assertStringContainsString('The required permission is present', $e->getMessage());
+            $this->assertStringNotContainsString('not the Application (client) ID', $e->getMessage());
+        }
+    }
 }

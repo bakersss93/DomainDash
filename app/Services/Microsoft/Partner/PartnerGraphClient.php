@@ -34,6 +34,19 @@ class PartnerGraphClient
     {
         $source ??= PartnerSettings::source();
 
+        try {
+            return $this->collectCustomers($source);
+        } catch (PartnerGraphException $e) {
+            if ($e->status !== 403) {
+                throw $e;
+            }
+            throw new PartnerGraphException($e->getMessage().' '.$this->tokenDiagnosis($source), $e->reason, $e->status);
+        }
+    }
+
+    /** @return list<array{tenant_id:string,display_name:?string,default_domain:?string,source:string}> */
+    private function collectCustomers(string $source): array
+    {
         $byTenant = [];
         if ($source === PartnerSettings::SOURCE_DELEGATED || $source === PartnerSettings::SOURCE_BOTH) {
             foreach ($this->delegatedAdminCustomers() as $row) {
@@ -64,9 +77,72 @@ class PartnerGraphClient
         $path = $source === PartnerSettings::SOURCE_CONTRACTS
             ? '/contracts?$top=1'
             : '/tenantRelationships/delegatedAdminCustomers?$top=1';
-        $this->getJson(self::GRAPH.$path);
+
+        try {
+            $this->getJson(self::GRAPH.$path);
+            if ($source === PartnerSettings::SOURCE_BOTH) {
+                $this->getJson(self::GRAPH.'/contracts?$top=1');
+            }
+        } catch (PartnerGraphException $e) {
+            if ($e->status !== 403) {
+                throw $e;
+            }
+            // Explain what Microsoft actually granted, so a wrong app ID / tenant or missing consent is obvious.
+            throw new PartnerGraphException($e->getMessage().' '.$this->tokenDiagnosis($source), $e->reason, $e->status);
+        }
 
         return ['ok' => true, 'source' => $source];
+    }
+
+    /**
+     * Plain-English summary of the access token Microsoft issued: which app and tenant it is for and which application
+     * permissions (roles) it carries. The token came straight from Microsoft's token endpoint over TLS, so its claims
+     * are only read for display here, never trusted for access decisions.
+     */
+    public function tokenDiagnosis(?string $source = null): string
+    {
+        $source ??= PartnerSettings::source();
+        try {
+            $parts = explode('.', $this->token(true));
+            $claims = json_decode((string) base64_decode(strtr($parts[1] ?? '', '-_', '+/'), true), true);
+        } catch (Throwable) {
+            return '';
+        }
+        if (! is_array($claims)) {
+            return '';
+        }
+
+        $appId = strtolower((string) ($claims['appid'] ?? $claims['azp'] ?? ''));
+        $tenant = strtolower((string) ($claims['tid'] ?? ''));
+        $roles = array_values(array_filter((array) ($claims['roles'] ?? []), 'is_string'));
+        $needed = match ($source) {
+            PartnerSettings::SOURCE_CONTRACTS => ['Directory.Read.All'],
+            PartnerSettings::SOURCE_BOTH => ['DelegatedAdminRelationship.Read.All', 'Directory.Read.All'],
+            default => ['DelegatedAdminRelationship.Read.All'],
+        };
+        $accepted = [
+            'DelegatedAdminRelationship.Read.All' => ['DelegatedAdminRelationship.Read.All', 'DelegatedAdminRelationship.ReadWrite.All'],
+            'Directory.Read.All' => ['Directory.Read.All', 'Directory.ReadWrite.All'],
+        ];
+        $missing = array_values(array_filter($needed, fn ($n) => array_intersect($accepted[$n], $roles) === []));
+
+        $out = 'Microsoft issued the token for application '.($appId ?: 'unknown').' in tenant '.($tenant ?: 'unknown')
+            .' with application permissions: '.($roles === [] ? 'none' : implode(', ', $roles)).'.';
+
+        if ($appId !== '' && $appId !== strtolower(PartnerSettings::clientId())) {
+            $out .= ' That is not the Application (client) ID saved here.';
+        }
+        if ($tenant !== '' && $tenant !== strtolower(PartnerSettings::partnerTenantId())) {
+            $out .= ' That is not the Partner tenant ID saved here.';
+        }
+        if ($missing !== []) {
+            $out .= ' Missing: '.implode(', ', $missing).'. Check that consent was granted on the app registration whose Application (client) ID is '
+                .($appId ?: PartnerSettings::clientId()).' (API permissions > Grant admin consent), then wait a few minutes and test again.';
+        } else {
+            $out .= ' The required permission is present, so Microsoft is refusing for another reason: confirm this tenant is your Microsoft partner tenant with GDAP relationships, or try again in a few minutes.';
+        }
+
+        return $out;
     }
 
     /** @return list<array{tenant_id:string,display_name:?string,default_domain:?string,source:string}> */
