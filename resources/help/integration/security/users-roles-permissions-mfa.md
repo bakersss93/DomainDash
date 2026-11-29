@@ -17,19 +17,33 @@ related: [staff-sso-saml, client-microsoft-sign-in, api-keys-and-scopes]
 
 You can add more roles on **Admin > Roles & Permissions**. A role is just a named bundle of permissions, and every role you create appears in the **Permission Group** list when you create or edit a user. A custom role counts as a staff role if it holds any staff-only permission (below), otherwise it is a customer role.
 
+## Staff and Clients
+
+**Admin > Users** has two tabs with a count on each:
+
+* **Staff**: people who hold a staff role (Administrator or Technician). Your own team.
+* **Clients**: everyone else, the customer users who sign in to see their organisation's services.
+
+Use the search box and the role filter inside either tab. A staff account is never linked to a client organisation; a client account always is.
+
 ## Create a user
 
-1. **Admin > Users**, then the create button. (The list can be filtered by role and shows **Status** and **MFA**.)
-2. **Personal Information**: **First Name**, **Last Name**, **Email Address**.
-3. **Access Controls**:
-   - **Permission Group**: the role. The list shows every role, custom ones included. Only Administrators can assign the Administrator role.
-   - **Enable user account**: disabled users cannot log in.
-   - **MFA Policy**: see below.
-   - **Client Organisation(s)**: for customers, tick the client(s) whose data they may see. A customer with no client sees nothing.
-4. **Password & Security > Set Password** is optional. Leave it empty and send a reset link later.
-5. **Save user**.
+1. **Admin > Users**, then **New staff user** or **New client user** (or the create button, then choose the type).
+2. **Account type** comes first:
+   * **Staff**: pick Administrator or Technician. There is no organisation picker. Only Administrators can assign the Administrator role.
+   * **Client**: pick a customer role and at least one **Client Organisation**. Staff roles cannot be given to a client.
+3. **Personal Information**: **First Name**, **Last Name**, **Email Address**.
+4. **Enable user account**: disabled users cannot log in. **MFA Policy**: see below.
+5. **Password & Security > Set Password** is optional. Leave it empty and send a reset link later.
+6. **Save user**.
 
-Administrators also see **Enable Microsoft sign-in** (off by default; required before the person can use Microsoft sign-in, see [Staff SSO](/support/help/security/staff-sso-saml) and [Client Microsoft sign-in](/support/help/security/client-microsoft-sign-in)).
+The server enforces these rules, so a staff account cannot be saved with organisations and a client account cannot be saved without one. The API (`POST /api/v1/users`) follows the same rules: a staff role cannot come with `client_ids`, and a customer role needs at least one.
+
+**Changing the type.** On **Edit User** an Administrator can switch an account between Staff and Client. You must tick the confirmation; the user is signed out everywhere, the single sign-on link that belonged to the old type is removed, switching to Staff removes the organisations, and the change is audited.
+
+**Staff with organisation links.** If an older staff account still has client organisations, its edit page shows a notice and an Administrator can press **Remove organisation links** (audited). Nothing is removed automatically. Such an account can still sign in with staff Microsoft sign-in.
+
+Administrators also see **Enable Microsoft sign-in** (off by default; for Staff it means the staff SAML connection, for Clients it means Microsoft sign-in with their own work account; required before the person can use Microsoft sign-in, see [Staff SSO](/support/help/security/staff-sso-saml) and [Client Microsoft sign-in](/support/help/security/client-microsoft-sign-in)).
 
 On **Edit User** you can also use **Reset Password** (set a password or **Send reset email**), **Unlink Microsoft account**, the sign-in policy exception **May also use a password**, impersonate the user (needs `users.impersonate`; sessions end after 60 minutes by default) and **Delete User**.
 

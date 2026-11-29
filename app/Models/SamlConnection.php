@@ -13,7 +13,7 @@ class SamlConnection extends Model
     protected $fillable = [
         'name', 'type', 'enabled', 'entra_tenant_id', 'idp_entity_id', 'idp_sso_url', 'idp_slo_url',
         'idp_x509_cert', 'idp_x509_cert_2', 'metadata_url', 'group_role_map', 'default_role',
-        'jit_provisioning', 'skip_local_mfa',
+        'jit_provisioning', 'skip_local_mfa', 'force_authn',
     ];
 
     protected function casts(): array
@@ -22,6 +22,7 @@ class SamlConnection extends Model
             'enabled' => 'boolean',
             'jit_provisioning' => 'boolean',
             'skip_local_mfa' => 'boolean',
+            'force_authn' => 'boolean',
             'group_role_map' => 'array',
         ];
     }
@@ -47,6 +48,11 @@ class SamlConnection extends Model
     public function domains(): HasMany
     {
         return $this->hasMany(SamlConnectionDomain::class);
+    }
+
+    public function diagnostics(): HasMany
+    {
+        return $this->hasMany(SamlLoginDiagnostic::class)->orderByDesc('occurred_at')->orderByDesc('id');
     }
 
     public function users(): HasMany

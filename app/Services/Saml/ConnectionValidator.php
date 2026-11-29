@@ -35,6 +35,7 @@ class ConnectionValidator
             'default_role' => trim((string) ($in['default_role'] ?? '')) ?: null,
             'jit_provisioning' => (bool) ($in['jit_provisioning'] ?? false),
             'skip_local_mfa' => (bool) ($in['skip_local_mfa'] ?? false),
+            'force_authn' => (bool) ($in['force_authn'] ?? false),
             'group_role_map' => [],
             'domains' => [],
         ];
@@ -173,9 +174,10 @@ class ConnectionValidator
                 continue;
             }
             $parts = preg_split('/\s*[=,]\s*/', $line, 2);
-            $gid = strtolower(trim($parts[0] ?? ''));
+            // Pasted IDs may carry spaces, braces or upper case: store them as plain lower-case GUIDs.
+            $gid = Guid::normalise($parts[0] ?? '');
             $role = trim($parts[1] ?? '');
-            if (! preg_match(self::GUID, $gid) || $role === '') {
+            if ($gid === null || $role === '') {
                 $errors[] = "Invalid mapping line \"{$line}\" (expected: group-object-id = Role name).";
                 continue;
             }

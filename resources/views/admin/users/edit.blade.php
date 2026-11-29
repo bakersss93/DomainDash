@@ -37,18 +37,7 @@
 
                     <h3 class="dd-account-subtitle">Access Controls</h3>
 
-                    <div class="dd-account-field">
-                        <label for="role">Permission Group</label>
-                        <select class="dd-account-input" id="role" name="role" required>
-                            <option value="">Select role</option>
-                            @foreach ($roles as $r)
-                                <option value="{{ $r->name }}" {{ old('role', $currentRole) === $r->name ? 'selected' : '' }}>{{ $r->name }}</option>
-                            @endforeach
-                        </select>
-                        @error('role')<div class="ui-error" role="alert" style="margin-top:0.25rem;">{{ $message }}</div>@enderror
-                    </div>
-
-
+                    @include('admin.users.partials.account-type', ['selectedRole' => $currentRole, 'editing' => $user])
                     <div class="dd-account-field dd-account-toggle-field">
                         <input type="hidden" name="is_active" value="0">
                         <label class="dd-account-checkbox-row">
@@ -76,7 +65,9 @@
                             <input class="dd-account-checkbox" type="checkbox" name="sso_enabled" value="1" {{ old('sso_enabled', (int) $user->sso_enabled) ? 'checked' : '' }}>
                             <span>Enable Microsoft sign-in</span>
                         </label>
-                        <small class="dd-account-help-text">Required before this user can sign in with Microsoft (staff via the organisation login, clients via their own Microsoft work account). Off by default.</small>
+                        <small class="dd-account-help-text">Required before this user can sign in with Microsoft. Off by default.
+                            <span data-for-type="staff" @if (old('account_type', $accountType) !== 'staff') hidden @endif>For staff this is the staff SAML connection (your organisation's Microsoft Entra).</span>
+                            <span data-for-type="client" @if (old('account_type', $accountType) !== 'client') hidden @endif>For clients this is Microsoft sign-in with their own Microsoft work account.</span></small>
                         @error('sso_enabled')<div class="ui-error" role="alert" style="margin-top:0.25rem;">{{ $message }}</div>@enderror
                     </div>
                     @endrole
@@ -93,8 +84,18 @@
                     </div>
                     @endrole
 
-                    <div class="dd-account-field">
-                        <label>Client Organisation(s)</label>
+                    @if ($accountType === 'staff' && $user->clients->isNotEmpty())
+                        <x-ui.alert variant="warning" title="This staff account still has client organisation links">
+                            Staff accounts should not belong to a client organisation: {{ $user->clients->pluck('business_name')->implode(', ') }}.
+                            The links are ignored for staff sign-in but should be removed.
+                            @role('Administrator')
+                                <button type="submit" class="dd-account-secondary" form="remove-client-links" style="margin-top:.5rem;"
+                                        onclick="return confirm('Remove all client organisation links from this staff account?');">Remove organisation links</button>
+                            @endrole
+                        </x-ui.alert>
+                    @endif
+                    <div class="dd-account-field" id="orgBlock" @if (old('account_type', $accountType) !== 'client') hidden @endif>
+                        <label>Client Organisation(s) <span class="ui-required" aria-hidden="true">*</span></label>
                         <div class="client-picker" id="clientPicker">
                             <div class="client-picker-toggle" id="clientPickerToggle" style="width:100%;min-width:0;">
                                 <span class="client-picker-label" id="clientPickerLabel">{{ $user->clients->count() ? $user->clients->pluck('business_name')->implode(', ') : 'Select client organisation(s)' }}</span>

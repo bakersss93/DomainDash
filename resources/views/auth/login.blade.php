@@ -51,7 +51,8 @@
                     </div>
                 </div>
 
-                <button type="submit" id="btnMicrosoft" class="dd-sso-btn" formaction="{{ route('login.sso') }}" formnovalidate {!! $v('sso sso-both') !!}>
+                {{-- The one primary action in the single-sign-on views. Also the browser's default (Enter) button there, because every other submit button is disabled in those states. --}}
+                <button type="submit" id="btnMicrosoft" class="ui-btn ui-btn--primary ui-btn--block dd-sso-primary mt-4" formaction="{{ route('login.sso') }}" formnovalidate {!! $v('sso sso-both') !!}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8"/><path d="m17 6 3 3"/><path d="m14.5 8.5 2.5 2.5"/></svg>
                     {{ __('Log in with Microsoft') }}
                 </button>
@@ -64,13 +65,7 @@
                 </div>
 
                 <button type="submit" id="btnLoginPw" class="ui-btn ui-btn--primary ui-btn--block mt-4" {!! $v('password password-sso') !!}>{{ __('Log in') }}</button>
-                <button type="submit" id="btnLoginSso" class="ui-btn ui-btn--primary ui-btn--block mt-4" formaction="{{ route('login.sso') }}" formnovalidate {!! $v('sso sso-both') !!}>{{ __('Log in') }}</button>
 
-                <div class="mt-4 text-center" {!! $show('sso sso-both') !!}>
-                    @if (Route::has('password.request'))
-                        <a class="ui-link text-sm" href="{{ route('password.request') }}">{{ __('Forgot password?') }}</a>
-                    @endif
-                </div>
                 <div class="mt-3 text-center" {!! $show('sso-both') !!}>
                     <a class="ui-link text-sm" id="linkUsePassword" href="{{ route('login.mode', 'password') }}">{{ __('Use password instead') }}</a>
                 </div>
@@ -95,7 +90,8 @@
         .dd-login[data-state="sso-both"] [data-v~="sso-both"],
         .dd-login[data-state="password-sso"] [data-v~="password-sso"] { display:var(--dd-show, block); }
         .dd-login [data-v].dd-sso-btn, .dd-login [data-v].dd-flex { --dd-show:flex; }
-        .dd-login [data-v~="password"].ui-btn, .dd-login [data-v~="sso"].ui-btn, .dd-login [data-v~="email"].ui-btn { --dd-show:flex; }
+        .dd-login [data-v~="password"].ui-btn, .dd-login [data-v~="sso"].ui-btn, .dd-login [data-v~="sso-both"].ui-btn, .dd-login [data-v~="email"].ui-btn { --dd-show:flex; }
+        .dd-login .dd-sso-primary { align-items:center; justify-content:center; gap:10px; }
         .dd-login[data-js] .dd-nojs { display:none !important; }
         .dd-login-heading { margin:0 0 1rem; font-size:1.125rem; font-weight:600; text-align:center; color:var(--dd-text); }
         .dd-sso-divider { align-items:center; gap:12px; margin:20px 0 4px; color:var(--dd-text-soft); font-size:0.8rem; --dd-show:flex; }
@@ -182,7 +178,7 @@
 
             // Which button Enter presses in each view: both password views use the password login button.
             const pwButton = 'btnLoginPw';
-            const primary = { email: 'btnContinue', password: pwButton, 'password-sso': pwButton, sso: 'btnLoginSso', 'sso-both': 'btnLoginSso' };
+            const primary = { email: 'btnContinue', password: pwButton, 'password-sso': pwButton, sso: 'btnMicrosoft', 'sso-both': 'btnMicrosoft' };
             form.addEventListener('keydown', function (e) {
                 if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.type === 'checkbox') return;
                 e.preventDefault();

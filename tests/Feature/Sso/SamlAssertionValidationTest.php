@@ -195,7 +195,7 @@ class SamlAssertionValidationTest extends SsoTestCase
         $response = $this->ssoLogin($c, ['extraAttributes' => ['http://schemas.microsoft.com/claims/groups.link' => ['https://graph.microsoft.com/v1.0/users/x/getMemberObjects']]]);
 
         $this->assertDenied($response, 'groups_overage');
-        $this->assertStringContainsString('Groups assigned to the application', session('errors')->first('email'));
+        $this->assertStringContainsString('Last sign-in attempts', session('errors')->first('email'));
     }
 
     public function test_disabled_connection_does_not_accept_logins(): void

@@ -96,7 +96,7 @@ class SsoPolicyAndAdminTest extends SsoTestCase
 
         // Removing the exception from the only password administrator is refused too.
         $this->put(route('admin.users.update', $admin), [
-            'first_name' => 'A', 'last_name' => 'B', 'email' => $admin->email, 'role' => 'Administrator',
+            'first_name' => 'A', 'last_name' => 'B', 'email' => $admin->email, 'account_type' => 'staff', 'role' => 'Administrator',
             'mfa_preference' => 'enabled', 'is_active' => '1', 'password_login_allowed' => '0',
         ])->assertSessionHasErrors('password_login_allowed');
         $this->assertTrue($admin->fresh()->password_login_allowed);
@@ -107,7 +107,7 @@ class SsoPolicyAndAdminTest extends SsoTestCase
         $admin = $this->admin();
         $user = User::factory()->create();
         $user->assignRole('Technician');
-        $payload = ['first_name' => 'T', 'last_name' => 'U', 'email' => $user->email, 'role' => 'Technician', 'mfa_preference' => 'enabled', 'is_active' => '1'];
+        $payload = ['first_name' => 'T', 'last_name' => 'U', 'email' => $user->email, 'account_type' => 'staff', 'role' => 'Technician', 'mfa_preference' => 'enabled', 'is_active' => '1'];
 
         $this->actingAs($admin)->put(route('admin.users.update', $user), $payload + ['password_login_allowed' => '1'])->assertSessionHasNoErrors();
         $this->assertTrue($user->fresh()->password_login_allowed);

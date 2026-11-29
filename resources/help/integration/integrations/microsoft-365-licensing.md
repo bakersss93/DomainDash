@@ -19,7 +19,7 @@ It uses the same app registration as the [Microsoft Partner connection](/support
 
 ## 1. Change the app registration in Entra (partner tenant)
 
-1. **App registrations > your app > Authentication.** Under **Supported account types** choose **Accounts in any organizational directory (Multitenant)**. Customer tenants cannot use a single-tenant app.
+1. **App registrations > your app > Authentication.** Under **Supported account types** choose **Multiple Entra ID tenants** and **Allow all tenants** (older Entra screens call this "Accounts in any organizational directory (Multitenant)"). Customer tenants cannot use a single-tenant app. "Allow only certain tenants (Preview)" also works, but then every client tenant must be added to that list or its licences will stop syncing.
 2. Still in **Authentication**, **Add a platform > Web** and add the **Redirect URI** shown on **Admin > Settings > Microsoft Partner > Licensing** (use its Copy button). It must match exactly, and Microsoft only accepts https.
 3. **API permissions > Add a permission > Microsoft Graph > Delegated permissions.** Add `LicenseAssignment.Read.All`, `User.Read.All`, `offline_access`, `openid` and `profile`. Do **not** add any ReadWrite permission: {company} never changes licences.
 4. Select **Grant admin consent** for your own tenant.

@@ -34,6 +34,13 @@
         .sso-cert dt { color: var(--dd-text-soft); }
         .sso-cert dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
         .sso-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--dd-text-xs); }
+        .sso-attempt { padding: .75rem 0; border-top: 1px solid var(--dd-border); display: grid; gap: .375rem; font-size: var(--dd-text-sm); }
+        .sso-attempt:first-child { border-top: 0; padding-top: 0; }
+        .sso-attempt__head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+        .sso-attempt__meta { color: var(--dd-text-soft); font-size: var(--dd-text-xs); overflow-wrap: anywhere; }
+        .sso-groups { display: flex; flex-wrap: wrap; gap: .375rem; }
+        .sso-group { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--dd-text-xs); padding: .125rem .5rem; border-radius: 999px; border: 1px solid var(--dd-border-strong); overflow-wrap: anywhere; }
+        .sso-group--match { border-color: var(--dd-success); color: var(--dd-success); font-weight: 600; }
         .sso-file { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
         .sso-file input[type=file] { font-size: var(--dd-text-sm); max-width: 100%; color: var(--dd-text-soft); }
         @media (max-width: 560px) {
@@ -218,12 +225,21 @@
                     <label class="flex items-start gap-2"><input type="checkbox" name="skip_local_mfa" value="1" @checked(old('skip_local_mfa', $c->skip_local_mfa))>
                         <span>Trust Microsoft for MFA (skip DomainDash's own MFA for SSO sign-ins)<small class="ui-help" style="display:block"><strong>Warning:</strong> enabling this relies entirely on Entra Conditional Access enforcing MFA for this application. If no such policy exists, SSO users will sign in with a password only. Leave unticked for staff unless you have verified the policy.</small></span></label>
                 </div>
+                <div class="ui-field">
+                    <input type="hidden" name="force_authn" value="0">
+                    <label class="flex items-start gap-2"><input type="checkbox" name="force_authn" value="1" @checked(old('force_authn', $c->force_authn))>
+                        <span>Always ask for Microsoft sign-in<small class="ui-help" style="display:block">Off (default): Microsoft may sign people in silently with their existing browser session. On: every sign-in asks Microsoft for credentials again (ForceAuthn). Useful on shared computers.</small></span></label>
+                </div>
                 <x-slot name="footer">
                     <span class="ui-card__hint">Accounts are matched by Entra object ID after the first sign-in.</span>
                     <x-ui.button type="submit" variant="primary">{{ $c->exists ? 'Save connection' : 'Create connection' }}</x-ui.button>
                 </x-slot>
             </x-ui.card>
         </form>
+
+        @if ($c->exists)
+            @include('admin.sso.partials.attempts', ['attempts' => $attempts ?? collect()])
+        @endif
 
         @if ($c->exists)
             <form id="sso-refresh" method="POST" action="{{ route('admin.sso.refresh', $c) }}">@csrf</form>

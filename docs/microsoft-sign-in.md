@@ -299,11 +299,33 @@ Microsoft-side errors: `AADSTS50011` Redirect URI mismatch (re-copy it exactly, 
 | `replay` | The same response was submitted twice (browser Back button). |
 | `tenant_mismatch` | Signed in with a different Entra tenant than the connection's. |
 | `domain_not_allowed` | The email domain is not on the connection. |
-| `no_group_match` | Not in a mapped, application-assigned group. Add them, wait a minute, retry. Their roles were removed and sessions ended. |
+| `no_group_match` | Not in a mapped, application-assigned group, or Entra is not sending group IDs. Open the connection's **Last sign-in attempts** card (below). Add them, wait a minute, retry. Their roles were removed and sessions ended. |
 | `groups_overage` | Too many groups for the token: use **Groups assigned to the application**. |
 | `no_object_id` / `no_email` | Claims missing; re-check Attributes & Claims. |
-| `client_user_on_staff_connection`, `microsoft_linked_user`, `already_linked`, `wrong_connection` | Safety rules stopped an account being linked. Fix the user in DomainDash rather than loosening the connection. |
+| `client_user_on_staff_connection` | The account has no staff role (Administrator / Technician) and belongs to a client (or holds only customer roles). A user WITH a staff role may sign in via staff SAML even if a stray client link exists; remove it under Users > Edit > Remove organisation links. |
+| `microsoft_linked_user`, `already_linked`, `wrong_connection` | Safety rules stopped an account being linked. Fix the user in DomainDash rather than loosening the connection. |
 | `inactive`, `jit_disabled` | User disabled, or auto-creation is off and no account exists. |
+
+### Last sign-in attempts (why was someone refused?)
+
+Admin > Single sign-on > the connection > **Last sign-in attempts** (Administrators only). DomainDash keeps the last 20 attempts per
+connection, successful or not: time, email/UPN, NameID, tenant ID received, the **list of group claim values received**, the
+roles resolved, the outcome and the reason code. Received group IDs that match the connection's mapping are highlighted. The raw
+assertion and its signature are never stored. The card shows a plain-English hint:
+
+| Situation | Hint and fix |
+|---|---|
+| No groups claim in the response | Entra: Attributes & Claims > Add a group claim > Security groups > Source attribute: **Group ID**. |
+| Values are not GUIDs (group names) | Entra is sending group names; change the source attribute to **Group ID**. |
+| GUIDs received, none matches | The IDs are listed so you can copy the right **Object ID** into the mapping. |
+| Overage (`groups.link`) | Assign the groups to the application and use **Groups assigned to the application**. |
+
+Claim names read: groups `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`; and, when Entra is set to **Emit groups as
+role claims**, `http://schemas.microsoft.com/ws/2008/06/identity/claims/role` (both are supported). Group IDs are compared case
+insensitively with braces and spaces ignored, and mapping lines are normalised to lower-case GUIDs when saved.
+
+Silent sign-in is normal when the browser already has a Microsoft session. **Always ask for Microsoft sign-in** (connection option)
+sets `ForceAuthn="true"` on the request so Microsoft asks for credentials every time. Default off.
 
 Other notes:
 

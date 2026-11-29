@@ -456,7 +456,8 @@ class BatchAAuthHardeningTest extends TestCase
 
         // Non-sensitive edits and Customer creation still work.
         $this->putJson("/api/v1/users/{$victim->id}", ['name' => 'Renamed', 'email' => 'victim@example.com'], $h)->assertOk();
-        $this->postJson('/api/v1/users', $this->userPayload(['role' => 'Customer']), $h)->assertCreated();
+        $org = \App\Models\Client::create(['business_name' => 'Org']);
+        $this->postJson('/api/v1/users', $this->userPayload(['role' => 'Customer', 'client_ids' => [$org->id]]), $h)->assertCreated();
     }
 
     public function test_users_admin_key_can_assign_technician_and_change_emails(): void

@@ -24,7 +24,7 @@ class UserSsoAndRolesTest extends SsoTestCase
 
     private function payload(User $u, array $over = []): array
     {
-        return $over + ['first_name' => 'A', 'last_name' => 'B', 'email' => $u->email, 'role' => 'Technician', 'mfa_preference' => 'enabled', 'is_active' => '1'];
+        return $over + ['first_name' => 'A', 'last_name' => 'B', 'email' => $u->email, 'account_type' => 'staff', 'role' => 'Technician', 'mfa_preference' => 'enabled', 'is_active' => '1'];
     }
 
     // ---- sso_enabled gate ----------------------------------------------------------------------------------
@@ -103,17 +103,19 @@ class UserSsoAndRolesTest extends SsoTestCase
         $this->actingAs($admin);
 
         $this->get(route('admin.users.create'))->assertOk()->assertSee('value="Auditor"', false);
-        $this->get(route('admin.users'))->assertOk()->assertSee('value="Auditor"', false);
+        $this->get(route('admin.users', ['tab' => 'clients']))->assertOk()->assertSee('value="Auditor"', false);
 
         $user = User::factory()->create();
         $user->assignRole('Customer');
         $this->get(route('admin.users.edit', $user))->assertOk()->assertSee('value="Auditor"', false);
 
-        $this->put(route('admin.users.update', $user), $this->payload($user, ['role' => 'Auditor']))->assertSessionHasNoErrors();
+        $org = \App\Models\Client::create(['business_name' => 'Org']);
+        $this->put(route('admin.users.update', $user), $this->payload($user, ['account_type' => 'client', 'role' => 'Auditor', 'client_ids' => [$org->id]]))->assertSessionHasNoErrors();
         $this->assertTrue($user->fresh()->hasRole('Auditor'));
 
         $this->post(route('admin.users.store'), [
-            'first_name' => 'N', 'last_name' => 'U', 'email' => 'nu@example.com', 'role' => 'Auditor', 'mfa_preference' => 'enabled',
+            'first_name' => 'N', 'last_name' => 'U', 'email' => 'nu@example.com', 'account_type' => 'client', 'client_ids' => [$org->id],
+            'role' => 'Auditor', 'mfa_preference' => 'enabled',
         ])->assertSessionHasNoErrors()->assertRedirect(route('admin.users'));
         $this->assertTrue(User::where('email', 'nu@example.com')->firstOrFail()->hasRole('Auditor'));
     }
@@ -162,8 +164,8 @@ class UserSsoAndRolesTest extends SsoTestCase
 
         $view = app(UsersController::class)->create($req);
 
-        $this->assertNotContains('Administrator', $view->getData()['roles']->pluck('name')->all());
-        $this->assertContains('Technician', $view->getData()['roles']->pluck('name')->all());
+        $this->assertNotContains('Administrator', $view->getData()['staffRoles']->pluck('name')->all());
+        $this->assertContains('Technician', $view->getData()['staffRoles']->pluck('name')->all());
     }
 
     public function test_custom_roles_classify_as_staff_or_customer_by_staff_only_permissions(): void

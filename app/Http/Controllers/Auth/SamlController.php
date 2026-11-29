@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SamlConnection;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Saml\SamlDiagnostics;
 use App\Services\Saml\SamlException;
 use App\Services\Saml\SamlIdentity;
 use App\Services\Saml\SamlService;
@@ -17,7 +18,7 @@ use Throwable;
 
 class SamlController extends Controller
 {
-    public function __construct(private SamlService $saml, private SamlUserProvisioner $provisioner)
+    public function __construct(private SamlService $saml, private SamlUserProvisioner $provisioner, private SamlDiagnostics $diagnostics)
     {
     }
 
@@ -43,6 +44,7 @@ class SamlController extends Controller
     public function acs(Request $request, SamlConnection $connection)
     {
         $email = null;
+        $identity = null;
         $remember = false;
 
         try {
@@ -52,14 +54,14 @@ class SamlController extends Controller
             $email = $identity->email;
             $user = $this->provisioner->resolve($connection, $identity);
         } catch (SamlException $e) {
-            return $this->fail($connection, $e, $email ?? ($identity->email ?? null));
+            return $this->fail($connection, $e, $email, $identity);
         } catch (Throwable $e) {
             if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpException) {
                 throw $e;
             }
             report($e);
 
-            return $this->fail($connection, new SamlException('Sign-in failed. Please try again or contact your administrator.', 'exception', ['error' => class_basename($e)]), $email);
+            return $this->fail($connection, new SamlException('Sign-in failed. Please try again or contact your administrator.', 'exception', ['error' => class_basename($e)]), $email, $identity);
         }
 
         return $this->completeLogin($request, $connection, $user, $identity, $returnTo, $remember);
@@ -74,6 +76,7 @@ class SamlController extends Controller
                 'via' => 'saml', 'user_id' => $user->getKey(), 'keys' => ['auth.saml_connection_id' => $c->id],
             ]]);
             $this->audit('sso.login.mfa_pending', $c, $user->email, "SSO identity accepted for {$user->email}; local MFA challenge required", $user);
+            $this->diagnose($c, 'success', 'mfa_pending', $identity, $user->email);
 
             return redirect()->route('two-factor.login');
         }
@@ -91,15 +94,31 @@ class SamlController extends Controller
             'object_id' => $identity->objectId,
         ]);
 
+        $this->diagnose($c, 'success', 'success', $identity, $user->email);
+
         return redirect()->intended($returnTo ?: config('fortify.home', '/dashboard'));
     }
 
-    private function fail(SamlConnection $c, SamlException $e, ?string $email)
+    private function fail(SamlConnection $c, SamlException $e, ?string $email, ?SamlIdentity $identity = null)
     {
+        $email ??= $identity?->email ?? ($e->claims['email'] ?? null);
+        $this->diagnose($c, 'failure', $e->reason, $identity, $email, $e->claims);
+
         $this->audit('sso.login.failed', $c, $email, "SSO login refused ({$e->reason}) via {$c->name}", null, ['reason' => $e->reason] + $e->context);
         Log::info('SAML login refused', ['connection' => $c->uuid, 'reason' => $e->reason]);
 
         return redirect()->route('login')->withErrors(['email' => $e->getMessage()]);
+    }
+
+    /** Staff-only "Last sign-in attempts" entry. Must never break or delay the sign-in outcome. */
+    private function diagnose(SamlConnection $c, string $outcome, string $reason, ?SamlIdentity $identity, ?string $email, ?array $claims = null): void
+    {
+        try {
+            $roles = $identity ? $this->provisioner->rolesFor($c, $identity) : [];
+            $this->diagnostics->record($c, $outcome, $reason, $identity, $claims, $email, $roles);
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     private function audit(string $action, SamlConnection $c, ?string $email, string $description, ?User $user, array $extra = []): void

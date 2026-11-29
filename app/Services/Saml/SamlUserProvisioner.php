@@ -5,6 +5,7 @@ namespace App\Services\Saml;
 use App\Models\SamlConnection;
 use App\Models\User;
 use App\Services\Auth\LoginPolicy;
+use App\Support\Security\StaffPermissions;
 use App\Support\SessionRevoker;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -15,8 +16,8 @@ use Spatie\Permission\Models\Role;
  *
  * Isolation rules (tested in tests/Feature/Sso/SsoTenantIsolationTest):
  *  - users are found by (connection, Entra object ID) first; email is used only for the first link
- *  - SAML is staff-only: a connection never touches a user who belongs to a client, and never assigns a
- *    customer-class role (clients use Microsoft sign-in, App\Services\Microsoft\MicrosoftUserResolver)
+ *  - SAML is staff-only: a connection never touches a client user (one without a staff role who belongs to a client or
+ *    holds customer-class roles), and never assigns a customer-class role (clients use Microsoft sign-in, App\Services\Microsoft\MicrosoftUserResolver)
  *  - users already linked elsewhere are never linked
  *  - an EXISTING user needs sso_enabled (admin switch); JIT-created staff get it automatically
  *  - roles are re-derived from the groups on every login; no mapped group means denial
@@ -69,7 +70,7 @@ class SamlUserProvisioner
                 $user->syncRoles([]);
                 SessionRevoker::revoke($user);
             }
-            throw new SamlException('Your Microsoft account is not a member of any group that grants access to DomainDash.', 'no_group_match', ['user_id' => $user?->id]);
+            throw new SamlException('Your Microsoft account is not a member of any group that grants access to DomainDash. Ask your administrator to check the connection\'s Last sign-in attempts.', 'no_group_match', ['user_id' => $user?->id]);
         }
 
         return DB::transaction(function () use ($c, $id, $user, $roles) {
@@ -106,7 +107,8 @@ class SamlUserProvisioner
     {
         $roles = [];
         foreach ((array) $c->group_role_map as $row) {
-            if (in_array(strtolower((string) ($row['group_id'] ?? '')), $id->groups, true)) {
+            $mapped = Guid::normalise((string) ($row['group_id'] ?? '')) ?? strtolower(trim((string) ($row['group_id'] ?? '')));
+            if ($mapped !== '' && in_array($mapped, $id->groups, true)) {
                 $roles[] = (string) $row['role'];
             }
         }
@@ -131,11 +133,19 @@ class SamlUserProvisioner
         }
     }
 
+    private function holdsOnlyCustomerRoles(User $user): bool
+    {
+        $roles = $user->getRoleNames();
+
+        return $roles->isNotEmpty() && $roles->every(fn ($r) => SsoPolicy::isCustomerSafeRole($r));
+    }
+
     private function assertBoundToConnection(SamlConnection $c, User $user, bool $isFirstLink): void
     {
-        $clientIds = $user->clients()->pluck('clients.id')->all();
-
-        if ($clientIds !== []) {
+        // Staff-role holders may sign in here even if a stray client link exists (it is ignored, and removable under
+        // Users > Edit). Everyone else who belongs to a client, or holds only customer-class roles, is a client user.
+        if (! $user->hasAnyRole(StaffPermissions::STAFF_ROLES)
+            && ($user->clients()->exists() || $this->holdsOnlyCustomerRoles($user))) {
             throw new SamlException('This account is a client portal account and cannot use staff sign-in.', 'client_user_on_staff_connection', ['user_id' => $user->id]);
         }
         if ($user->microsoft_oid !== null) {

@@ -87,7 +87,8 @@ class SamlService
     public function beginLogin(SamlConnection $c, ?string $returnTo = null, bool $remember = false): string
     {
         $auth = new Auth($this->settingsArray($c));
-        $url = $auth->login(null, [], false, false, true, false);
+        // ForceAuthn makes Entra ask for credentials again instead of silently reusing the browser's Microsoft session.
+        $url = $auth->login(null, [], (bool) $c->force_authn, false, true, false);
         $requestId = $auth->getLastRequestID();
 
         DB::table('saml_pending_requests')->where('expires_at', '<', now())->delete();
@@ -180,40 +181,51 @@ class SamlService
         }
 
         $claims = (array) config('saml.claims');
-        foreach ((array) $claims['groups_overage'] as $overage) {
-            if (isset($attrs[$overage])) {
+
+        // What Entra said about groups, kept for the connection's "Last sign-in attempts" (claim values only).
+        $snapshot = SamlDiagnostics::claimsFrom($attrs, $claims) + [
+            'name_id' => $nameId,
+            'tenant' => strtolower((string) ($attrs[$claims['tenant_id']][0] ?? '')),
+        ];
+
+        try {
+            if ($snapshot['overage']) {
                 throw new SamlException(
-                    'Your Microsoft account is in too many groups for the sign-in token. An administrator must set the Entra app to emit "Groups assigned to the application" instead of all groups.',
+                    'Your Microsoft account is in too many groups for the sign-in token. Ask your administrator to check the connection\'s Last sign-in attempts.',
                     'groups_overage'
                 );
             }
-        }
 
-        $tenant = strtolower((string) ($attrs[$claims['tenant_id']][0] ?? ''));
-        if ($tenant === '' || $tenant !== strtolower((string) $c->entra_tenant_id)) {
-            throw new SamlException('This Microsoft account belongs to a different organisation than this sign-in connection.', 'tenant_mismatch', ['tenant' => $tenant]);
-        }
+            $tenant = $snapshot['tenant'];
+            if ($tenant === '' || $tenant !== strtolower((string) $c->entra_tenant_id)) {
+                throw new SamlException('This Microsoft account belongs to a different organisation than this sign-in connection.', 'tenant_mismatch', ['tenant' => $tenant]);
+            }
 
-        $objectId = strtolower((string) ($attrs[$claims['object_id']][0] ?? ''));
-        if ($objectId === '') {
-            throw new SamlException('The sign-in response did not include the Entra object ID claim.', 'no_object_id');
-        }
+            $objectId = strtolower((string) ($attrs[$claims['object_id']][0] ?? ''));
+            if ($objectId === '') {
+                throw new SamlException('The sign-in response did not include the Entra object ID claim.', 'no_object_id');
+            }
 
-        $email = $this->firstClaim($attrs, (array) $claims['email']);
-        if (! $email && str_contains($nameId, '@')) {
-            $email = $nameId;
-        }
-        $email = $email ? strtolower(trim($email)) : null;
-        if ($email !== null && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $email = null;
-        }
+            $email = $this->firstClaim($attrs, (array) $claims['email']);
+            if (! $email && str_contains($nameId, '@')) {
+                $email = $nameId;
+            }
+            $email = $email ? strtolower(trim($email)) : null;
+            if ($email !== null && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $email = null;
+            }
+            $snapshot['email'] = $email;
 
-        $groups = array_values(array_unique(array_map('strtolower', array_map('strval', (array) ($attrs[$claims['groups']] ?? [])))));
+            $groups = SamlDiagnostics::normalisedGroups($snapshot);
 
-        $this->rememberAssertion($c, $assertionId, $xp);
+            $this->rememberAssertion($c, $assertionId, $xp);
+        } catch (SamlException $e) {
+            $e->claims ??= $snapshot;
+            throw $e;
+        }
 
         return [
-            new SamlIdentity($objectId, $tenant, $nameId, $email, $this->firstClaim($attrs, (array) $claims['name']), $groups, $assertionId),
+            new SamlIdentity($objectId, $tenant, $nameId, $email, $this->firstClaim($attrs, (array) $claims['name']), $groups, $assertionId, $snapshot),
             $consumed->return_to,
             (bool) ($consumed->remember ?? false),
         ];

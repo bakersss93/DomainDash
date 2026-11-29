@@ -107,7 +107,10 @@ class SamlConnectionsController extends Controller
 
     public function edit(SamlConnection $connection)
     {
-        return view('admin.sso.form', $this->formData($connection));
+        return view('admin.sso.form', $this->formData($connection) + [
+            'attempts' => $connection->diagnostics()->limit(\App\Services\Saml\SamlDiagnostics::KEEP)->get()
+                ->map(fn ($d) => ['row' => $d] + \App\Services\Saml\SamlDiagnostics::explain($d, $connection)),
+        ]);
     }
 
     public function update(Request $request, SamlConnection $connection)
@@ -237,7 +240,9 @@ class SamlConnectionsController extends Controller
         if (is_array($request->input('group_map'))) {
             $rows = [];
             foreach ($request->input('group_map') as $role => $ids) {
-                foreach (preg_split('/[\s,;]+/', (string) $ids, -1, PREG_SPLIT_NO_EMPTY) as $gid) {
+                // Braces around a pasted ID ("{ABCD-...}") are not part of it.
+                $clean = str_replace(['{', '}'], ' ', (string) $ids);
+                foreach (preg_split('/[\s,;]+/', (string) $clean, -1, PREG_SPLIT_NO_EMPTY) as $gid) {
                     $rows[] = ['group_id' => $gid, 'role' => (string) $role];
                 }
             }
@@ -266,6 +271,7 @@ class SamlConnectionsController extends Controller
         $in['enabled'] = $request->boolean('enabled');
         $in['jit_provisioning'] = $request->boolean('jit_provisioning');
         $in['skip_local_mfa'] = $request->boolean('skip_local_mfa');
+        $in['force_authn'] = $request->boolean('force_authn');
 
         [$data, $errors] = $this->validator->validate($in, $existing);
 
@@ -301,7 +307,7 @@ class SamlConnectionsController extends Controller
     {
         return $c->only([
             'name', 'type', 'enabled', 'entra_tenant_id', 'idp_entity_id', 'idp_sso_url',
-            'default_role', 'jit_provisioning', 'skip_local_mfa', 'group_role_map',
+            'default_role', 'jit_provisioning', 'skip_local_mfa', 'force_authn', 'group_role_map',
         ]) + ['domains' => $c->domainList(), 'idp_x509_cert_set' => (bool) $c->idp_x509_cert, 'idp_x509_cert_2_set' => (bool) $c->idp_x509_cert_2];
     }
 }

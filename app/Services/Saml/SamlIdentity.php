@@ -14,6 +14,8 @@ final class SamlIdentity
         public readonly ?string $name,
         public readonly array $groups,
         public readonly string $assertionId,
+        /** Claim summary for diagnostics, see SamlDiagnostics::claimsFrom(). */
+        public readonly array $claims = [],
     ) {
     }
 

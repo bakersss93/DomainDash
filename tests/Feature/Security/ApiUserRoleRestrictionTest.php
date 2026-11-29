@@ -57,7 +57,8 @@ class ApiUserRoleRestrictionTest extends TestCase
 
         $this->postJson('/api/v1/users', $this->payload(['role' => 'Nope']), ['x-api-key' => $plain])->assertStatus(422);
 
-        $this->postJson('/api/v1/users', $this->payload(['role' => 'Customer']), ['x-api-key' => $plain])->assertCreated();
+        $org = \App\Models\Client::create(['business_name' => 'Org']);
+        $this->postJson('/api/v1/users', $this->payload(['role' => 'Customer', 'client_ids' => [$org->id]]), ['x-api-key' => $plain])->assertCreated();
         $user = User::where('email', 'new@example.com')->firstOrFail();
         $this->assertTrue($user->hasRole('Customer'));
         $this->assertSame('enforced', $user->mfa_preference);

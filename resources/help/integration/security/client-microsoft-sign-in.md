@@ -17,7 +17,7 @@ The full guide, PowerShell snippets and all troubleshooting reasons are in `docs
 
 1. Entra > **Identity > Applications > App registrations > New registration**.
 2. **Name**: for example `{company} client sign-in`. Clients see this name on the Microsoft sign-in screen.
-3. **Supported account types**: **Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant)**. Do not choose personal Microsoft accounts.
+3. **Supported account types**: **Multiple Entra ID tenants** with **Allow all tenants** (older Entra screens: "Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant)"). Do not choose "Any Entra ID Tenant + Personal Microsoft accounts" or "Personal accounts only".
 4. **Redirect URI**: platform **Web**, exactly as shown in **Admin > Settings > Single sign-on > Sign in with Microsoft (clients)**. It is `{app_url}/auth/microsoft/callback`.
 5. Copy the **Application (client) ID** from the Overview page.
 6. **Certificates & secrets > New client secret**. Copy the secret **Value** immediately (shown once). Add a calendar reminder for its expiry: when it expires, client sign-in stops until you create a new secret and save it in {company}.

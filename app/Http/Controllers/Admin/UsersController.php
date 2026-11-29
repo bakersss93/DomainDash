@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Client;
+use App\Services\Saml\SsoPolicy;
+use App\Support\AccountType;
+use App\Support\Security\StaffPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -16,21 +19,40 @@ use Spatie\Permission\Models\Role;
 class UsersController extends Controller
 {
     /**
-     * List users with role filter.
+     * Users, split into Staff (holds Administrator or Technician) and Clients (everyone else).
      */
     public function index(Request $request)
     {
-        $q = User::query()->with('roles', 'clients');
+        $tab = $request->get('tab') === 'clients' ? 'clients' : 'staff';
+        $staffRoles = StaffPermissions::STAFF_ROLES;
 
+        $inTab = fn ($q, string $which) => $which === 'staff'
+            ? $q->whereHas('roles', fn ($r) => $r->whereIn('name', $staffRoles))
+            : $q->whereDoesntHave('roles', fn ($r) => $r->whereIn('name', $staffRoles));
+
+        $counts = [
+            'staff' => $inTab(User::query(), 'staff')->count(),
+            'clients' => $inTab(User::query(), 'clients')->count(),
+        ];
+
+        $q = $inTab(User::query()->with('roles', 'clients'), $tab);
+
+        if ($search = trim((string) $request->get('q'))) {
+            $like = '%'.$search.'%';
+            $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)
+                ->when($tab === 'clients', fn ($w) => $w->orWhereHas('clients', fn ($c) => $c->where('business_name', 'like', $like))));
+        }
         if ($role = $request->get('role')) {
-            // Spatie\Permission: scope to users with the given role
             $q->role($role);
         }
 
-        $users = $q->orderBy('name')->paginate(25);
-        $roles = Role::query()->where('guard_name', 'web')->orderBy('name')->get();
+        $users = $q->orderBy('name')->paginate(25)->withQueryString();
+        $roles = Role::query()->where('guard_name', 'web')->orderBy('name')
+            ->get()
+            ->filter(fn ($r) => $tab === 'staff' ? in_array($r->name, $staffRoles, true) : ! in_array($r->name, $staffRoles, true))
+            ->values();
 
-        return view('admin.users.index', compact('users', 'roles'));
+        return view('admin.users.index', compact('users', 'roles', 'tab', 'counts'));
     }
 
     /**
@@ -38,10 +60,9 @@ class UsersController extends Controller
      */
     public function create(Request $request)
     {
-        $clients = Client::orderBy('business_name')->get();
-        $roles = $this->assignableRoles($request);
-
-        return view('admin.users.create', compact('clients', 'roles'));
+        return view('admin.users.create', $this->formData($request) + [
+            'accountType' => $request->get('type') === 'client' ? AccountType::CLIENT : AccountType::STAFF,
+        ]);
     }
 
     /**
@@ -53,14 +74,16 @@ class UsersController extends Controller
             'first_name'   => 'required|string|max:255',
             'last_name'    => 'required|string|max:255',
             'email'        => 'required|email|unique:users,email',
+            'account_type' => ['required', Rule::in([AccountType::STAFF, AccountType::CLIENT])],
             'role'         => ['required', 'string', $this->roleRule()],
-            'client_ids'   => 'array',
+            'client_ids'   => 'nullable|array',
             'client_ids.*' => 'integer|exists:clients,id',
             'password'     => ['nullable', 'string', \Illuminate\Validation\Rules\Password::defaults(), 'confirmed'],
             'mfa_preference' => 'required|in:disabled,enabled,enforced',
             'is_active' => 'nullable|boolean',
         ]);
         $this->assertMayAssign($request, $data['role']);
+        $this->assertTypeRules($data['account_type'], $data['role'], $data['client_ids'] ?? []);
         $data['mfa_preference'] = $this->effectiveMfaPreference($data['role'], $data['mfa_preference']);
 
         $password = ($data['password'] ?? null) ?: Str::random(12);
@@ -82,8 +105,8 @@ class UsersController extends Controller
         // assign role (Spatie)
         $user->syncRoles([$data['role']]);
 
-        // link to clients (many-to-many)
-        if (!empty($data['client_ids'])) {
+        // link to client organisations (client accounts only; assertTypeRules refused them for staff)
+        if ($data['account_type'] === AccountType::CLIENT) {
             $user->clients()->sync($data['client_ids']);
         }
 
@@ -99,8 +122,6 @@ class UsersController extends Controller
      */
     public function edit(Request $request, User $user)
     {
-        $roles = $this->assignableRoles($request, $user);
-        $clients = Client::orderBy('business_name')->get();
         $currentRole      = optional($user->roles->first())->name;
         $currentClientIds = $user->clients->pluck('id')->all();
 
@@ -108,15 +129,13 @@ class UsersController extends Controller
         $first = $parts[0] ?? '';
         $last  = $parts[1] ?? '';
 
-        return view('admin.users.edit', compact(
+        return view('admin.users.edit', $this->formData($request, $user) + compact(
             'user',
-            'clients',
             'currentRole',
             'currentClientIds',
             'first',
-            'last',
-            'roles'
-        ));
+            'last'
+        ) + ['accountType' => AccountType::of($user)]);
     }
 
     /**
@@ -128,13 +147,27 @@ class UsersController extends Controller
             'first_name'   => 'required|string|max:255',
             'last_name'    => 'required|string|max:255',
             'email'        => 'required|email|unique:users,email,'.$user->id,
+            'account_type' => ['required', Rule::in([AccountType::STAFF, AccountType::CLIENT])],
             'role'         => ['required', 'string', $this->roleRule()],
-            'client_ids'   => 'array',
+            'client_ids'   => 'nullable|array',
             'client_ids.*' => 'integer|exists:clients,id',
             'mfa_preference' => 'required|in:disabled,enabled,enforced',
             'is_active' => 'nullable|boolean',
+            'confirm_type_change' => 'nullable|boolean',
         ]);
         $this->assertMayAssign($request, $data['role'], $user);
+        $this->assertTypeRules($data['account_type'], $data['role'], $data['client_ids'] ?? []);
+
+        $oldType = AccountType::of($user);
+        $typeChanged = $oldType !== $data['account_type'];
+        if ($typeChanged) {
+            if (! $request->user()?->hasRole('Administrator')) {
+                throw ValidationException::withMessages(['account_type' => 'Only an Administrator can change an account between Staff and Client.']);
+            }
+            if (! $request->boolean('confirm_type_change')) {
+                throw ValidationException::withMessages(['confirm_type_change' => 'Tick the confirmation to change the account type. The user will be signed out everywhere.']);
+            }
+        }
         $data['mfa_preference'] = $this->effectiveMfaPreference($data['role'], $data['mfa_preference']);
 
         $previousRole = optional($user->roles->first())->name;
@@ -148,7 +181,7 @@ class UsersController extends Controller
         $wasSso = (bool) $user->sso_enabled;
         $sso = $isAdmin ? $request->boolean('sso_enabled') : $wasSso;
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $data, $request, $exempt, $sso) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $data, $request, $exempt, $sso, $typeChanged) {
             $user->update([
                 'name'  => trim($data['first_name'].' '.$data['last_name']),
                 'email' => $data['email'],
@@ -158,7 +191,19 @@ class UsersController extends Controller
             $user->forceFill(['password_login_allowed' => $exempt, 'sso_enabled' => $sso])->save();
 
             $user->syncRoles([$data['role']]);
-            $user->clients()->sync($data['client_ids'] ?? []);
+            if ($data['account_type'] === AccountType::CLIENT) {
+                $user->clients()->sync($data['client_ids'] ?? []);
+            } elseif ($typeChanged) {
+                $user->clients()->detach(); // a new staff account carries no organisation
+            }
+            // Staff keep any stray links untouched here: they are removed on purpose with "Remove organisation links".
+
+            if ($typeChanged) {
+                // The SSO identity belonged to the other kind of account (staff SAML vs client Microsoft sign-in).
+                $user->forceFill($data['account_type'] === AccountType::CLIENT
+                    ? ['saml_connection_id' => null, 'saml_object_id' => null, 'saml_name_id' => null]
+                    : ['microsoft_oid' => null, 'microsoft_tid' => null, 'microsoft_linked_at' => null])->save();
+            }
 
             $this->assertStillRecoverable();
         });
@@ -175,13 +220,81 @@ class UsersController extends Controller
             ]);
         }
 
-        if ($previousRole !== $data['role'] || ($wasActive && ! $user->is_active) || ($wasSso && ! $sso)) {
+        if ($typeChanged) {
+            \App\Services\AuditLogger::logAction('user.account_type.changed', $user, "Changed {$user->email} from {$oldType} to {$data['account_type']} account", [
+                'old_values' => ['account_type' => $oldType, 'role' => $previousRole],
+                'new_values' => ['account_type' => $data['account_type'], 'role' => $data['role']],
+            ]);
+        }
+
+        if ($typeChanged || $previousRole !== $data['role'] || ($wasActive && ! $user->is_active) || ($wasSso && ! $sso)) {
             \App\Support\SessionRevoker::revoke($user, $request->user()?->is($user) ? $request->session()->getId() : null);
         }
 
         return redirect()
             ->route('admin.users')
             ->with('status', 'User updated successfully.');
+    }
+
+    /**
+     * Roles per account type. Staff: Administrator / Technician (Administrator only for Administrators).
+     * Client: every other role (customer-class: none holds a staff-only permission, see SsoPolicy::isCustomerSafeRole).
+     *
+     * @return array{staffRoles: \Illuminate\Support\Collection, clientRoles: \Illuminate\Support\Collection, clients: \Illuminate\Support\Collection}
+     */
+    private function formData(Request $request, ?User $editing = null): array
+    {
+        $assignable = $this->assignableRoles($request, $editing);
+
+        return [
+            'staffRoles' => $assignable->filter(fn ($r) => SsoPolicy::isStaffRole($r->name))->values(),
+            'clientRoles' => $assignable->filter(fn ($r) => SsoPolicy::isCustomerSafeRole($r->name))->values(),
+            'clients' => Client::orderBy('business_name')->get(),
+        ];
+    }
+
+    /** Server-side account type rules: staff carry no organisation and a staff role; clients need an organisation and a customer-class role. */
+    private function assertTypeRules(string $type, string $role, array $clientIds): void
+    {
+        if ($type === AccountType::STAFF) {
+            if (! SsoPolicy::isStaffRole($role)) {
+                throw ValidationException::withMessages(['role' => 'A staff account needs a staff role (Administrator or Technician).']);
+            }
+            if ($clientIds !== []) {
+                throw ValidationException::withMessages(['client_ids' => 'Staff accounts cannot be linked to client organisations. Choose the Client account type instead.']);
+            }
+
+            return;
+        }
+
+        if (! SsoPolicy::isCustomerSafeRole($role)) {
+            throw ValidationException::withMessages(['role' => 'A client account needs a customer role, not a staff role.']);
+        }
+        if ($clientIds === []) {
+            throw ValidationException::withMessages(['client_ids' => 'Choose at least one client organisation for a client account.']);
+        }
+    }
+
+    /** Administrator removes stray client organisation links from a staff account. */
+    public function removeClientLinks(Request $request, User $user)
+    {
+        abort_unless($request->user()?->hasRole('Administrator'), 403);
+
+        if (AccountType::of($user) !== AccountType::STAFF) {
+            return back()->withErrors(['client_ids' => 'Only staff accounts can have their organisation links removed here. Client accounts need their organisations.']);
+        }
+
+        $before = $user->clients()->get(['clients.id', 'clients.business_name'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->business_name])->all();
+        if ($before === []) {
+            return back()->with('status', 'This user has no organisation links.');
+        }
+
+        $user->clients()->detach();
+        \App\Services\AuditLogger::logAction('user.client_links.removed', $user, "Removed client organisation links from staff account {$user->email}", [
+            'old_values' => ['clients' => $before],
+        ]);
+
+        return back()->with('status', 'Organisation links removed.');
     }
 
     /** Every role from Settings > Permissions (custom roles included); only Administrators may hand out Administrator. */

@@ -23,7 +23,7 @@ Start with the default: its permission is narrow. `Directory.Read.All` is a broa
 
 ## 2. Register an app in your own (partner) tenant
 
-1. In your Entra admin centre go to **App registrations > New registration**. Name it for example `{company} partner sync`, with **single tenant** and no redirect URI.
+1. In your Entra admin centre go to **App registrations > New registration**. Name it for example `{company} partner sync`, with **Supported account types: Multiple Entra ID tenants** and **Allow all tenants** (needed if you also use Microsoft 365 licensing; tenant listing on its own works with a single-tenant app). Leave the redirect URI for now; the Licensing tab shows the one to add (platform **Web**).
 2. Copy the **Directory (tenant) ID** and the **Application (client) ID**.
 3. **Certificates & secrets > New client secret.** Copy the secret **Value** (not the secret ID) straight away. Note its expiry date and replace it before then.
 4. **API permissions > Add a permission > Microsoft Graph > Application permissions.** Add the permission(s) from the table above.

@@ -88,12 +88,28 @@ Before the SAML certificate expires: add a **New Certificate** in Entra (inactiv
 
 ## Troubleshooting (common)
 
+### Last sign-in attempts
+
+Open the connection (**Admin > Single sign-on**, then the connection). The **Last sign-in attempts** card (Administrators only) lists the last 20 sign-ins through this connection, successful or not: when, the email/UPN, the NameID, the tenant ID Microsoft sent, the **group IDs Microsoft sent**, the roles that resulted and the reason. Group IDs that match your mapping are ticked and highlighted. The sign-in response itself, and its signature, are never stored. If a person sees "Ask your administrator to check the connection's Last sign-in attempts", this is where to look.
+
+Being signed in silently is normal: Microsoft reuses the browser's existing session. Tick **Always ask for Microsoft sign-in** in Connection options if you want Microsoft to ask for credentials every time (useful on shared computers).
+
+| What the card shows | What to do |
+|---|---|
+| "No groups claim received" | In Entra open the app, **Single sign-on > Attributes & Claims > Add a group claim > Security groups > Source attribute: Group ID**. |
+| Group **names** instead of IDs | Entra is sending group names. Change the group claim source attribute to **Group ID**. |
+| Group IDs shown, none highlighted | The IDs are not in your mapping. Copy the right **Object ID** from the card into **Group to role mapping** (upper case, braces and spaces are cleaned up when you save). |
+| "Too many groups" (overage) | Assign the groups to the application and set the group claim to **Groups assigned to the application**. |
+
+Both Entra group claim names are read: `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups` and, if you chose **Emit groups as role claims**, `http://schemas.microsoft.com/ws/2008/06/identity/claims/role`.
+
 | Reason in the audit log | What to do |
 |---|---|
 | `unknown_request` / `no_in_response_to` | Start from the {company} login page or an app tile that uses the Sign-on URL. |
 | `invalid_response`, `expired`, `not_yet_valid` | Check the certificate (Check configuration), that Identifier and Reply URL match exactly, and the server clock. |
-| `no_group_match` | The user is not in a mapped, application-assigned group. Add them and retry. |
+| `no_group_match` | The user is not in a mapped, application-assigned group, or Entra is not sending group IDs (see the card above). |
 | `groups_overage` | Use "Groups assigned to the application" for the group claim. |
 | `domain_not_allowed`, `tenant_mismatch` | Check Allowed email domains and the Entra tenant ID. |
+| `client_user_on_staff_connection` | The account has no staff role (Administrator or Technician) and belongs to a client. Staff accounts with a stray client link are allowed; remove the link under **Users > Edit**. |
 
 If SSO blocks everyone out, sign in with the local break-glass Administrator. See [Client Microsoft sign-in and login policy](/support/help/security/client-microsoft-sign-in) for how to keep one.

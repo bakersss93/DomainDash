@@ -16,7 +16,7 @@ Recommendation: start with the default (narrow permission). `Directory.Read.All`
 
 ## 2. Register the app in YOUR partner tenant
 
-1. Entra admin centre of the partner tenant > App registrations > New registration. Name it for example "DomainDash partner sync". Supported account types: single tenant. No redirect URI.
+1. Entra admin centre of the partner tenant > App registrations > New registration. Name it for example "DomainDash partner sync". Supported account types: **Multiple Entra ID tenants** with **Allow all tenants** (Microsoft's newer name for "Accounts in any organizational directory"; required for Microsoft 365 licensing, which reads each customer tenant through GDAP). "Allow only certain tenants (Preview)" also works if you add every client tenant ID to it as you onboard clients. Add the redirect URI later from the Licensing tab (platform **Web**); tenant listing alone does not need one.
 2. Copy the Directory (tenant) ID and the Application (client) ID.
 3. Certificates and secrets > New client secret. Copy the secret VALUE (not the secret ID) now; it is shown once. Note the expiry date and rotate before it.
 4. API permissions > Add a permission > Microsoft Graph > Application permissions > add `DelegatedAdminRelationship.Read.All` (and `Directory.Read.All` only if you chose Contracts/Both).

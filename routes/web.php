@@ -347,6 +347,7 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::get('/users/{user}/password', [UsersController::class, 'editPassword'])->name('admin.users.password.edit');
         Route::put('/users/{user}/password', [UsersController::class, 'updatePassword'])->name('admin.users.password.update');
         Route::post('/users/{user}/password-link', [UsersController::class, 'sendPasswordLink'])->name('admin.users.password.link');
+        Route::post('/users/{user}/client-links/remove', [UsersController::class, 'removeClientLinks'])->name('admin.users.client-links.remove');
         Route::post('/users/{user}/microsoft-unlink', [UsersController::class, 'unlinkMicrosoft'])->name('admin.users.microsoft.unlink');
         Route::post('/users/{user}/mfa-reset', [UsersController::class, 'resetMfa'])->name('admin.users.mfa.reset');
         Route::post('/users/{user}/impersonate', [UsersController::class, 'impersonate'])->name('admin.users.impersonate');
