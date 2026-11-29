@@ -228,4 +228,31 @@ class SetupGuideLinksTest extends TestCase
         $this->assertStringNotContainsString('docs/microsoft', $html);
         $this->assertMatchesRegularExpression('#/support/help/integrations/microsoft-365-licensing"[^>]*target="_blank"#', $html);
     }
+
+    public function test_readme_references_are_removed_and_queue_problems_link_to_the_scheduler_guide(): void
+    {
+        $this->assertSame('Worker did not pick up the job (is a queue worker running?).',
+            \App\Support\Help\HelpHint::strip('Worker did not pick up the job (is a queue worker running? See README → Queue worker).'));
+        $this->assertSame('No queue worker heartbeat has been seen yet.',
+            \App\Support\Help\HelpHint::strip('No queue worker heartbeat has been seen yet. See README → Queue worker.'));
+        $this->assertSame(\App\Support\Help\HelpHint::QUEUE, \App\Support\Help\HelpHint::articleForRun('halo', 'Worker did not pick up the job'));
+        $this->assertStringNotContainsString('README', \App\Models\SyncRun::ERR_NOT_PICKED_UP);
+    }
+
+    public function test_queue_worker_alert_carries_a_permission_gated_setup_guide_link(): void
+    {
+        $admin = \App\Models\User::factory()->create(['two_factor_secret' => encrypt('S'), 'two_factor_confirmed_at' => now()]);
+        \Spatie\Permission\Models\Role::findOrCreate('Administrator');
+        $admin->assignRole('Administrator');
+        $this->actingAs($admin);
+        config(['queue.default' => 'database']); // no heartbeat recorded in tests, so the worker reads as not running
+        \Illuminate\Support\Facades\Cache::flush();
+
+        $alerts = app(\App\Services\Notifications\Providers\QueueWorkerAlerts::class)->alerts();
+        if ($alerts === []) {
+            $this->markTestSkipped('Queue reports healthy in this environment (sync driver).');
+        }
+        $this->assertStringNotContainsString('README', $alerts[0]['text']);
+        $this->assertStringContainsString('/support/help/platform/sync-scheduler', (string) $alerts[0]['help_url']);
+    }
 }

@@ -43,12 +43,12 @@ class QueueHealth
         } elseif ($oldestAge !== null && $oldestAge > (int) config('integrations.sync.worker_stale_after', 120)) {
             $stale = true;
             $minutes = max(1, (int) floor($oldestAge / 60));
-            $message = "No queue worker is processing jobs (oldest job waiting {$minutes} min). See README → Queue worker.";
+            $message = "No queue worker is processing jobs (oldest job waiting {$minutes} min).";
         } elseif ($heartbeatAge === null || $heartbeatAge > (int) config('integrations.sync.heartbeat_stale_after', 180)) {
             $stale = true;
             $message = $heartbeatAge === null
-                ? 'No queue worker heartbeat has been seen yet. Check that the queue worker and the scheduler (cron schedule:run) are running. See README → Queue worker.'
-                : 'No queue worker is processing jobs (last heartbeat ' . max(1, (int) floor($heartbeatAge / 60)) . ' min ago). See README → Queue worker.';
+                ? 'No queue worker heartbeat has been seen yet. Check that the queue worker and the scheduler (cron schedule:run) are running.'
+                : 'No queue worker is processing jobs (last heartbeat ' . max(1, (int) floor($heartbeatAge / 60)) . ' min ago).';
         }
 
         return [

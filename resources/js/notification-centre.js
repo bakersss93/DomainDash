@@ -101,6 +101,7 @@
         if (a.at) foot.appendChild(el('span', 'notif-item__time', ago(a.at)));
         const actions = el('div', 'notif-item__actions');
         if (a.url) { const l = el('a', 'ui-btn ui-btn--secondary ui-btn--sm', 'Fix'); l.href = a.url; actions.appendChild(l); }
+        if (a.help_url) { const h = el('a', 'ui-btn ui-btn--ghost ui-btn--sm', 'Setup guide'); h.href = a.help_url; h.target = '_blank'; h.rel = 'noopener'; actions.appendChild(h); }
         [['Snooze 1h', 1], ['Dismiss', 24]].forEach(function (x) {
             const b = el('button', 'ui-btn ui-btn--ghost ui-btn--sm', x[0]);
             b.type = 'button';

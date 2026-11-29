@@ -571,4 +571,55 @@ class MicrosoftPartnerTest extends MicrosoftTestCase
 
         $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Microsoft Partner');
     }
+
+    public function test_a_403_from_a_cached_token_is_retried_once_with_a_fresh_token(): void
+    {
+        // The cached token was issued before the permission was granted; the fresh one works.
+        $this->configurePartner();
+        $tokens = 0;
+        $graphCalls = 0;
+        Http::fake([
+            'login.microsoftonline.com/*' => function () use (&$tokens) { $tokens++; return Http::response($this->token()); },
+            'graph.microsoft.com/*' => function () use (&$graphCalls) {
+                $graphCalls++;
+
+                return $graphCalls === 1
+                    ? Http::response(['error' => ['code' => 'Authorization_RequestDenied']], 403)
+                    : Http::response(['value' => [['id' => self::T2, 'displayName' => 'Beta']]]);
+            },
+        ]);
+
+        $rows = app(\App\Services\Microsoft\Partner\PartnerGraphClient::class)->listCustomers();
+
+        $this->assertCount(1, $rows);
+        $this->assertSame(2, $graphCalls);
+        $this->assertSame(2, $tokens, 'the token is fetched again after the 403');
+    }
+
+    public function test_licensing_tab_sync_buttons_return_to_the_settings_tab(): void
+    {
+        $admin = $this->admin();
+        foreach (['m365.view', 'sync.run'] as $perm) {
+            \Spatie\Permission\Models\Permission::findOrCreate($perm);
+            $admin->givePermissionTo($perm);
+        }
+
+        // Not authorised yet: the admin stays on the Licensing tab with the error, rather than being sent to Services.
+        $this->actingAs($admin)->post(route('admin.m365.sync'), ['return' => 'settings'])
+            ->assertRedirect(route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'licensing']))
+            ->assertSessionHas('error');
+        $this->actingAs($admin)->post(route('admin.m365.sync'))->assertRedirect(route('admin.m365.index'));
+    }
+
+    public function test_customer_tenants_sync_button_sits_in_the_card_header(): void
+    {
+        $this->configurePartner();
+        $html = $this->actingAs($this->admin())->get(route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'customers']))->assertOk()->getContent();
+
+        $header = strpos($html, 'Customer tenants</h');
+        $sync = strpos($html, route('admin.partner.sync'), $header ?: 0);
+        $search = strpos($html, 'Search name, domain or tenant ID');
+        $this->assertNotFalse($sync);
+        $this->assertLessThan($search, $sync, 'Sync now is rendered in the header, before the filters');
+    }
 }

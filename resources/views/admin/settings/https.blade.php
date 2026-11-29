@@ -29,7 +29,8 @@
                 {{ $heartbeat['last_seen'] ? 'The helper last checked in '.$heartbeat['last_seen']->diffForHumans().'.' : 'The helper has never checked in.' }}
                 Requests stay pending until it runs. On the server, as root:
                 <code class="block mt-1">sudo bash deploy/https/install.sh</code>
-                then check <code>systemctl status domaindash-certctl.timer</code>. See the README "Platform HTTPS" runbook.
+                then check <code>systemctl status domaindash-certctl.timer</code>.
+                <x-ui.error-help :article="\App\Support\Help\HelpHint::PLATFORM_HTTPS" />
             </x-ui.alert>
         @endif
 

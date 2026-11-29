@@ -38,6 +38,11 @@
 </x-ui.setup-steps>
 
 <x-ui.card title="Customer tenants" :description="$total.' tenants synced, '.$mappedCount.' mapped to a DomainDash client. Mapping a tenant lets that client\'s users sign in with Microsoft from that tenant only. Changing a mapping signs the client\'s users out.'">
+    <x-slot name="actions">
+        <form method="POST" action="{{ route('admin.partner.sync') }}">@csrf
+            <x-ui.button type="submit" :disabled="! \App\Services\Microsoft\Partner\PartnerSettings::configured()">Sync now</x-ui.button>
+        </form>
+    </x-slot>
     <form method="GET" action="{{ route('admin.settings.area', 'microsoft-partner') }}" class="dd-set-actions" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
         <input type="hidden" name="tab" value="customers">
         <input type="search" name="q" value="{{ $q }}" class="ui-input" style="max-width:260px;" placeholder="Search name, domain or tenant ID" aria-label="Search customer tenants">
@@ -47,9 +52,6 @@
             @endforeach
         </select>
         <x-ui.button type="submit" variant="secondary">Filter</x-ui.button>
-    </form>
-    <form method="POST" action="{{ route('admin.partner.sync') }}" style="margin-bottom:12px;">@csrf
-        <x-ui.button type="submit" variant="secondary" :disabled="! \App\Services\Microsoft\Partner\PartnerSettings::configured()">Sync now</x-ui.button>
     </form>
 
     @if ($total === 0)

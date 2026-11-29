@@ -166,7 +166,8 @@ class PartnerGraphClient
             throw new PartnerGraphException('Microsoft Graph could not be reached ('.class_basename($e).').', 'unreachable');
         }
 
-        if ($response->status() === 401 && $retryAuth) {
+        // 401, or 403 from a cached token issued before a permission was added and consented: get a fresh token once.
+        if (in_array($response->status(), [401, 403], true) && $retryAuth) {
             $this->forgetToken();
 
             return $this->getJson($url, false);

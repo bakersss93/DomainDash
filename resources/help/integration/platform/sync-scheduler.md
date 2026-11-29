@@ -12,7 +12,39 @@ Every Sync or Refresh button, and every scheduled sync, queues a background job.
 1. **The scheduler:** `php artisan schedule:run` every minute (cron or a systemd timer).
 2. **A queue worker:** `php artisan queue:work`. If your `.env` sets `INTEGRATIONS_QUEUE=integrations`, the worker must listen to it (`--queue=integrations,default`).
 
-Both should run as the web user (for example `www-data`), never as root. Ready-made files are in `deploy/queue/` (a systemd service for the worker, a timer for the scheduler and a cron example). The README section "Queue worker" has the install steps.
+Both should run as the web user (for example `www-data`), never as root. Ready-made files are in `deploy/queue/` on the server (a systemd service for the worker, a timer for the scheduler and a cron example).
+
+### Install the worker and scheduler (systemd)
+
+On the server, as root, from the application folder (adjust the path to where the platform is installed):
+
+```bash
+cp deploy/queue/domaindash-queue.service /etc/systemd/system/
+cp deploy/queue/domaindash-schedule.service deploy/queue/domaindash-schedule.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now domaindash-queue domaindash-schedule.timer
+systemctl status domaindash-queue
+```
+
+Before copying, open `domaindash-queue.service` and check `WorkingDirectory` (the application folder), `User=www-data`, `--timeout=300` and `--queue`. If you already supervise a worker another way (Supervisor or your own unit), keep it, but make sure it passes `--timeout=300`, the right `--queue` and runs as the web user.
+
+> **Tip:** Prefer cron to a systemd timer? Use `deploy/queue/cron.example` in the web user's crontab (never root's).
+
+### After every update
+
+Workers keep the old code in memory until they are restarted. After deploying a new version run:
+
+```bash
+php artisan migrate --force
+php artisan optimize:clear
+php artisan queue:restart
+```
+
+### Check it is working
+
+- The notification "Queue worker not running" disappears within a couple of minutes (the scheduler sends a heartbeat every minute).
+- `journalctl -u domaindash-queue -f` shows jobs being processed when you press a Sync button.
+- Stuck runs are failed automatically ("Worker did not pick up the job"). To reset by hand: `sudo -u www-data php artisan domaindash:sync-reset --dry-run`, then without `--dry-run`.
 
 If jobs are waiting but no worker is picking them up, a banner says "No queue worker is processing jobs".
 

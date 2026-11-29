@@ -20,7 +20,7 @@ sudo bash deploy/https/install.sh
 systemctl status domaindash-certctl.timer
 ```
 
-and adds the HTTPS server block from `deploy/https/nginx-domaindash.conf.example`. The full runbook is in the project README under "Platform HTTPS". Requests stay *pending* until the helper runs.
+and adds the HTTPS server block from `deploy/https/nginx-domaindash.conf.example`. Requests stay *pending* until the helper runs.
 
 ## Get a certificate
 
@@ -50,7 +50,11 @@ When a valid, unexpired certificate is active, the **Force HTTPS** card lets you
 1. Open the portal over **https://** in another tab and confirm it loads without warnings.
 2. Tick **I have opened the dashboard over https:// and it loads without warnings** and select **Enable Force HTTPS**.
 
-> **Warning:** Only enable Force HTTPS after you've proved https works. If you lock yourself out, switch it off on the server (see the README break-glass notes).
+> **Warning:** Only enable Force HTTPS after you've proved https works. If you lock yourself out, switch it off on the server, from the application folder:
+>
+> ```bash
+> php artisan tinker --execute="App\\Services\\Https\\PlatformHttps::setForce(false);"
+> ```
 
 ## Renewal and alerts
 

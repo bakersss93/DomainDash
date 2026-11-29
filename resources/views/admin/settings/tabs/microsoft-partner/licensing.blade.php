@@ -80,7 +80,7 @@
 
 <x-ui.card title="Consent per customer tenant" description="Each customer tenant must consent to the app once. Consent needs the Cloud Application Administrator or Application Administrator role in that customer's GDAP relationship, or the customer's own administrator. Consent is shown as Missing when Microsoft answers a consent error (AADSTS65001) during a sync.">
     <div class="dd-set-actions" style="justify-content:flex-start;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-        <form method="POST" action="{{ route('admin.m365.sync') }}">@csrf
+        <form method="POST" action="{{ route('admin.m365.sync') }}">@csrf<input type="hidden" name="return" value="settings">
             <x-ui.button type="submit" variant="secondary" :disabled="! $auth['authorised']">Sync all now</x-ui.button>
         </form>
         <span class="dd-set-help">
@@ -116,7 +116,7 @@
                                       onsubmit="return confirm('This opens Microsoft to grant tenant-wide admin consent for {{ e(addslashes($c->business_name)) }}. Sign in with an account that has the Cloud Application Administrator or Application Administrator role for this customer. Continue?');">@csrf
                                     <x-ui.button type="submit" size="sm" variant="secondary" :disabled="! $configured">Grant consent</x-ui.button>
                                 </form>
-                                <form method="POST" action="{{ route('admin.m365.sync.client', $c) }}">@csrf
+                                <form method="POST" action="{{ route('admin.m365.sync.client', $c) }}">@csrf<input type="hidden" name="return" value="settings">
                                     <x-ui.button type="submit" size="sm" :disabled="! $auth['authorised']">Sync now</x-ui.button>
                                 </form>
                             </div>

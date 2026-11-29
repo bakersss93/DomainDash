@@ -69,14 +69,22 @@ class M365Controller extends Controller
 
     public function sync(Request $request, SyncDispatcher $dispatcher)
     {
-        return $this->queueSync($request, $dispatcher, null, route('admin.m365.index'));
+        return $this->queueSync($request, $dispatcher, null, $this->returnTo($request, route('admin.m365.index')));
+    }
+
+    /** Buttons on Settings > Microsoft Partner > Licensing send return=settings so the admin stays on that tab. */
+    private function returnTo(Request $request, string $default): string
+    {
+        return $request->input('return') === 'settings'
+            ? route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'licensing'])
+            : $default;
     }
 
     public function syncClient(Request $request, Client $client, SyncDispatcher $dispatcher)
     {
         abort_if(trim((string) $client->microsoft_tenant_id) === '', 404);
 
-        return $this->queueSync($request, $dispatcher, $client, route('admin.m365.show', $client));
+        return $this->queueSync($request, $dispatcher, $client, $this->returnTo($request, route('admin.m365.show', $client)));
     }
 
     private function queueSync(Request $request, SyncDispatcher $dispatcher, ?Client $client, string $back)
