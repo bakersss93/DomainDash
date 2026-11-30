@@ -1096,6 +1096,7 @@ html.dark {
     .ui-stat {
         display: flex;
         flex-direction: column;
+        min-width: 0;
         gap: 0.25rem;
         padding: 1rem 1.25rem;
         background: var(--dd-surface);
@@ -1126,6 +1127,16 @@ html.dark {
         line-height: 1.2;
         color: var(--dd-text);
         font-variant-numeric: tabular-nums;
+        /* Long values (hostnames, IDs) wrap inside the tile instead of running out of it; normal words are only
+           broken when a single word is wider than the tile. */
+        overflow-wrap: break-word;
+    }
+
+    /* Text values such as a hostname: smaller than a number so typical values fit on one line. */
+    .ui-stat--text .ui-stat__value {
+        font-size: var(--dd-text-lg);
+        letter-spacing: 0;
+        line-height: 1.35;
     }
 
     .ui-stat__hint {

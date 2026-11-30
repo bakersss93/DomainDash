@@ -36,8 +36,8 @@
 
         <x-ui.card title="Current certificate" description="The certificate nginx is serving for the dashboard.">
             @if ($cert)
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <x-ui.stat label="Hostname" :value="$cert->hostname" :hint="$cert->staging ? 'Staging (not trusted by browsers)' : null" />
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <x-ui.stat class="ui-stat--text sm:col-span-3" label="Hostname" :value="$cert->hostname" :hint="$cert->staging ? 'Staging (not trusted by browsers)' : null" />
                     <x-ui.stat label="Expires" :value="$cert->not_after?->toDateString()" :variant="$expiryVariant"
                                :hint="$cert->isExpired() ? 'Expired' : $days.' day(s) left'" />
                     <x-ui.stat label="Source" :value="$cert->source === 'letsencrypt' ? 'Let\'s Encrypt' : 'Uploaded'" :hint="$cert->key_type" />
