@@ -4,6 +4,7 @@ summary: Why a change is not visible straight away, how to check it, and the mis
 category: domains-dns
 order: 50
 audience: client
+integration: synergy
 permission: dns.manage
 related: [managing-dns-records, dns-examples, dns-options]
 ---

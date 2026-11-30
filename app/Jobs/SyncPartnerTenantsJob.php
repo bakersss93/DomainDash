@@ -41,6 +41,10 @@ class SyncPartnerTenantsJob implements ShouldQueue
     public function handle(PartnerTenantSync $sync): void
     {
         $run = $this->syncRun(self::PROVIDER, self::SCOPE)->markRunning();
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('microsoft_partner', $run, class_basename(static::class))) {
+            return;
+        }
+
 
         if (! PartnerSettings::configured()) {
             $run->skip('The Microsoft partner connection is not configured. Set it up in Settings > Microsoft Partner.');

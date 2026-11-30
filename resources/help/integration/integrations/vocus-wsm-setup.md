@@ -46,9 +46,17 @@ Vocus issues a new certificate every year.
 
 The environment is chosen on the **Sandbox** tab. Production is the default. Switching starts a new Vocus session. See [sandbox and certification](/support/help/integrations/vocus-sandbox-and-certification).
 
+## Turn it on
+
+1. Open **Admin > Settings > Vocus Wholesale**.
+2. At the top of the page, switch **Enable Vocus Wholesale** on. Only an Administrator can do this, and the change is recorded in the audit log (`integration.enabled`).
+3. On **Admin > Settings** the tile now shows **Enabled**. If it also shows **Needs setup**, the switch is on but required settings are still missing, so nothing works yet. Finish the Connection tab.
+
+While the switch is off, Services > Internet (staff and customers), Vocus syncs, the 10-minute transaction poll and the internet tiles on the dashboards are hidden or stopped. Your saved credentials and data are kept, so you can switch it back on at any time.
+
 ## Check it
 
-1. Settings home: the Vocus tile shows **Configured** once an access key is stored.
+1. Settings home: the Vocus tile shows **Enabled** once the switch is on (and **Needs setup** while the access key or certificate is missing).
 2. The "Vocus is not ready" notice is gone from the Connection tab.
 3. Try a qualification: **Admin > Services > Internet > New Order**. See [plans and ordering](/support/help/integrations/vocus-plans-and-ordering).
 4. Check calls in **Admin > Audit Logs > Vocus transactions** and **Integration Outbound**.

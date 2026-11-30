@@ -4,6 +4,7 @@ summary: Worked examples for the records most people need, using example.com and
 category: domains-dns
 order: 30
 audience: client
+integration: synergy
 permission: dns.manage
 related: [managing-dns-records, dns-propagation-and-mistakes, dns-options]
 ---

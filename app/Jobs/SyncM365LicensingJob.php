@@ -42,6 +42,10 @@ class SyncM365LicensingJob implements ShouldQueue
     public function handle(M365Sync $sync, M365Billing $billing): void
     {
         $run = $this->syncRun(self::PROVIDER, self::SCOPE, $this->clientId)->markRunning();
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('microsoft_partner', $run, class_basename(static::class))) {
+            return;
+        }
+
 
         if (! PartnerSettings::configured()) {
             $run->skip('The Microsoft partner connection is not configured. Set it up in Settings > Microsoft Partner.');

@@ -7,6 +7,7 @@ use App\Services\Sync\SyncDispatcher;
 use App\Models\Domain;
 use App\Services\AuditLogger;
 use App\Services\Synergy\SynergyWholesaleClient;
+use App\Support\Integrations\Integrations;
 use Illuminate\Console\Command;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,20 @@ class RunSyncTaskCommand extends Command
     public function handle(): int
     {
         $task = $this->argument('task');
+
+        // Work of an integration that is switched off does not run (and is not a failure).
+        $needs = match ($task) {
+            'sync-domains', 'sync-hosting-services' => Integrations::SYNERGY,
+            'sync-halo-assets' => Integrations::HALO,
+            'sync-itglue' => Integrations::ITGLUE,
+            'sync-microsoft-partner', 'sync-microsoft-365' => Integrations::MICROSOFT_PARTNER,
+            default => null,
+        };
+        if ($needs !== null && Integrations::skipIfDisabled($needs, null, $task)) {
+            $this->info(Integrations::skippedMessage($needs));
+
+            return self::SUCCESS;
+        }
 
         return match ($task) {
             'sync-domains' => $this->runSynergyDomainSync(),

@@ -4,6 +4,7 @@ summary: View, add, edit and delete DNS records, and what each record type is fo
 category: domains-dns
 order: 20
 audience: client
+integration: synergy
 permission: dns.manage
 related: [dns-examples, dns-options, dns-propagation-and-mistakes]
 ---

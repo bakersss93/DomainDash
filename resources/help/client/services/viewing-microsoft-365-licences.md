@@ -4,6 +4,7 @@ summary: See your Microsoft 365 licence packages and which users hold which lice
 category: services
 order: 60
 audience: client
+integration: microsoft_partner
 permission: m365.view
 related: [internet-services, hosting-and-ssl]
 ---

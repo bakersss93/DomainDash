@@ -50,6 +50,8 @@ If jobs are waiting but no worker is picking them up, a banner says "No queue wo
 
 ## Scheduled syncs
 
+> **Note:** an integration that is switched off (its **Enable** switch on its settings page, see [turning integrations on and off](/support/help/platform/integration-switches)) has no scheduled syncs, and the backup only runs while Backups is enabled.
+
 **Where:** **Admin > Settings > Sync scheduler > Schedule** (card "Scheduled syncs"). The card shows the server timezone.
 
 Each job has a tick box, a **Frequency** (**Hourly**, **Daily** or **Weekly**) and a **Run time** (24-hour HH:MM):

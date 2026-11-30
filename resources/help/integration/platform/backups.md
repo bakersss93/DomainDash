@@ -9,7 +9,7 @@ related: [sync-scheduler, smtp-email]
 
 {company} zips the database with AES-256 encryption and uploads it over SFTP. A backup is **refused** unless the server's fingerprint and an encryption password are set.
 
-**Where:** **Admin > Settings > Backups** (card "SFTP backups"). The tile on Settings home shows **Configured** only after a backup has succeeded at least once, and shows the last success time.
+**Where:** **Admin > Settings > Backups** (card "SFTP backups"). The tile on Settings home shows **Enabled** or **Disabled** (the switch below) and, under it, the last success time.
 
 ## What you need
 
@@ -46,6 +46,14 @@ Select **Save backup settings**.
 > **Warning:** Store the encryption password and the application's `APP_KEY` somewhere safe and separate from the backups. Without the password a backup cannot be opened. Backups do **not** contain `.env` or `APP_KEY`; without `APP_KEY`, encrypted settings in a restored database cannot be read.
 
 > **Note:** The scheduler runs the backup command once a day at the **Run time** you set (default **03:00 server time**). The server timezone is shown on **Admin > Settings > Sync scheduler**.
+
+## Turn it on
+
+1. Open **Admin > Settings > Backups**.
+2. At the top of the page, switch **Enable Backups** on. Only an Administrator can do this, and the change is recorded in the audit log (`integration.enabled`).
+3. On **Admin > Settings** the tile now shows **Enabled**. If it also shows **Needs setup**, the switch is on but required settings are still missing, so nothing works yet. Finish the Connection tab.
+
+While the switch is off, the scheduled nightly backup does not run. Your saved credentials and data are kept, so you can switch it back on at any time.
 
 ## Check it
 

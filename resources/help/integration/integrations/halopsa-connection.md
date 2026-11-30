@@ -35,9 +35,17 @@ In HaloPSA open **Configuration > Integrations > Halo API** (the description on 
 | **Client ID** | From the application. |
 | **API key (client secret)** | From the application. Stored encrypted and never shown. Type a new one to replace it. |
 
-Select **Save connection**. The tile on **Admin > Settings** shows **Configured** once the URL and Client ID are set.
+Select **Save connection**. The tile on **Admin > Settings** shows **Enabled** once the switch below is on and the URL and Client ID are set.
 
 > **Warning:** URLs that point to private or internal addresses are refused for safety. Use the public address of your Halo tenant.
+
+## Turn it on
+
+1. Open **Admin > Settings > HaloPSA**.
+2. At the top of the page, switch **Enable HaloPSA** on. Only an Administrator can do this, and the change is recorded in the audit log (`integration.enabled`).
+3. On **Admin > Settings** the tile now shows **Enabled**. If it also shows **Needs setup**, the switch is on but required settings are still missing, so nothing works yet. Finish the Connection tab.
+
+While the switch is off, Support > Tickets (staff and customers), Halo mapping and billing screens, and every Halo sync and billing push are hidden or stopped. Support > Help stays. Your saved credentials and data are kept, so you can switch it back on at any time.
 
 ## 3. Check it
 

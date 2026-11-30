@@ -4,6 +4,7 @@ summary: Check the recent sign-in attempts of your internet connection to help d
 category: services
 order: 30
 audience: client
+integration: vocus
 permission: internet.diagnostics
 related: [internet-services, raising-a-ticket]
 ---

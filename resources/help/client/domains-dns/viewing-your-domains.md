@@ -4,6 +4,7 @@ summary: Find your domains, check expiry dates and open the overview and DNS pag
 category: domains-dns
 order: 10
 audience: client
+integration: synergy
 permission: domains.view
 related: [managing-dns-records, dns-options]
 ---

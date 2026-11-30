@@ -29,7 +29,15 @@ Sign in to the Synergy Wholesale reseller portal and find:
 4. Leave **WSDL path or URL** blank unless Synergy tells you otherwise. {company} ships with a bundled copy. If you do set it, it must be a `synergywholesale.com` HTTPS address or a file inside the application. Anything else is rejected.
 5. Select **Save credentials**.
 
-The tile on the Settings home shows **Configured** once an API key is stored.
+The tile on the Settings home shows **Enabled** once the switch below is on.
+
+## Turn it on
+
+1. Open **Admin > Settings > Synergy Wholesale**.
+2. At the top of the page, switch **Enable Synergy Wholesale** on. Only an Administrator can do this, and the change is recorded in the audit log (`integration.enabled`).
+3. On **Admin > Settings** the tile now shows **Enabled**. If it also shows **Needs setup**, the switch is on but required settings are still missing, so nothing works yet. Finish the Connection tab.
+
+While the switch is off, Domains (and DNS), Hosting, SSL and Domain Pricing disappear for staff and customers, and their syncs stop. That is most of the product, so switching it **off** asks for an extra confirmation tick. Your saved credentials and data are kept, so you can switch it back on at any time.
 
 ## What it is used for
 

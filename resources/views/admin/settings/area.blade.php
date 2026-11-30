@@ -32,6 +32,10 @@
             </x-ui.alert>
         @endif
 
+        @if (! empty($integration))
+            @include('admin.settings.partials.integration-switch')
+        @endif
+
         <div data-dd-tabs data-initial="{{ $initialTab }}">
             @if ($multi)
                 <div class="dd-tabs" role="tablist" aria-label="{{ $def['title'] }} sections">

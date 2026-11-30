@@ -4,6 +4,7 @@ summary: Read updates on a ticket, send a reply, and close it when it's resolved
 category: support
 order: 20
 audience: client
+integration: halo
 permission: tickets.create
 related: [raising-a-ticket, notifications]
 ---

@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission'        => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission'=> \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'mfa.policy'        => \App\Http\Middleware\EnsureMfaPolicy::class,
+            'integration'       => \App\Http\Middleware\EnsureIntegrationEnabled::class,
         ]);
 
         // Trusted proxies (SEC-16): TRUSTED_PROXIES env -> config/trustedproxy.php, which

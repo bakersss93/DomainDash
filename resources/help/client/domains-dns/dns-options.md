@@ -4,6 +4,7 @@ summary: What each DNS mode does and how to switch a domain between them.
 category: domains-dns
 order: 40
 audience: client
+integration: synergy
 permission: dns.manage
 related: [managing-dns-records, dns-propagation-and-mistakes]
 ---

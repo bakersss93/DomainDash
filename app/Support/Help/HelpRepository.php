@@ -3,6 +3,7 @@
 namespace App\Support\Help;
 
 use App\Models\User;
+use App\Support\Integrations\Integrations;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -47,6 +48,12 @@ class HelpRepository
         if ($article->isIntegration()) {
             // Integration set-up: staff only AND the dedicated permission (Administrators always).
             return $user->isStaff() && ($user->hasRole('Administrator') || $user->can($this->integrationsPermission));
+        }
+
+        // Client how-to about an integration that is switched off (front matter `integration: vocus`): nobody sees it.
+        // Integration set-up articles (above) stay visible to staff so they can learn how to turn the integration on.
+        if ($article->integration !== null && Integrations::exists($article->integration) && ! Integrations::enabled($article->integration)) {
+            return false;
         }
 
         if ($article->permission === null) {
@@ -187,7 +194,7 @@ class HelpRepository
         }
 
         $files = $this->files();
-        $key = 'help.index.v1.' . md5($this->path) . '.' . $this->fingerprint($files);
+        $key = 'help.index.v2.' . md5($this->path) . '.' . $this->fingerprint($files);
 
         $rows = Cache::rememberForever($key, function () use ($files) {
             $rows = [];
@@ -261,6 +268,13 @@ class HelpRepository
             return null; // fail closed
         }
 
+        $integration = isset($meta['integration']) && trim((string) $meta['integration']) !== '' ? trim((string) $meta['integration']) : null;
+        if ($integration !== null && ! Integrations::exists($integration)) {
+            Log::warning('Help article ignored: unknown integration', ['file' => $file]);
+
+            return null; // fail closed
+        }
+
         $related = array_values(array_filter(
             array_map('trim', (array) ($meta['related'] ?? [])),
             fn ($s) => preg_match(self::SLUG_PATTERN, (string) $s) === 1,
@@ -268,7 +282,7 @@ class HelpRepository
 
         return new HelpArticle(
             $audience, $category, $slug, $title, trim((string) ($meta['summary'] ?? '')),
-            (int) ($meta['order'] ?? 100), $permission, $related, ltrim($m[2], "\n"),
+            (int) ($meta['order'] ?? 100), $permission, $related, ltrim($m[2], "\n"), $integration,
         );
     }
 

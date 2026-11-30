@@ -13,6 +13,12 @@ class BackupRunCommand extends Command
 
     public function handle(BackupService $backups): int
     {
+        if (\App\Support\Integrations\Integrations::skipIfDisabled(\App\Support\Integrations\Integrations::BACKUPS, null, 'domaindash:backup-run')) {
+            $this->info(\App\Support\Integrations\Integrations::skippedMessage(\App\Support\Integrations\Integrations::BACKUPS));
+
+            return self::SUCCESS;
+        }
+
         if (! BackupService::isConfigured()) {
             $this->warn('Backup settings not configured.');
 

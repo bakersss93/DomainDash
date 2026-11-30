@@ -72,6 +72,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('halo-api', fn () => Limit::perMinute((int) config('integrations.halo.rate_limit_per_minute', 120)));
         RateLimiter::for('itglue-api', fn () => Limit::perMinute((int) config('integrations.itglue.rate_limit_per_minute', 400)));
 
+        // @integration('vocus') ... @endintegration: markup that only exists while that integration is switched on.
+        \Illuminate\Support\Facades\Blade::if('integration', fn (string $key) => \App\Support\Integrations\Integrations::enabled($key));
+
         \App\Models\InternetService::observe(\App\Observers\InternetServiceObserver::class);
 
         if (Schema::hasTable('settings')) {

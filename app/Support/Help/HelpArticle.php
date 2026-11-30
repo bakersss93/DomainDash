@@ -21,6 +21,8 @@ final class HelpArticle
         public readonly ?string $permission,
         public readonly array $related,
         public readonly string $body,
+        /** Registry key (App\Support\Integrations\Integrations) of the integration this client article is about; hidden while it is off. */
+        public readonly ?string $integration = null,
     ) {
     }
 
@@ -41,6 +43,7 @@ final class HelpArticle
         return new self(
             (string) $a['audience'], (string) $a['category'], (string) $a['slug'], (string) $a['title'], (string) $a['summary'],
             (int) $a['order'], $a['permission'] !== null ? (string) $a['permission'] : null, array_values((array) $a['related']), (string) $a['body'],
+            isset($a['integration']) && $a['integration'] !== '' ? (string) $a['integration'] : null,
         );
     }
 }

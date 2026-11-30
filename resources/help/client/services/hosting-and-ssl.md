@@ -4,6 +4,7 @@ summary: See your web hosting services and SSL certificates, and spot ones that 
 category: services
 order: 10
 audience: client
+integration: synergy
 related: [viewing-your-domains, raising-a-ticket]
 ---
 

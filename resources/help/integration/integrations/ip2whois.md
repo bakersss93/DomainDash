@@ -20,6 +20,14 @@ Create an account at IP2Location.io and use the **IP2WHOIS** API key from your a
 1. Open **Admin > Settings** and select the **IP2WHOIS** tile.
 2. Paste the **API key** and select **Save API key**. It is stored encrypted and never displayed again.
 
+## Turn it on
+
+1. Open **Admin > Settings > IP2WHOIS**.
+2. At the top of the page, switch **Enable IP2WHOIS** on. Only an Administrator can do this, and the change is recorded in the audit log (`integration.enabled`).
+3. On **Admin > Settings** the tile now shows **Enabled**. If it also shows **Needs setup**, the switch is on but required settings are still missing, so nothing works yet. Finish the Connection tab.
+
+While the switch is off, no WHOIS lookups are made and the WHOIS sync button is hidden; domains keep the WHOIS data they already have. Your saved credentials and data are kept, so you can switch it back on at any time.
+
 ## Run a WHOIS sync
 
 1. On the same page select **Sync WHOIS for selected domains**.

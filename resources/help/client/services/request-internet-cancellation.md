@@ -4,6 +4,7 @@ summary: Ask your provider to cancel one of your services. Available only if you
 category: services
 order: 50
 audience: client
+integration: vocus
 permission: internet.cancel
 related: [internet-services, request-new-internet-service]
 ---

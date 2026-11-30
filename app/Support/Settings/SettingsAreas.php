@@ -2,6 +2,12 @@
 
 namespace App\Support\Settings;
 
+use App\Models\SamlConnection;
+use App\Models\Setting;
+use App\Services\Https\PlatformHttps;
+use App\Services\Microsoft\MicrosoftSettings;
+use App\Support\Integrations\Integrations;
+
 /**
  * Information architecture of Admin -> Settings (docs/review/18-settings-redesign.md).
  *
@@ -42,6 +48,43 @@ final class SettingsAreas
             'microsoft-partner' => ['title' => 'Microsoft Partner', 'description' => 'Partner (CSP / GDAP) connection, customer tenants and mapping to clients.', 'icon' => 'globe', 'tabs' => ['connection' => 'Connection', 'licensing' => 'Licensing', 'customers' => 'Customer tenants'], 'setting' => 'microsoft_partner'],
             'sync' => ['title' => 'Sync scheduler', 'description' => 'Scheduled syncs, worker health and recent runs.', 'icon' => 'refresh', 'tabs' => ['schedule' => 'Schedule'], 'help' => 'platform/sync-scheduler', 'setting' => 'sync_schedule'],
         ];
+    }
+
+    /**
+     * Status badge of one tile: ['enabled' => bool, 'needs_setup' => bool], or null when the tile has no status.
+     *
+     *  - integrations (HaloPSA, IT Glue, Synergy, Vocus, IP2WHOIS, Microsoft Partner, Backups): their Enable switch;
+     *    `needs_setup` = switched on but required settings incomplete,
+     *  - Email: SMTP host saved; HTTPS: a valid, unexpired certificate is active;
+     *  - Single sign-on: any staff SAML connection or client Microsoft sign-in is enabled.
+     *
+     * @return array{enabled:bool,needs_setup:bool}|null
+     */
+    public static function status(string $area): ?array
+    {
+        if ($key = Integrations::forArea($area)) {
+            return ['enabled' => Integrations::enabled($key), 'needs_setup' => Integrations::needsSetup($key)];
+        }
+
+        $enabled = match ($area) {
+            'email' => ! empty(((array) Setting::get('smtp', []))['host'] ?? null),
+            'https' => app(PlatformHttps::class)->hasValidActiveCertificate(),
+            'sso' => SamlConnection::query()->where('enabled', true)->exists() || MicrosoftSettings::enabled(),
+            default => null,
+        };
+
+        return $enabled === null ? null : ['enabled' => $enabled, 'needs_setup' => false];
+    }
+
+    /** @return array<string,array{enabled:bool,needs_setup:bool}|null> status() of every tile, keyed by area slug */
+    public static function statuses(): array
+    {
+        $out = [];
+        foreach (array_keys(self::all()) as $area) {
+            $out[$area] = self::status($area);
+        }
+
+        return $out;
     }
 
     public static function has(string $area): bool

@@ -4,6 +4,7 @@ summary: See your internet connections, their plan, technology and status.
 category: services
 order: 20
 audience: client
+integration: vocus
 permission: internet.view
 related: [internet-connection-test, request-new-internet-service, request-internet-cancellation]
 ---

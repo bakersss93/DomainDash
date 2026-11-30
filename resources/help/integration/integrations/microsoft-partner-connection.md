@@ -40,6 +40,14 @@ On the **Connection** tab check **Partner tenant ID**, **Application (client) ID
 
 Select **Test connection** to check that a token is issued and the list can be read, then **Sync now**. Syncs run on the queue worker like the other integrations (see [Sync scheduler](/support/help/platform/sync-scheduler)). To refresh automatically, switch on **Sync Microsoft partner customer tenants** under **Admin > Settings > Sync scheduler**.
 
+## Turn it on
+
+1. Open **Admin > Settings > Microsoft Partner**.
+2. At the top of the page, switch **Enable Microsoft Partner** on. Only an Administrator can do this, and the change is recorded in the audit log (`integration.enabled`).
+3. On **Admin > Settings** the tile now shows **Enabled**. If it also shows **Needs setup**, the switch is on but required settings are still missing, so nothing works yet. Finish the Connection tab.
+
+While the switch is off, Services > Microsoft 365 (staff and customers), tenant mapping, licensing and the partner syncs are hidden or stopped. Client Microsoft **sign-in** is a separate switch under **Single sign-on** and is not affected. Your saved credentials and data are kept, so you can switch it back on at any time.
+
 ## 4. Map tenants to clients
 
 The **Customer tenants** tab has a **How mapping works** checklist with the same rules as below.

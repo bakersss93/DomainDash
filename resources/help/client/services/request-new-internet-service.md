@@ -4,6 +4,7 @@ summary: Ask your provider to connect a new address. Available only if your prov
 category: services
 order: 40
 audience: client
+integration: vocus
 permission: internet.order
 related: [internet-services, request-internet-cancellation]
 ---

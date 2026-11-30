@@ -184,7 +184,9 @@
                     <x-ui.action-tile :href="route('admin.domains.show', $domain).'#auth-code'" icon="lock">Password / auth code</x-ui.action-tile>
                     @endif
                     @if($ddCanSync)
+                    @integration('ip2whois')
                     <x-ui.action-tile icon="search" onclick="syncDomainWhois({{ $domain->id }}, @js($domain->name))">WHOIS sync</x-ui.action-tile>
+                    @endintegration
                     @endif
                     @if($ddIsStaff)
                     <x-ui.action-tile icon="trash" variant="danger" disabled title="Not available yet">Delete domain</x-ui.action-tile>

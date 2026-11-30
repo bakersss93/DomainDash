@@ -20,7 +20,9 @@ use App\Services\AuditLogger;
 use App\Services\Halo\HaloPsaClient;
 use App\Services\ItGlue\ItGlueClient;
 use App\Services\Vocus\VocusWsmClient;
+use App\Support\Integrations\Integrations;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Single entry point used by controllers, the console command and the
@@ -34,6 +36,13 @@ class SyncDispatcher
     /** @return SyncRun[] */
     public function refreshHalo(?int $userId = null): array
     {
+        if (! Integrations::enabled(Integrations::HALO)) {
+            return [
+                $this->skipped(Integrations::HALO, 'halo', 'clients', null, $userId),
+                $this->skipped(Integrations::HALO, 'halo', 'assets', null, $userId),
+            ];
+        }
+
         $runs = [];
 
         if (! ($clients = SyncRun::active('halo', 'clients'))) {
@@ -56,6 +65,10 @@ class SyncDispatcher
     /** Microsoft partner (CSP/GDAP) customer tenant mirror. One run at a time: a live run is returned instead. */
     public function refreshPartnerTenants(?int $userId = null, bool $automated = false): \App\Models\SyncRun
     {
+        if (! Integrations::enabled('microsoft_partner')) {
+            return $this->skipped('microsoft_partner', \App\Jobs\SyncPartnerTenantsJob::PROVIDER, \App\Jobs\SyncPartnerTenantsJob::SCOPE, null, $userId);
+        }
+
         if ($run = SyncRun::active(\App\Jobs\SyncPartnerTenantsJob::PROVIDER, \App\Jobs\SyncPartnerTenantsJob::SCOPE)) {
             return $run;
         }
@@ -69,6 +82,10 @@ class SyncDispatcher
     /** Microsoft 365 licence snapshots for every mapped client tenant, or one client. A live identical run is returned instead. */
     public function refreshM365Licences(?int $clientId = null, ?int $userId = null, bool $automated = false): \App\Models\SyncRun
     {
+        if (! Integrations::enabled('microsoft_partner')) {
+            return $this->skipped('microsoft_partner', \App\Jobs\SyncM365LicensingJob::PROVIDER, \App\Jobs\SyncM365LicensingJob::SCOPE, $clientId, $userId);
+        }
+
         if ($run = SyncRun::active(\App\Jobs\SyncM365LicensingJob::PROVIDER, \App\Jobs\SyncM365LicensingJob::SCOPE, $clientId)) {
             return $run;
         }
@@ -81,6 +98,10 @@ class SyncDispatcher
 
     public function refreshHaloClient(Client $client, ?int $userId = null): SyncRun
     {
+        if (! Integrations::enabled('halo')) {
+            return $this->skipped('halo', 'halo', 'assets', $client->id, $userId);
+        }
+
         if ($run = SyncRun::active('halo', 'assets', $client->id)) {
             return $run;
         }
@@ -94,6 +115,10 @@ class SyncDispatcher
 
     public function refreshItGlue(?int $userId = null): SyncRun
     {
+        if (! Integrations::enabled('itglue')) {
+            return $this->skipped('itglue', 'itglue', 'organizations', null, $userId);
+        }
+
         if ($run = SyncRun::active('itglue', 'organizations')) {
             return $run;
         }
@@ -115,6 +140,10 @@ class SyncDispatcher
      */
     public function refreshVocus(?array $vocusIds = null, bool $create = false, ?int $userId = null): SyncRun
     {
+        if (! Integrations::enabled('vocus')) {
+            return $this->skipped('vocus', 'vocus', 'services', null, $userId);
+        }
+
         if ($run = SyncRun::active('vocus', 'services')) {
             return $run;
         }
@@ -128,6 +157,10 @@ class SyncDispatcher
 
     public function pushHaloDomains(?array $domainIds = null, ?int $clientId = null, bool $force = true, string $mode = 'asset', ?int $userId = null): SyncRun
     {
+        if (! Integrations::enabled('halo')) {
+            return $this->skipped('halo', 'halo', 'domains', $clientId, $userId);
+        }
+
         if ($domainIds === null && ($run = SyncRun::active('halo', 'domains', $clientId))) {
             return $run;
         }
@@ -152,6 +185,10 @@ class SyncDispatcher
      */
     public function pushHaloInternetServices(?array $serviceIds = null, bool $force = true, ?int $userId = null): SyncRun
     {
+        if (! Integrations::enabled('halo')) {
+            return $this->skipped('halo', 'halo', 'subscriptions', null, $userId);
+        }
+
         if ($serviceIds === null && ($run = SyncRun::active('halo', 'subscriptions'))) {
             return $run;
         }
@@ -174,7 +211,7 @@ class SyncDispatcher
      */
     public function queueInternetServiceBilling(InternetService $service): bool
     {
-        if (! $service->client_id || ! HaloPsaClient::isConfigured() || ! \App\Services\Halo\HaloBillingSettings::fromSettings()->enabled()) {
+        if (! Integrations::enabled(Integrations::HALO) || ! $service->client_id || ! HaloPsaClient::isConfigured() || ! \App\Services\Halo\HaloBillingSettings::fromSettings()->enabled()) {
             return false;
         }
 
@@ -190,6 +227,10 @@ class SyncDispatcher
 
     public function pushItGlueDomains(?array $domainIds = null, ?int $clientId = null, bool $force = true, ?int $userId = null): SyncRun
     {
+        if (! Integrations::enabled('itglue')) {
+            return $this->skipped('itglue', 'itglue', 'configurations', $clientId, $userId);
+        }
+
         if ($domainIds === null && ($run = SyncRun::active('itglue', 'configurations', $clientId))) {
             return $run;
         }
@@ -216,6 +257,10 @@ class SyncDispatcher
     public function pushAssets(string $provider, string $entity, ?array $ids = null, ?int $clientId = null, bool $force = true, ?int $userId = null): SyncRun
     {
         $scope = AssetEntity::scope($entity, $provider);
+
+        if (! Integrations::enabled($provider)) {
+            return $this->skipped($provider, $provider, $scope, $clientId, $userId);
+        }
 
         if ($ids === null && ($run = SyncRun::active($provider, $scope, $clientId))) {
             return $run;
@@ -272,6 +317,16 @@ class SyncDispatcher
         return $out;
     }
 
+    /** A run record for work that was asked for while its integration is switched off: nothing is dispatched. */
+    private function skipped(string $key, string $provider, string $scope, ?int $clientId, ?int $userId): SyncRun
+    {
+        $run = SyncRun::queue($provider, $scope, $clientId, $userId);
+        $run->skip(Integrations::skippedMessage($key));
+        Log::info(Integrations::skippedMessage($key), ['integration' => $key, 'scope' => $scope, 'run' => $run->id]);
+
+        return $run;
+    }
+
     /**
      * An explicit-selection push with exactly the same ids that is still alive:
      * return it instead of queueing a duplicate (a double click must not spawn
@@ -308,6 +363,10 @@ class SyncDispatcher
     /** Scheduled "sync-halo-assets": pull clients + assets, then push changed domains. */
     public function scheduleHaloPipeline(): void
     {
+        if (Integrations::skipIfDisabled(Integrations::HALO, null, 'scheduleHaloPipeline')) {
+            return;
+        }
+
         $jobs = [new SyncHaloClientsJob(), new SyncHaloAssetsJob()];
         if (HaloAssetMapping::forEntity(AssetEntity::DOMAIN)->enabled) {
             $jobs[] = new SyncHaloDomainsJob(null, null, false);
@@ -322,6 +381,10 @@ class SyncDispatcher
     /** Scheduled "sync-itglue": pull organisations, then push changed domains. */
     public function scheduleItGluePipeline(): void
     {
+        if (Integrations::skipIfDisabled(Integrations::ITGLUE, null, 'scheduleItGluePipeline')) {
+            return;
+        }
+
         $jobs = [new SyncItGlueOrganizationsJob()];
         if (ItGlueAssetMapping::forEntity(AssetEntity::DOMAIN)->enabled) {
             $jobs[] = new SyncItGlueConfigurationsJob(null, null, false);

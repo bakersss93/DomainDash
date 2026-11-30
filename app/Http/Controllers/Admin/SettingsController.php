@@ -10,6 +10,7 @@ use App\Support\MailSettings;
 use App\Services\AuditLogger;
 use App\Services\Backup\BackupService;
 use App\Services\Halo\HaloPsaClient;
+use App\Support\Integrations\Integrations;
 use App\Support\Settings\SettingsAreas;
 
 class SettingsController extends Controller
@@ -28,7 +29,7 @@ class SettingsController extends Controller
         return view('admin.settings.home', [
             'categories' => SettingsAreas::categories(),
             'areas' => SettingsAreas::all(),
-            'status' => $this->areaStatus(),
+            'status' => SettingsAreas::statuses(),
             'notes' => $this->areaNotes(),
         ]);
     }
@@ -39,38 +40,24 @@ class SettingsController extends Controller
         $def = SettingsAreas::get($area);
         abort_if($def === null, 404);
 
+        // An integration that is switched off shows its first (Connection) tab only: mapping, billing and ordering
+        // tabs talk to the vendor and come back once it is enabled.
+        $integration = Integrations::forArea($area);
+        $integrationOn = $integration === null || Integrations::enabled($integration);
+        if (! $integrationOn) {
+            $def['tabs'] = array_slice($def['tabs'], 0, 1, true);
+        }
+
         $tab = (string) $request->query('tab', '');
 
         return view('admin.settings.area', [
             'area' => $area,
             'def' => $def,
+            'integration' => $integration,
+            'integrationOn' => $integrationOn,
             'initialTab' => array_key_exists($tab, $def['tabs']) ? $tab : array_key_first($def['tabs']),
             'settings' => $this->settingsForForm(),
         ]);
-    }
-
-    /** Small "configured / not configured" hint per tile (never reads secrets back). */
-    private function areaStatus(): array
-    {
-        $halo = (array) Setting::get('halo', []);
-        $itg = (array) Setting::get('itglue', []);
-        $syn = (array) Setting::get('synergy', []);
-        $vocus = (array) Setting::get('vocus', []);
-        $ip = (array) Setting::get('ip2whois', []);
-        $smtp = (array) Setting::get('smtp', []);
-        $backup = (array) Setting::get('backup', []);
-
-        return [
-            'halopsa' => ! empty($halo['base_url']) && ! empty($halo['client_id']),
-            'itglue' => ! empty($itg['api_key']),
-            'synergy' => ! empty($syn['api_key']),
-            'vocus' => ! empty($vocus['access_key']),
-            'ip2whois' => ! empty($ip['api_key']),
-            'microsoft-partner' => \App\Services\Microsoft\Partner\PartnerSettings::configured(),
-            'email' => ! empty($smtp['host']),
-            // "Configured" is not enough for backups: it must have actually succeeded at least once.
-            'backups' => ! empty($backup['host']) && BackupService::status()['last_success_at'] !== null,
-        ];
     }
 
     /** Extra one-line hint per tile (currently: last successful backup). */

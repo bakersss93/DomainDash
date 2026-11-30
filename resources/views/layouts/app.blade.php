@@ -96,7 +96,10 @@
                     </a>
                 </li>
 
-                <!-- Domains (with submenu) -->
+                @php $__int = \App\Support\Integrations\Integrations::all(); @endphp
+
+                <!-- Domains (with submenu): part of the Synergy Wholesale product -->
+                @if($__int['synergy'])
                 <li class="nav-item nav-section {{ request()->routeIs('admin.domains*') ? 'expanded' : '' }}">
                     <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
@@ -122,7 +125,10 @@
                     </ul>
                 </li>
 
-                <!-- Services (with nested submenus for future expansion) -->
+                @endif
+
+                <!-- Services (with nested submenus for future expansion); each product only while its integration is on -->
+                @if($__int['synergy'] || $__int['vocus'] || $__int['microsoft_partner'])
                 <li class="nav-item nav-section {{ request()->routeIs('admin.services.*') || request()->routeIs('admin.m365.*') ? 'expanded' : '' }}">
                     <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
@@ -130,6 +136,7 @@
                         <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
                     </button>
                     <ul class="nav-submenu">
+                        @if($__int['synergy'])
                         <li class="nav-item nav-section {{ request()->routeIs('admin.services.ssl*') || request()->routeIs('admin.services.ssls') ? 'expanded' : '' }}">
                             <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
@@ -168,6 +175,8 @@
                                 </li>
                             </ul>
                         </li>
+                        @endif
+                        @if($__int['vocus'])
                         <li class="nav-item nav-section {{ request()->routeIs('admin.services.internet*') ? 'expanded' : '' }}">
                             <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>
@@ -194,6 +203,8 @@
                                 </li>
                             </ul>
                         </li>
+                        @endif
+                        @if($__int['microsoft_partner'])
                         @can('m365.view')
                         <li class="nav-item">
                             <a href="{{ route('admin.m365.index') }}" class="nav-link {{ request()->routeIs('admin.m365.*') ? 'active' : '' }}" @if(request()->routeIs('admin.m365.*')) aria-current="page" @endif>
@@ -202,13 +213,15 @@
                             </a>
                         </li>
                         @endcan
+                        @endif
                     </ul>
                 </li>
+                @endif
 
                 {{-- Customers only: shown when at least one of their clients has an internet service --}}
                 @php
                     $__navUser = auth()->user();
-                    $__showCustomerInternet = $__navUser && ! $__navUser->isStaff() && $__navUser->can('internet.view')
+                    $__showCustomerInternet = $__int['vocus'] && $__navUser && ! $__navUser->isStaff() && $__navUser->can('internet.view')
                         && \App\Models\InternetService::query()->whereIn('client_id', $__navUser->clients()->pluck('clients.id'))->exists();
                 @endphp
                 @if($__showCustomerInternet)
@@ -221,7 +234,7 @@
                 @endif
 
                 @php
-                    $__showCustomerM365 = $__navUser && ! $__navUser->isStaff() && $__navUser->can('m365.view')
+                    $__showCustomerM365 = $__int['microsoft_partner'] && $__navUser && ! $__navUser->isStaff() && $__navUser->can('m365.view')
                         && $__navUser->clients()->whereNotNull('clients.microsoft_tenant_id')->where('clients.microsoft_tenant_id', '!=', '')->exists();
                 @endphp
                 @if($__showCustomerM365)
@@ -240,6 +253,7 @@
                         <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
                     </button>
                     <ul class="nav-submenu">
+                        @if($__int['halo'])
                         @can('tickets.create')
                         <li class="nav-item">
                             <a href="{{ route('tickets.create') }}" class="nav-link {{ request()->routeIs('tickets.create') ? 'active' : '' }}" @if(request()->routeIs('tickets.create')) aria-current="page" @endif>
@@ -252,6 +266,7 @@
                                 View Support Requests
                             </a>
                         </li>
+                        @endif
                         <li class="nav-item">
                             <a href="{{ route('help.index') }}" class="nav-link {{ request()->routeIs('help.*') ? 'active' : '' }}" @if(request()->routeIs('help.*')) aria-current="page" @endif>
                                 Help
@@ -262,7 +277,7 @@
 
                 <!-- Admin Section (hidden for non-admin users) -->
                 @role('Administrator')
-                    <li class="nav-item nav-section {{ request()->routeIs('admin.clients*') || request()->routeIs('admin.users*') || request()->routeIs('admin.settings*') || request()->routeIs('admin.https*') || request()->routeIs('admin.notifications.templates*') || request()->routeIs('admin.apikeys') || request()->routeIs('admin.dashboard') || request()->routeIs('admin.domains.pricing*') || request()->routeIs('admin.audit.*') ? 'expanded' : '' }}">
+                    <li class="nav-item nav-section {{ request()->routeIs('admin.clients*') || request()->routeIs('admin.users*') || request()->routeIs('admin.settings*') || request()->routeIs('admin.sso.*') || request()->routeIs('admin.https*') || request()->routeIs('admin.notifications.templates*') || request()->routeIs('admin.apikeys') || request()->routeIs('admin.dashboard') || request()->routeIs('admin.domains.pricing*') || request()->routeIs('admin.audit.*') ? 'expanded' : '' }}">
                         <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                             <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
                             <span class="text">Admin</span>
@@ -290,13 +305,9 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a href="{{ route('admin.settings') }}" class="nav-link {{ request()->routeIs('admin.settings*') ? 'active' : '' }}" @if(request()->routeIs('admin.settings*')) aria-current="page" @endif>
+                                {{-- Single sign-on is a Settings tile, so the SSO pages keep Settings highlighted. --}}
+                                <a href="{{ route('admin.settings') }}" class="nav-link {{ request()->routeIs('admin.settings*') || request()->routeIs('admin.sso.*') ? 'active' : '' }}" @if(request()->routeIs('admin.settings*') || request()->routeIs('admin.sso.*')) aria-current="page" @endif>
                                     Settings
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ route('admin.sso.index') }}" class="nav-link {{ request()->routeIs('admin.sso.*') ? 'active' : '' }}" @if(request()->routeIs('admin.sso.*')) aria-current="page" @endif>
-                                    Single Sign-On
                                 </a>
                             </li>
                             <li class="nav-item">
@@ -314,6 +325,7 @@
                                     Audit Logs
                                 </a>
                             </li>
+                            @if($__int['synergy'])
                             @can('domain-pricing.view')
                             <li class="nav-item"> 
                                 <a href="{{ route('admin.domains.pricing') }}" class="nav-link {{ request()->routeIs('admin.domains.pricing*') ? 'active' : '' }}" @if(request()->routeIs('admin.domains.pricing*')) aria-current="page" @endif> 
@@ -321,6 +333,7 @@
                                 </a>
                             </li>
                             @endcan
+                            @endif
                         </ul>
                     </li>
                 @endrole
@@ -358,7 +371,7 @@
                             </span>
                         </summary>
                         <div class="user-menu-menu">
-                            <a href="{{ route('tickets.index') }}">Support requests</a>
+                            @integration('halo')<a href="{{ route('tickets.index') }}">Support requests</a>@endintegration
 
                             <button type="button" class="user-menu-button" id="open-account-settings">
                                 Account Settings

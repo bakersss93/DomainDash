@@ -1,6 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
+    @php
+        $__haloOn = \App\Support\Integrations\Integrations::enabled('halo');
+        $__itgOn = \App\Support\Integrations\Integrations::enabled('itglue');
+        $__cols = 4 + (int) $__haloOn + (int) $__itgOn;
+    @endphp
 <script>
     // Names/references come from HaloPSA: always escape before innerHTML.
     window.ddEscHtml = function (value) {
@@ -15,9 +20,11 @@
             <x-ui.button :href="route('admin.clients.create')" variant="primary">
                 <x-ui.icon name="plus" :size="16" /> New client
             </x-ui.button>
+            @integration('halo')
             <button type="button" id="btn-halo-import" class="ui-btn ui-btn--secondary">
                 <x-ui.icon name="download" :size="16" /> + HaloPSA
             </button>
+            @endintegration
         </x-slot>
     </x-ui.page-header>
 
@@ -54,10 +61,14 @@
 
         {{-- Local mirror freshness: pages never call Halo / IT Glue; workers refresh in the background --}}
         <div class="dd-status-muted" id="dd-sync-bar" style="display:flex;flex-wrap:wrap;gap:0.75rem 1rem;align-items:center;margin:0 0 1rem;padding:0.625rem 0.875rem;font-size:13px;background:var(--dd-surface-soft);border:1px solid var(--dd-border);border-radius:var(--dd-radius);">
+            @integration('halo')
             <span>HaloPSA: <strong id="dd-sync-halo">{{ $syncStatus['halo']['last_synced_human'] ?? null ? 'synced ' . $syncStatus['halo']['last_synced_human'] : 'never synced' }}</strong></span>
             <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" onclick="ddRefreshSync('/admin/sync/halo/refresh', this)">Refresh now</button>
+            @endintegration
+            @integration('itglue')
             <span>IT Glue: <strong id="dd-sync-itglue">{{ $syncStatus['itglue']['last_synced_human'] ?? null ? 'synced ' . $syncStatus['itglue']['last_synced_human'] : 'never synced' }}</strong></span>
             <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" onclick="ddRefreshSync('/admin/sync/itglue/refresh', this)">Refresh now</button>
+            @endintegration
             <span id="dd-sync-msg" role="status"></span>
         </div>
         <div id="dd-sync-runs" aria-live="polite"></div>
@@ -91,6 +102,7 @@
                                 </span>
                             </a>
                         </th>
+@integration('halo')
                         <th class="dd-sortable-header" style="text-align:center;" data-sort="halopsa_reference">
                             <a href="{{ route('admin.clients.index', ['sort' => 'halopsa_reference', 'direction' => ($sortColumn === 'halopsa_reference' && $sortDirection === 'asc') ? 'desc' : 'asc']) }}" class="dd-sort-link">
                                 HaloPSA
@@ -103,6 +115,8 @@
                                 </span>
                             </a>
                         </th>
+@endintegration
+@integration('itglue')
                         <th class="dd-sortable-header" style="text-align:center;" data-sort="itglue_org_id">
                             <a href="{{ route('admin.clients.index', ['sort' => 'itglue_org_id', 'direction' => ($sortColumn === 'itglue_org_id' && $sortDirection === 'asc') ? 'desc' : 'asc']) }}" class="dd-sort-link">
                                 ITGlue
@@ -115,6 +129,7 @@
                                 </span>
                             </a>
                         </th>
+@endintegration
                         <th class="dd-sortable-header" style="text-align:center;" data-sort="active">
                             <a href="{{ route('admin.clients.index', ['sort' => 'active', 'direction' => ($sortColumn === 'active' && $sortDirection === 'asc') ? 'desc' : 'asc']) }}" class="dd-sort-link">
                                 Status
@@ -137,6 +152,7 @@
                                 <strong>{{ $client->business_name }}</strong>
                             </td>
                             <td>{{ $client->abn }}</td>
+                            @integration('halo')
                             <td class="dd-cell-center">
                                 @if($client->halopsa_reference)
                                     <span class="dd-status-success">✓</span>
@@ -144,6 +160,8 @@
                                     <span class="dd-status-muted">—</span>
                                 @endif
                             </td>
+                            @endintegration
+                            @integration('itglue')
                             <td class="dd-cell-center">
                                 @if($client->itglue_org_id)
                                     <span class="dd-status-info">✓</span>
@@ -151,6 +169,7 @@
                                     <span class="dd-status-muted">—</span>
                                 @endif
                             </td>
+                            @endintegration
                             <td class="dd-cell-center">
                                 <x-ui.badge :variant="$client->active ? 'success' : 'neutral'">{{ $client->active ? 'Active' : 'Inactive' }}</x-ui.badge>
                             </td>
@@ -165,7 +184,7 @@
 
                         {{-- Expandable details row --}}
                         <tr class="client-details" data-client-id="{{ $client->id }}" style="display:none;">
-                            <td colspan="6" class="dd-expandable-cell">
+                            <td colspan="{{ $__cols }}" class="dd-expandable-cell">
                                 <div style="background:var(--dd-surface-soft);padding:1rem 1.25rem;border-top:1px solid var(--dd-border);">
                                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
 
@@ -185,8 +204,8 @@
                                     <div class="dd-client-options-grid">
                                         {{-- Client Information Section --}}
                                         <div class="dd-client-info-section">
-                                            <h4 class="dd-section-title">Integrations</h4>
-                                            @if($client->halopsa_reference)
+                                            @if($__haloOn || $__itgOn)<h4 class="dd-section-title">Integrations</h4>@endif
+                                            @if($__haloOn && $client->halopsa_reference)
                                                 <div class="dd-info-item">
                                                     <strong>HaloPSA Ref:</strong> {{ $client->halopsa_reference }}
                                                     &middot; {{ $client->halo_synced_at ? 'synced ' . $client->halo_synced_at->diffForHumans() : 'not synced yet' }}
@@ -194,7 +213,7 @@
                                                             onclick="ddRefreshSync('/admin/sync/clients/{{ $client->id }}/halo/refresh', this, event)">Refresh now</button>
                                                 </div>
                                             @endif
-                                            @if($client->itglue_org_name)
+                                            @if($__itgOn && $client->itglue_org_name)
                                                 <div class="dd-info-item">
                                                     <strong>ITGlue Org:</strong> {{ $client->itglue_org_name }} ({{ $client->itglue_org_id }})
                                                 </div>
@@ -202,10 +221,12 @@
                                         </div>
 
                                         {{-- Actions column --}}
+                                        @if($__haloOn || $__itgOn)
                                         <div>
                                             <h4 style="font-size:14px;font-weight:600;margin-bottom:8px;color:var(--dd-text-soft);">Integration Actions</h4>
 
                                             {{-- ITGlue Sync --}}
+                                            @if($__itgOn)
                                             @if($client->itglue_org_id)
                                                 <button type="button"
                                                         onclick="syncClientToItglue({{ $client->id }}, event)"
@@ -218,7 +239,10 @@
                                                 </div>
                                             @endif
 
+                                            @endif
+
                                             {{-- HaloPSA Actions --}}
+                                            @if($__haloOn)
                                             @if($client->halopsa_reference)
                                                 @php
                                                     $domainsWithAssets = $client->halo_linked_domains_count;
@@ -249,14 +273,16 @@
                                                     Import from HaloPSA first
                                                 </div>
                                             @endif
+                                            @endif
                                         </div>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6">
+                            <td colspan="{{ $__cols }}">
                                 <x-ui.empty-state title="No clients found" text="Try a different search, or add a new client." icon="users" />
                             </td>
                         </tr>
@@ -271,6 +297,7 @@
     </div>
 </div>
 
+    @integration('halo')
     {{-- Halo import modal (same as before) --}}
     <div id="halo-import-backdrop"
          style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.8);
@@ -334,6 +361,7 @@
         </div>
     </div>
 </div>
+    @endintegration
 
     {{-- Client Sync Confirm Modal --}}
     <div id="clientSyncConfirmModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.6);backdrop-filter:blur(2px);z-index:13000;align-items:center;justify-content:center;padding:20px;">

@@ -26,6 +26,14 @@ In IT Glue, generate an API key (this is done in IT Glue's admin settings under 
 
 > **Tip:** Save first. The other tabs read their lists using the *saved* credentials.
 
+## Turn it on
+
+1. Open **Admin > Settings > IT Glue**.
+2. At the top of the page, switch **Enable IT Glue** on. Only an Administrator can do this, and the change is recorded in the audit log (`integration.enabled`).
+3. On **Admin > Settings** the tile now shows **Enabled**. If it also shows **Needs setup**, the switch is on but required settings are still missing, so nothing works yet. Finish the Connection tab.
+
+While the switch is off, the IT Glue organisation picker on clients, the sync buttons and the IT Glue syncs are hidden or stopped. Your saved credentials and data are kept, so you can switch it back on at any time.
+
 ## 3. Organisations tab
 
 1. Select **Refresh from IT Glue** to update the local mirror of organisations (a background worker must be running).
