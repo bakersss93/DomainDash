@@ -2674,15 +2674,17 @@ html.dark .badge-red { color: #1a0a0a; }
 
 /* Home */
 .dd-set-cat { margin: 0.5rem 0 0.5rem; font-size: var(--dd-text-xs); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dd-text-soft); }
-.dd-set-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-.dd-set-tile { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.875rem 1rem; background: var(--dd-surface); border: 1px solid var(--dd-border); border-radius: var(--dd-radius-lg); color: var(--dd-text); text-decoration: none; box-shadow: var(--dd-shadow-xs); transition: border-color 0.15s, box-shadow 0.15s; }
+.dd-set-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); align-items: stretch; }
+.dd-set-tile { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; padding: 1rem 1.125rem; background: var(--dd-surface); border: 1px solid var(--dd-border); border-radius: var(--dd-radius-lg); color: var(--dd-text); text-decoration: none; box-shadow: var(--dd-shadow-xs); transition: border-color 0.15s, box-shadow 0.15s; }
 .dd-set-tile:hover { border-color: var(--dd-accent); box-shadow: var(--dd-shadow-sm); }
 .dd-set-tile:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
 .dd-set-tile__icon { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--dd-radius); background: var(--dd-accent-soft); color: var(--dd-accent-text); }
-.dd-set-tile__body { flex: 1 1 auto; min-width: 0; }
-.dd-set-tile__title { margin: 0; font-size: var(--dd-text-base, 1rem); font-weight: 650; overflow-wrap: anywhere; }
-/* Status slot: always the top-right corner of the tile, whatever the title length. */
-.dd-set-tile__status { flex: none; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+.dd-set-tile__head { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.dd-set-tile__body { min-width: 0; }
+.dd-set-tile__title { margin: 0; font-size: var(--dd-text-base, 1rem); font-weight: 650; line-height: 1.3; overflow-wrap: break-word; }
+/* Status footer: full-width row pinned to the bottom of every tile (same height with or without a status), so badges line up across a row and never take width from the text. */
+.dd-set-tile__footer { margin-top: auto; padding-top: 0.625rem; border-top: 1px solid var(--dd-border); min-height: 1.5rem; box-sizing: content-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+.dd-set-tile__footer--none { display: none; }
 .dd-set-tile__warn { display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--dd-text-xs); font-weight: 600; color: var(--dd-warning); white-space: nowrap; }
 
 /* Enable switch at the top of an integration's settings page */
@@ -2699,7 +2701,7 @@ html.dark .badge-red { color: #1a0a0a; }
 .dd-switch[aria-checked='true'] { background: var(--dd-accent); border-color: var(--dd-accent); }
 .dd-switch[aria-checked='true']::after { transform: translateX(1.25rem); background: var(--dd-accent-contrast); }
 .dd-switch:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
-.dd-set-tile__desc { margin: 0.125rem 0 0; font-size: var(--dd-text-sm); color: var(--dd-text-soft); }
+.dd-set-tile__desc { margin: 0; font-size: var(--dd-text-sm); color: var(--dd-text-soft); }
 
 /* Tabs */
 .dd-tabs { display: flex; gap: 0.25rem; overflow-x: auto; overflow-y: hidden; box-shadow: inset 0 -1px 0 var(--dd-border); margin-bottom: 0.5rem; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }

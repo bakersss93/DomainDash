@@ -180,6 +180,21 @@ class IntegrationSwitchTest extends TestCase
         return $m[1];
     }
 
+    public function test_tile_status_sits_in_a_footer_outside_the_title_and_description_column(): void
+    {
+        Integrations::replace(['halo' => true]);
+
+        $html = $this->actingAs($this->admin())->get(route('admin.settings'))->assertOk()->getContent();
+        $halo = $this->tile($html, 'halopsa');
+
+        $this->assertSame(1, preg_match('#<span class="dd-set-tile__head">.*?</h3>\s*</span>\s*<span class="dd-set-tile__body">(.*?)</span>\s*<span class="dd-set-tile__footer" data-tile-status>(.*?)</span>\s*$#s', $halo, $m), 'head, body, footer in order');
+        $this->assertStringNotContainsString('Enabled', $m[1]);
+        $this->assertStringNotContainsString('Needs setup', $m[1]);
+        $this->assertStringContainsString('Enabled', $m[2]);
+        $this->assertStringContainsString('Needs setup', $m[2]);
+        $this->assertStringNotContainsString('ui-badge', explode('dd-set-tile__footer', $halo)[0]);
+    }
+
     public function test_tiles_show_enabled_disabled_and_needs_setup_in_one_uniform_slot(): void
     {
         Integrations::replace(['halo' => true, 'itglue' => true, 'vocus' => false]);
@@ -218,7 +233,7 @@ class IntegrationSwitchTest extends TestCase
         $this->assertCount(13, $tiles[0]);
         foreach ($tiles[0] as $tileHtml) {
             $this->assertSame(1, substr_count($tileHtml, 'data-tile-status'));
-            $this->assertMatchesRegularExpression('#dd-set-tile__body.*dd-set-tile__status#s', $tileHtml);
+            $this->assertMatchesRegularExpression('#dd-set-tile__body.*dd-set-tile__footer#s', $tileHtml);
         }
         $this->assertStringNotContainsString('Not set up', $html);
     }
