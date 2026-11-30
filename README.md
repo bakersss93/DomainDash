@@ -147,14 +147,21 @@ sudo bash deploy/deploy.sh
 
 It pulls, installs dependencies, builds assets, migrates, rebuilds caches, hands `storage/` back to `www-data` (otherwise php-fpm cannot write logs/views and every page returns HTTP 500), restarts queue workers and reloads php-fpm. Set `WEB_USER` / `PHP_FPM_SERVICE` if yours differ.
 
+The npm steps (`npm ci`, `npm run build`) do **not** run as root. The script creates a locked-down system account, `domaindash-build` (no login shell, no sudo; override with `BUILD_USER`), and runs npm as that account, so npm packages and their install scripts can only write `node_modules/`, `public/build/` and the npm cache in `/var/cache/domaindash-npm` (`NPM_CACHE_DIR`). The finished `public/build/` is handed back to root. The build never reads `.env` (Vite's `envDir` points at `resources/`), so the build account never sees secrets.
+
 ## Deployment notes: front-end assets
 
 All styling lives in `resources/css/app.css` and is compiled by Vite into `public/build` (gitignored). The layout no longer carries inline CSS, so **every deploy must rebuild the assets** or pages render unstyled:
 
 ```bash
-npm ci
-npm run build
-php artisan optimize:clear
+sudo bash deploy/deploy.sh      # builds as the unprivileged domaindash-build account
+```
+
+To rebuild by hand, do it as that account, never as root:
+
+```bash
+sudo -u domaindash-build env HOME=/var/cache/domaindash-npm npm ci && sudo -u domaindash-build env HOME=/var/cache/domaindash-npm npm run build
+sudo chown -R root:root public/build && php artisan optimize:clear
 ```
 
 If Node is not available on the server, run `npm run build` on a build machine/CI and copy `public/build/` to the server. Make sure no stale `public/hot` file exists in production.

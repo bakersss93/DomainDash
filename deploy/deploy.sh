@@ -13,6 +13,10 @@ umask 022
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WEB_USER="${WEB_USER:-www-data}"
 PHP_FPM_SERVICE="${PHP_FPM_SERVICE:-php8.3-fpm}"
+# npm packages (and their install scripts) run as this unprivileged account, never as root and never as the
+# web user: it can only write node_modules/, public/build/ and its own npm cache. Override with BUILD_USER.
+BUILD_USER="${BUILD_USER:-domaindash-build}"
+NPM_CACHE_DIR="${NPM_CACHE_DIR:-/var/cache/domaindash-npm}"
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root: sudo bash deploy/deploy.sh" >&2; exit 1; }
 cd "$APP_DIR"
@@ -23,9 +27,22 @@ git pull --ff-only
 echo "==> Installing PHP dependencies"
 COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction
 
-echo "==> Building front-end assets"
-npm ci
-npm run build
+echo "==> Building front-end assets (as $BUILD_USER)"
+if ! id "$BUILD_USER" >/dev/null 2>&1; then
+    useradd --system --user-group --no-create-home --home-dir "$NPM_CACHE_DIR" --shell /usr/sbin/nologin "$BUILD_USER"
+fi
+install -d -o "$BUILD_USER" -g "$BUILD_USER" -m 700 "$NPM_CACHE_DIR"
+# The build account may write only these two folders (and its cache). The rest of the code stays root-owned.
+install -d node_modules public/build
+chown -R "$BUILD_USER":"$BUILD_USER" node_modules public/build
+as_build() {
+    sudo --preserve-env=http_proxy,https_proxy,no_proxy,HTTP_PROXY,HTTPS_PROXY,NO_PROXY -u "$BUILD_USER" \
+        env HOME="$NPM_CACHE_DIR" npm_config_cache="$NPM_CACHE_DIR" npm_config_update_notifier=false "$@"
+}
+as_build npm ci --no-fund --no-audit
+as_build npm run build
+# Hand the built files back to root so the build account cannot change what is served.
+chown -R root:root public/build
 rm -f public/hot
 
 echo "==> Migrating and caching"
