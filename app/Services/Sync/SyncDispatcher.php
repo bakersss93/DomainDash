@@ -407,7 +407,7 @@ class SyncDispatcher
 
         $haloLast = collect([$at('halo', 'assets'), $at('halo', 'clients')])->filter()->max();
 
-        return [
+        $status = [
             'worker' => app(QueueHealth::class)->status(),
             'vocus' => [
                 'configured' => VocusWsmClient::isConfigured(),
@@ -455,6 +455,15 @@ class SyncDispatcher
                 ] + $this->entityRuns('itglue', $latest),
             ],
         ];
+
+        // Switched-off integrations are not reported (their cards and rows are hidden).
+        foreach (['vocus', 'halo', 'itglue'] as $key) {
+            if (! Integrations::enabled($key)) {
+                unset($status[$key]);
+            }
+        }
+
+        return $status;
     }
 
     /** @return array<string,mixed> push-internet / push-hosting / push-ssl => run status for one provider */

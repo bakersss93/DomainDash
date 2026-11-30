@@ -11,7 +11,9 @@ class ApiKeysController extends Controller
     public function index()
     {
         $keys = ApiKey::orderBy('created_at','desc')->get();
-        return view('apikeys.index', compact('keys'));
+        $offIntegrations = collect(\App\Support\Integrations\OpenApiFilter::disabled())
+            ->mapWithKeys(fn ($k) => [\App\Support\Integrations\Integrations::name($k) => \App\Support\Settings\SettingsAreas::href(\App\Support\Integrations\Integrations::area($k))])->all();
+        return view('apikeys.index', compact('keys', 'offIntegrations'));
     }
 
     public function store(Request $request)

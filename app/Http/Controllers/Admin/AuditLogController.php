@@ -54,7 +54,8 @@ class AuditLogController extends Controller
             'jobs' => ['label' => 'Jobs & Schedules', 'providers' => collect($providers)->only(['halo', 'itglue', 'vocus'])->all(), 'providerLabel' => 'Provider', 'statuses' => ['ok' => 'Succeeded', 'failed' => 'Failed or partial', 'active' => 'Queued or running'], 'hint' => 'Background sync runs (scheduled and manual) with their item counts.'],
         ];
 
-        $vocusUrl = route('admin.audit.vocus');
+        // Dedicated Vocus transactions view only while Vocus is on; its rows stay in the main log either way.
+        $vocusUrl = \App\Support\Integrations\Integrations::enabled('vocus') ? route('admin.audit.vocus') : null;
 
         return view('admin.audit.index', compact(
             'vocusUrl',

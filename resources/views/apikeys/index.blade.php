@@ -314,6 +314,13 @@
             </div>
         </div>
 
+        @if (! empty($offIntegrations))
+            <p data-api-off-note style="font-size:13px;color:var(--text-muted);margin:12px 0 0;">
+                Integrations that are turned off are left out of the downloaded document, and their endpoints answer 404:
+                @foreach ($offIntegrations as $name => $url)<a href="{{ $url }}">{{ $name }}</a>@if (! $loop->last), @endif @endforeach.
+            </p>
+        @endif
+
         <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-subtle);font-size:13px;color:var(--text);">
             <div style="font-weight:600;margin-bottom:6px;">Rewst setup</div>
             <ol style="margin:0;padding-left:20px;color:var(--text-muted);line-height:1.7;">

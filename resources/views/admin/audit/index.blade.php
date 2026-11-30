@@ -4,7 +4,7 @@
 <div class="ui-page" id="monitoring-page">
     <x-ui.page-header title="Audit Logs" subtitle="Who changed what, what DomainDash exchanged with your integrations, and how background jobs ran.">
         <x-slot name="actions">
-            <x-ui.button variant="secondary" size="sm" :href="$vocusUrl">Vocus transactions</x-ui.button>
+            @if ($vocusUrl)<x-ui.button variant="secondary" size="sm" :href="$vocusUrl">Vocus transactions</x-ui.button>@endif
             <x-ui.button variant="secondary" size="sm" type="button" id="mon-settings-toggle" aria-expanded="false" aria-controls="mon-settings">Logging settings</x-ui.button>
         </x-slot>
     </x-ui.page-header>
@@ -65,7 +65,7 @@
         @foreach ($tabs as $key => $def)
             <button type="button" role="tab" class="mon-tab" id="mon-tab-{{ $key }}" data-mon-tab="{{ $key }}" aria-controls="mon-panel" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" tabindex="{{ $tab === $key ? '0' : '-1' }}">{{ $def['label'] }}</button>
         @endforeach
-        <a class="mon-tab mon-tab--link" href="{{ $vocusUrl }}">Vocus transactions</a>
+        @if ($vocusUrl)<a class="mon-tab mon-tab--link" href="{{ $vocusUrl }}">Vocus transactions</a>@endif
     </div>
 
     <x-ui.card id="mon-panel" role="tabpanel" aria-labelledby="mon-tab-{{ $tab }}" :flush="true">
