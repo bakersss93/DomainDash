@@ -35,22 +35,13 @@
             <p class="ui-help" style="margin:0;"><strong>Multiple Entra ID tenants</strong> and <strong>Allow all tenants</strong>. <em>Allow only certain tenants (Preview)</em> also works, but every client tenant must then be added to that list or its licences stop syncing.</p>
         </div>
         <x-ui.copy-field id="m365-redirect" label="Redirect URI (platform: Web)" :value="$redirectUri" hint="Authentication > Add a platform > Web. Built from the platform address; it must match exactly." />
+        <x-ui.permission-list heading="Required Microsoft Graph API permissions" type="Delegated" :items="['LicenseAssignment.Read.All', 'User.Read.All', 'offline_access', 'openid', 'profile']" note="API permissions > Add a permission > Microsoft Graph > Delegated permissions, then Grant admin consent. Read-only: never ReadWrite." />
         <div class="ui-field">
-            <span class="ui-label">Delegated permissions (Microsoft Graph)</span>
-            <p class="ui-help" style="margin:0 0 .5rem;">API permissions > Add a permission > Microsoft Graph > <strong>Delegated permissions</strong>, then <strong>Grant admin consent</strong>.</p>
-            <div style="display:grid;gap:.75rem;">
-                @foreach (['LicenseAssignment.Read.All', 'User.Read.All', 'offline_access', 'openid', 'profile'] as $i => $perm)
-                    <x-ui.copy-field :id="'m365-perm-'.$i" :label="$perm" :value="$perm" />
-                @endforeach
-            </div>
-        </div>
-        <div class="ui-field">
-            <span class="ui-label">GDAP role</span>
-            <p class="ui-help" style="margin:0;"><strong>Global Reader</strong>, assigned to the security group of the account you authorise with, in each customer's GDAP relationship.</p>
-        </div>
-        <div class="ui-field">
-            <span class="ui-label">Per-customer consent</span>
-            <p class="ui-help" style="margin:0;">Needs <strong>Cloud Application Administrator</strong> or <strong>Application Administrator</strong> in that customer's GDAP relationship, or the customer's own administrator.</p>
+            <span class="dd-cf__label">Also needed</span>
+            <ul class="ui-help" style="margin:0;padding-left:1rem;list-style:disc;">
+                <li><strong>GDAP role:</strong> <strong>Global Reader</strong>, assigned to the security group of the account you authorise with, in each customer's GDAP relationship.</li>
+                <li><strong>Per-customer consent:</strong> <strong>Cloud Application Administrator</strong> or <strong>Application Administrator</strong> in that customer's GDAP relationship, or the customer's own administrator.</li>
+            </ul>
         </div>
     </div>
 </x-ui.card>

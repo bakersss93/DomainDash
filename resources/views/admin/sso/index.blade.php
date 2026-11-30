@@ -67,6 +67,9 @@
             <x-ui.card title="Sign in with Microsoft (clients)" description="One multi-tenant Entra app registration in your own tenant. Clients are never created automatically: you add each client user first, then they can link their Microsoft work account.">
                 <x-slot name="actions"><x-ui.help-link article="security/client-microsoft-sign-in" size="sm" /></x-slot>
                 <x-ui.copy-field id="sso-ms-redirect" label="Redirect URI (paste into the Entra app registration, platform Web)" :value="$msRedirectUri" hint="Derived from APP_URL (https once HTTPS is set up). It must match exactly." />
+                <div class="ui-field" style="margin:1rem 0;">
+                    <x-ui.permission-list heading="Required Microsoft Graph API permissions" type="Delegated" :items="['openid', 'profile', 'email', 'User.Read']" note="Optional, for Trust Microsoft sign-in for MFA: add the amr optional claim to the ID token." />
+                </div>
                 <div class="ui-field">
                     <input type="hidden" name="enabled" value="0">
                     <label class="flex items-center gap-2"><input type="checkbox" name="enabled" value="1" @checked(old('enabled', $ms['enabled']))> Enable Sign in with Microsoft for clients</label>

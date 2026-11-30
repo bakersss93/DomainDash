@@ -32,10 +32,10 @@
             <span class="ui-label">App registration type</span>
             <p class="ui-help" style="margin:0;">Supported account types: <strong>Multiple Entra ID tenants</strong> and <strong>Allow all tenants</strong>. (<em>Allow only certain tenants (Preview)</em> also works for this connection, but every customer tenant used for licensing must then be added to its list.)</p>
         </div>
-        <x-ui.copy-field id="partner-v-perm-delegated" label="Application permission (all sources)" value="DelegatedAdminRelationship.Read.All" hint="Microsoft Graph > Application permissions. Lists your GDAP customers. Narrow and read-only." />
-        <div data-partner-sources="{{ \App\Services\Microsoft\Partner\PartnerSettings::SOURCE_CONTRACTS }} {{ \App\Services\Microsoft\Partner\PartnerSettings::SOURCE_BOTH }}" @if (! in_array($p['source'], [\App\Services\Microsoft\Partner\PartnerSettings::SOURCE_CONTRACTS, \App\Services\Microsoft\Partner\PartnerSettings::SOURCE_BOTH], true)) hidden @endif>
-            <x-ui.copy-field id="partner-v-perm-contracts" label="Application permission (Contracts or Both only)" value="Directory.Read.All" hint="A broad directory permission. Only needed to read each customer's default domain through the legacy Contracts list." />
-        </div>
+        @php $contractsHidden = ! in_array($p['source'], [\App\Services\Microsoft\Partner\PartnerSettings::SOURCE_CONTRACTS, \App\Services\Microsoft\Partner\PartnerSettings::SOURCE_BOTH], true); @endphp
+        <x-ui.permission-list heading="Required Microsoft Graph API permissions" type="Application" :items="['DelegatedAdminRelationship.Read.All']"
+            note="When using the Contracts or Both source also add: Directory.Read.All (a broad directory permission, only needed to read each customer's default domain through the legacy Contracts list)."
+            :note-when="\App\Services\Microsoft\Partner\PartnerSettings::SOURCE_CONTRACTS.' '.\App\Services\Microsoft\Partner\PartnerSettings::SOURCE_BOTH" :note-hidden="$contractsHidden" />
         <p class="ui-help" style="margin:0;"><strong>Grant admin consent</strong> on the API permissions page after adding them.</p>
     </div>
 </x-ui.card>

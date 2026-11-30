@@ -117,7 +117,9 @@ class SetupGuideLinksTest extends TestCase
         foreach (['Steps in Microsoft Entra', 'Values for Microsoft Entra', 'Multiple Entra ID tenants', 'Allow all tenants', 'DelegatedAdminRelationship.Read.All', 'Directory.Read.All', 'Grant admin consent', 'Directory (tenant) ID', 'Application (client) ID', 'secret <strong>Value</strong>'] as $needle) {
             $this->assertStringContainsString($needle, $html, $needle);
         }
-        $this->assertStringContainsString('data-copy-for="partner-v-perm-delegated"', $html);
+        $this->assertStringContainsString('class="dd-perms"', $html);
+        $this->assertStringContainsString('aria-label="Copy DelegatedAdminRelationship.Read.All"', $html);
+        $this->assertStringContainsString('Application)', $html);
         // Not configured yet: checklist starts open; Directory.Read.All row hidden for the default source.
         $this->assertMatchesRegularExpression('#<details class="dd-steps"\s+open\s*>#', $html);
         $this->assertMatchesRegularExpression('#data-partner-sources="contracts both"\s+hidden\s*>#', $html);
@@ -129,11 +131,27 @@ class SetupGuideLinksTest extends TestCase
         $uri = LicensingAuth::redirectUri();
         $this->assertSame('https://dash.example.test/admin/settings/microsoft-partner/callback', $uri);
         $this->assertStringContainsString('id="m365-redirect"', $html);
-        $this->assertStringContainsString('value="'.$uri.'"', $html);
+        $this->assertMatchesRegularExpression('#<code class="dd-cf__value" id="m365-redirect"[^>]*>'.preg_quote($uri, '#').'</code>#', $html);
+        $this->assertStringContainsString('data-copy-for="m365-redirect"', $html);
         foreach (['LicenseAssignment.Read.All', 'User.Read.All', 'offline_access', 'openid', 'profile', 'Global Reader', 'Cloud Application Administrator', 'Application Administrator', 'Steps in Microsoft Entra', 'Values for Microsoft Entra'] as $needle) {
             $this->assertStringContainsString($needle, $html, $needle);
         }
-        $this->assertStringContainsString('data-copy-for="m365-perm-0"', $html);
+        $this->assertStringContainsString('data-copy-for="m365-redirect"', $html);
+    }
+
+    public function test_licensing_tab_renders_the_permission_list_without_per_permission_inputs(): void
+    {
+        $html = $this->actingAs($this->admin())->get(route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'licensing']))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'permissions (Delegated)'));
+        $this->assertStringContainsString('Required Microsoft Graph API permissions (Delegated)', $html);
+        foreach (['LicenseAssignment.Read.All', 'User.Read.All', 'offline_access', 'openid', 'profile'] as $name) {
+            $this->assertStringContainsString('<code class="dd-perms__name" data-perm-name>'.$name.'</code>', $html, $name);
+            $this->assertStringContainsString('aria-label="Copy '.$name.'"', $html, $name);
+        }
+        $this->assertStringContainsString('data-perm-all=', $html);
+        $this->assertStringNotContainsString('m365-perm-', $html);
+        $this->assertStringNotContainsString('value="LicenseAssignment.Read.All"', $html);
+        $this->assertStringNotContainsString('readonly value="User.Read.All"', $html);
     }
 
     public function test_partner_customers_tab_explains_mapping(): void
@@ -147,6 +165,7 @@ class SetupGuideLinksTest extends TestCase
         $html = $this->actingAs($this->admin())->get(route('admin.sso.index'))->assertOk()->getContent();
         $this->assertStringContainsString('/auth/microsoft/callback', $html);
         $this->assertStringContainsString('data-copy-for="sso-ms-redirect"', $html);
+        $this->assertStringContainsString('<code class="dd-perms__name" data-perm-name>User.Read</code>', $html);
         foreach (['Steps in Microsoft Entra', 'Multiple Entra ID tenants', 'User.Read', 'amr', 'Application (client) ID'] as $needle) {
             $this->assertStringContainsString($needle, $html, $needle);
         }
