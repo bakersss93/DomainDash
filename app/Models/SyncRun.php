@@ -39,7 +39,7 @@ class SyncRun extends Model
         ]);
     }
 
-    public const ERR_NOT_PICKED_UP = 'Worker did not pick up the job (is a queue worker running? See README → Queue worker).';
+    public const ERR_NOT_PICKED_UP = 'Worker did not pick up the job (is a queue worker running?).';
     public const ERR_STALLED = 'Run stalled: no progress and no pending job (the worker was stopped or killed).';
 
     /**
@@ -330,7 +330,8 @@ class SyncRun extends Model
             'done' => $this->done,
             'failed' => $this->failed,
             'skipped' => $this->skipped,
-            'error' => $this->error !== null ? SyncErrorSanitizer::clean($this->error, 1000) : null,
+            'error' => $this->error !== null ? \App\Support\Help\HelpHint::strip(SyncErrorSanitizer::clean($this->error, 1000)) : null,
+            'help_url' => $this->error !== null && $this->status !== self::OK ? \App\Support\Help\HelpHint::url(\App\Support\Help\HelpHint::articleForRun($this->provider, $this->error)) : null,
             'finished' => $this->isFinished(),
             'retrying' => $this->status === self::RUNNING && str_starts_with((string) $this->error, 'retrying:'),
             'created_at' => $this->created_at?->toIso8601String(),

@@ -62,7 +62,38 @@
                     @enderror
                 </div>
 
-                {{-- HaloPSA reference --}}
+                {{-- Microsoft sign-in --}}
+                <div style="margin-bottom:12px;">
+                    <label for="microsoft_tenant_id" style="display:block;font-size:14px;margin-bottom:4px;">Allowed Microsoft tenant ID (optional)</label>
+                    <input id="microsoft_tenant_id" name="microsoft_tenant_id" type="text" placeholder="00000000-0000-0000-0000-000000000000"
+                           value="{{ old('microsoft_tenant_id', $client->microsoft_tenant_id) }}" style="width:100%;">
+                    <div style="font-size:12px;color:var(--dd-text-soft);margin-top:2px;">Locks this client's users to one Microsoft tenant. Filled in automatically the first time a user links their Microsoft account.</div>
+                    @error('microsoft_tenant_id')<div style="color:var(--dd-danger-text);font-size:12px;margin-top:2px;">{{ $message }}</div>@enderror
+                    @if ($client->exists && $client->microsoft_tenant_id && \App\Support\Integrations\Integrations::enabled('microsoft_partner'))
+                        @php $partnerTenant = $client->partnerTenant; @endphp
+                        <div style="font-size:12px;margin-top:4px;">
+                            Microsoft partner customer:
+                            @if ($partnerTenant)
+                                <strong>{{ $partnerTenant->display_name ?? 'Unnamed tenant' }}</strong>@if ($partnerTenant->default_domain) ({{ $partnerTenant->default_domain }})@endif
+                            @else
+                                not in the synced partner customer list
+                            @endif
+                            &middot; <a href="{{ route('admin.settings.area', ['area' => 'microsoft-partner', 'tab' => 'customers']) }}">Manage mapping</a>
+                        </div>
+                    @endif
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label for="login_method" style="display:block;font-size:14px;margin-bottom:4px;">Sign-in method</label>
+                    <select id="login_method" name="login_method" style="width:100%;">
+                        @foreach (['inherit' => 'Use the global client policy', 'both' => 'Password and Microsoft', 'microsoft_only' => 'Microsoft only'] as $val => $label)
+                            <option value="{{ $val }}" @selected(old('login_method', $client->login_method ?? 'inherit') === $val)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('login_method')<div style="color:var(--dd-danger-text);font-size:12px;margin-top:2px;">{{ $message }}</div>@enderror
+                </div>
+
+                {{-- HaloPSA reference (hidden while the HaloPSA integration is off; the stored reference is kept) --}}
+                @integration('halo')
                 <div style="margin-bottom:12px;">
                     <label for="halopsa_reference_display" style="display:block;font-size:14px;margin-bottom:4px;">
                         HaloPSA Reference
@@ -176,7 +207,12 @@
                     </script>
                 @endif
 
-                {{-- ITGlue Organisation --}}
+                @else
+                    <input type="hidden" name="halopsa_reference" value="{{ old('halopsa_reference', $client->halopsa_reference) }}">
+                @endintegration
+
+                {{-- ITGlue Organisation (hidden while the IT Glue integration is off; the stored link is kept) --}}
+                @integration('itglue')
                 <div style="margin-bottom:16px;">
                     <label style="display:block;font-size:14px;margin-bottom:4px;">
                         ITGlue Organisation
@@ -223,6 +259,11 @@
                     @enderror
                 </div>
 
+                @else
+                    <input type="hidden" name="itglue_org_id" value="{{ old('itglue_org_id', $client->itglue_org_id) }}">
+                    <input type="hidden" name="itglue_org_name" value="{{ old('itglue_org_name', $client->itglue_org_name) }}">
+                @endintegration
+
                 {{-- Status (Active checkbox pill-style) --}}
                 <div style="margin-bottom:16px;">
                     <label style="display:block;font-size:14px;margin-bottom:4px;">Status</label>
@@ -240,6 +281,22 @@
                                {{ $isActive ? 'checked' : '' }}>
                         <span>Active</span>
                     </label>
+                </div>
+
+                {{-- Customer-facing internet diagnostics (also needs the internet.diagnostics permission on the user's role) --}}
+                <div style="margin-bottom:16px;">
+                    <label style="display:block;font-size:14px;margin-bottom:4px;">Internet services</label>
+                    <label style="display:inline-flex;align-items:center;gap:8px;
+                                  padding:6px 12px;border-radius:9999px;
+                                  border:1px solid var(--border-subtle);background:var(--surface-muted);font-size:14px;cursor:pointer;color:var(--text);">
+                        <input type="hidden" name="internet_diagnostics_enabled" value="0">
+                        <input type="checkbox"
+                               name="internet_diagnostics_enabled"
+                               value="1"
+                               {{ old('internet_diagnostics_enabled', $client->internet_diagnostics_enabled ?? false) ? 'checked' : '' }}>
+                        <span>Allow this client's users to run internet diagnostics</span>
+                    </label>
+                    <div style="font-size:12px;color:var(--dd-text-soft);margin-top:4px;">Read-only tests only (authentication log). Users also need the internet.diagnostics permission.</div>
                 </div>
 
                 {{-- Buttons --}}
@@ -268,12 +325,13 @@
         </div>
 
         {{-- Integration Actions (only show for existing clients) --}}
-        @if($client->exists)
+        @if($client->exists && (\App\Support\Integrations\Integrations::enabled('itglue') || \App\Support\Integrations\Integrations::enabled('halo')))
             <div class="dd-card" style="margin-bottom:24px;">
                 <h2 style="font-size:16px;font-weight:600;margin-bottom:12px;">Integration Actions</h2>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="dd-grid-2" style="gap:16px;">
                     {{-- ITGlue Sync --}}
+                    @integration('itglue')
                     <div style="border:1px solid var(--dd-border);border-radius:6px;padding:14px;">
                         <h3 style="font-size:14px;font-weight:600;margin-bottom:6px;color:var(--dd-status-info-fg);">
                             ITGlue Sync
@@ -296,7 +354,10 @@
                         @endif
                     </div>
 
+                    @endintegration
+
                     {{-- HaloPSA DNS Sync --}}
+                    @integration('halo')
                     <div style="border:1px solid var(--dd-border);border-radius:6px;padding:14px;">
                         <h3 style="font-size:14px;font-weight:600;margin-bottom:6px;color:var(--dd-status-success-fg);">
                             HaloPSA DNS Sync
@@ -327,6 +388,7 @@
                             </p>
                         @endif
                     </div>
+                    @endintegration
                 </div>
             </div>
         @endif
@@ -352,6 +414,7 @@
     </div>
 
     {{-- ITGlue organisation picker modal --}}
+    @integration('itglue')
     <div id="itglue-modal-backdrop"
          style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.7);
                 z-index:50;align-items:center;justify-content:center;">
@@ -421,7 +484,10 @@
         </div>
     </div>
 
+    @endintegration
+
     {{-- HaloPSA client picker modal --}}
+    @integration('halo')
     <div id="halopsa-modal-backdrop"
          style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.7);
                 z-index:50;align-items:center;justify-content:center;">
@@ -490,6 +556,8 @@
             </div>
         </div>
     </div>
+
+    @endintegration
 
     {{-- Delete confirmation modal --}}
     <div id="delete-modal-backdrop"

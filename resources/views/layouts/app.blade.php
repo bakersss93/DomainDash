@@ -64,6 +64,12 @@
 </head>
 <body>
     <script>
+        // HTML-escape helper for every page that builds markup from server / API text (XSS defence).
+        window.ddEsc = window.ddEsc || function (v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        };
         try {
             if (localStorage.getItem('dd.sidebarCollapsed') === '1' && window.matchMedia('(min-width: 1024px)').matches) {
                 document.body.classList.add('sidebar-collapsed');
@@ -90,7 +96,10 @@
                     </a>
                 </li>
 
-                <!-- Domains (with submenu) -->
+                @php $__int = \App\Support\Integrations\Integrations::all(); @endphp
+
+                <!-- Domains (with submenu): part of the Synergy Wholesale product -->
+                @if($__int['synergy'])
                 <li class="nav-item nav-section {{ request()->routeIs('admin.domains*') ? 'expanded' : '' }}">
                     <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
@@ -116,14 +125,18 @@
                     </ul>
                 </li>
 
-                <!-- Services (with nested submenus for future expansion) -->
-                <li class="nav-item nav-section {{ request()->routeIs('admin.services.*') ? 'expanded' : '' }}">
+                @endif
+
+                <!-- Services (with nested submenus for future expansion); each product only while its integration is on -->
+                @if($__int['synergy'] || $__int['vocus'] || $__int['microsoft_partner'])
+                <li class="nav-item nav-section {{ request()->routeIs('admin.services.*') || request()->routeIs('admin.m365.*') ? 'expanded' : '' }}">
                     <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
                         <span class="text">Services</span>
                         <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
                     </button>
                     <ul class="nav-submenu">
+                        @if($__int['synergy'])
                         <li class="nav-item nav-section {{ request()->routeIs('admin.services.ssl*') || request()->routeIs('admin.services.ssls') ? 'expanded' : '' }}">
                             <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
@@ -162,6 +175,8 @@
                                 </li>
                             </ul>
                         </li>
+                        @endif
+                        @if($__int['vocus'])
                         <li class="nav-item nav-section {{ request()->routeIs('admin.services.internet*') ? 'expanded' : '' }}">
                             <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>
@@ -188,24 +203,73 @@
                                 </li>
                             </ul>
                         </li>
+                        @endif
+                        @if($__int['microsoft_partner'])
+                        @can('m365.view')
+                        <li class="nav-item">
+                            <a href="{{ route('admin.m365.index') }}" class="nav-link {{ request()->routeIs('admin.m365.*') ? 'active' : '' }}" @if(request()->routeIs('admin.m365.*')) aria-current="page" @endif>
+                                <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+                                <span class="text">Microsoft 365</span>
+                            </a>
+                        </li>
+                        @endcan
+                        @endif
                     </ul>
                 </li>
+                @endif
 
-                <li class="nav-item nav-section {{ request()->routeIs('tickets.*') ? 'expanded' : '' }}">
+                {{-- Customers only: shown when at least one of their clients has an internet service --}}
+                @php
+                    $__navUser = auth()->user();
+                    $__showCustomerInternet = $__int['vocus'] && $__navUser && ! $__navUser->isStaff() && $__navUser->can('internet.view')
+                        && \App\Models\InternetService::query()->whereIn('client_id', $__navUser->clients()->pluck('clients.id'))->exists();
+                @endphp
+                @if($__showCustomerInternet)
+                    <li class="nav-item">
+                        <a href="{{ route('internet.index') }}" class="nav-link {{ request()->routeIs('internet.*') ? 'active' : '' }}" @if(request()->routeIs('internet.*')) aria-current="page" @endif>
+                            <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>
+                            <span class="text">Internet</span>
+                        </a>
+                    </li>
+                @endif
+
+                @php
+                    $__showCustomerM365 = $__int['microsoft_partner'] && $__navUser && ! $__navUser->isStaff() && $__navUser->can('m365.view')
+                        && $__navUser->clients()->whereNotNull('clients.microsoft_tenant_id')->where('clients.microsoft_tenant_id', '!=', '')->exists();
+                @endphp
+                @if($__showCustomerM365)
+                    <li class="nav-item">
+                        <a href="{{ route('m365.index') }}" class="nav-link {{ request()->routeIs('m365.*') ? 'active' : '' }}" @if(request()->routeIs('m365.*')) aria-current="page" @endif>
+                            <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+                            <span class="text">Microsoft 365</span>
+                        </a>
+                    </li>
+                @endif
+
+                <li class="nav-item nav-section {{ request()->routeIs('tickets.*') || request()->routeIs('help.*') ? 'expanded' : '' }}">
                     <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
                         <span class="text">Support</span>
                         <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
                     </button>
                     <ul class="nav-submenu">
+                        @if($__int['halo'])
+                        @can('tickets.create')
                         <li class="nav-item">
                             <a href="{{ route('tickets.create') }}" class="nav-link {{ request()->routeIs('tickets.create') ? 'active' : '' }}" @if(request()->routeIs('tickets.create')) aria-current="page" @endif>
                                 Log Support Ticket
                             </a>
                         </li>
+                        @endcan
                         <li class="nav-item">
                             <a href="{{ route('tickets.index') }}" class="nav-link {{ request()->routeIs('tickets.index') ? 'active' : '' }}" @if(request()->routeIs('tickets.index')) aria-current="page" @endif>
                                 View Support Requests
+                            </a>
+                        </li>
+                        @endif
+                        <li class="nav-item">
+                            <a href="{{ route('help.index') }}" class="nav-link {{ request()->routeIs('help.*') ? 'active' : '' }}" @if(request()->routeIs('help.*')) aria-current="page" @endif>
+                                Help
                             </a>
                         </li>
                     </ul>
@@ -213,7 +277,7 @@
 
                 <!-- Admin Section (hidden for non-admin users) -->
                 @role('Administrator')
-                    <li class="nav-item nav-section {{ request()->routeIs('admin.clients*') || request()->routeIs('admin.users*') || request()->routeIs('admin.settings*') || request()->routeIs('admin.https*') || request()->routeIs('admin.notifications.templates*') || request()->routeIs('admin.apikeys') || request()->routeIs('admin.dashboard') || request()->routeIs('admin.domains.pricing*') || request()->routeIs('admin.audit.*') ? 'expanded' : '' }}">
+                    <li class="nav-item nav-section {{ request()->routeIs('admin.clients*') || request()->routeIs('admin.users*') || request()->routeIs('admin.settings*') || request()->routeIs('admin.sso.*') || request()->routeIs('admin.https*') || request()->routeIs('admin.notifications.templates*') || request()->routeIs('admin.apikeys') || request()->routeIs('admin.dashboard') || request()->routeIs('admin.domains.pricing*') || request()->routeIs('admin.audit.*') ? 'expanded' : '' }}">
                         <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                             <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
                             <span class="text">Admin</span>
@@ -241,7 +305,8 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a href="{{ route('admin.settings') }}" class="nav-link {{ request()->routeIs('admin.settings*') ? 'active' : '' }}" @if(request()->routeIs('admin.settings*')) aria-current="page" @endif>
+                                {{-- Single sign-on is a Settings tile, so the SSO pages keep Settings highlighted. --}}
+                                <a href="{{ route('admin.settings') }}" class="nav-link {{ request()->routeIs('admin.settings*') || request()->routeIs('admin.sso.*') ? 'active' : '' }}" @if(request()->routeIs('admin.settings*') || request()->routeIs('admin.sso.*')) aria-current="page" @endif>
                                     Settings
                                 </a>
                             </li>
@@ -260,6 +325,7 @@
                                     Audit Logs
                                 </a>
                             </li>
+                            @if($__int['synergy'])
                             @can('domain-pricing.view')
                             <li class="nav-item"> 
                                 <a href="{{ route('admin.domains.pricing') }}" class="nav-link {{ request()->routeIs('admin.domains.pricing*') ? 'active' : '' }}" @if(request()->routeIs('admin.domains.pricing*')) aria-current="page" @endif> 
@@ -267,6 +333,7 @@
                                 </a>
                             </li>
                             @endcan
+                            @endif
                         </ul>
                     </li>
                 @endrole
@@ -304,7 +371,7 @@
                             </span>
                         </summary>
                         <div class="user-menu-menu">
-                            <a href="{{ route('tickets.index') }}">Support requests</a>
+                            @integration('halo')<a href="{{ route('tickets.index') }}">Support requests</a>@endintegration
 
                             <button type="button" class="user-menu-button" id="open-account-settings">
                                 Account Settings
@@ -394,9 +461,20 @@
 
         <div id="accountStatus" class="account-status" aria-live="polite"></div>
 
+        <p id="accountMicrosoft" style="display:none;font-size:0.85rem;margin:0.5rem 0;"></p>
+
         <div class="account-action-list">
             <button type="button" class="btn-accent" id="openPasswordModal">Change Password</button>
             <button type="button" class="btn-accent" id="accountReenrollMfa">Re-enroll MFA</button>
+            <button type="button" class="btn-accent" id="accountRecoveryCodes" style="display:none;">Regenerate recovery codes</button>
+        </div>
+
+        <div class="account-modal-grid" id="recoveryCodesCodeWrap" style="display:none;">
+            <div>
+                <label for="recoveryCodesMfaCode">Authenticator code required to generate new recovery codes</label>
+                <input type="text" id="recoveryCodesMfaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the 6-digit code from your authenticator app">
+                <p class="mfa-step-note">Generating new codes immediately invalidates all of your old recovery codes.</p>
+            </div>
         </div>
 
         <div class="account-modal-grid" id="reenrollMfaCodeWrap" style="display:none;">
@@ -505,6 +583,89 @@
     </div>
 </div>
 
+<div id="recoveryCodesModal" class="mfa-modal-backdrop" style="z-index:90;">
+    <div class="mfa-modal" role="dialog" aria-modal="true" aria-labelledby="recoveryCodesTitle">
+        <h2 id="recoveryCodesTitle">Save your recovery codes</h2>
+        <p><strong>Store these codes somewhere safe, such as a password manager.</strong> Each code can be used once to sign in if you lose access to your authenticator app. They are shown only now and cannot be viewed again; you can generate a new set from Account Settings.</p>
+        <pre id="recoveryCodesList" class="mfa-recovery-list" tabindex="0" aria-label="Recovery codes"></pre>
+        <div class="mfa-modal-actions" style="justify-content:flex-start;">
+            <button type="button" class="btn-secondary" id="recoveryCodesCopy">Copy</button>
+            <button type="button" class="btn-secondary" id="recoveryCodesDownload">Download</button>
+        </div>
+        <label style="display:flex;gap:0.5rem;align-items:center;margin-top:0.875rem;font-size:0.9rem;">
+            <input type="checkbox" id="recoveryCodesSaved"> I have saved these recovery codes
+        </label>
+        <div id="recoveryCodesStatus" class="mfa-status" aria-live="polite"></div>
+        <div class="mfa-modal-actions">
+            <button type="button" class="btn-accent" id="recoveryCodesDone" disabled>Done</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.ddRecoveryCodes = (function () {
+        const modal = document.getElementById('recoveryCodesModal');
+        const list = document.getElementById('recoveryCodesList');
+        const saved = document.getElementById('recoveryCodesSaved');
+        const done = document.getElementById('recoveryCodesDone');
+        const copyBtn = document.getElementById('recoveryCodesCopy');
+        const downloadBtn = document.getElementById('recoveryCodesDownload');
+        const note = document.getElementById('recoveryCodesStatus');
+        let codes = [];
+        let onDone = function () {};
+
+        function text() { return codes.join('\n') + '\n'; }
+
+        copyBtn.addEventListener('click', async function () {
+            try {
+                await navigator.clipboard.writeText(text());
+                note.textContent = 'Copied to clipboard.';
+                note.className = 'mfa-status is-ok';
+            } catch (e) {
+                const range = document.createRange();
+                range.selectNodeContents(list);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+                note.textContent = 'Press Ctrl+C (or Cmd+C) to copy the selected codes.';
+                note.className = 'mfa-status';
+            }
+        });
+
+        downloadBtn.addEventListener('click', function () {
+            const blob = new Blob(['Recovery codes for ' + window.location.host + '\nEach code can be used once.\n\n' + text()], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'recovery-codes.txt';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        });
+
+        saved.addEventListener('change', function () { done.disabled = !saved.checked; });
+
+        done.addEventListener('click', function () {
+            modal.classList.remove('is-visible');
+            list.textContent = '';
+            codes = [];
+            onDone();
+        });
+
+        return {
+            show: function (newCodes, callback) {
+                codes = newCodes.slice();
+                onDone = callback || function () {};
+                list.textContent = codes.join('\n');
+                saved.checked = false;
+                done.disabled = true;
+                note.textContent = '';
+                modal.classList.add('is-visible');
+            }
+        };
+    })();
+</script>
+
 <script>
     (function () {
         const openBtn = document.getElementById('open-account-settings');
@@ -529,6 +690,9 @@
         const passwordMfaCodeInput = document.getElementById('passwordMfaCode');
         const reenrollMfaCodeWrap = document.getElementById('reenrollMfaCodeWrap');
         const reenrollMfaCodeInput = document.getElementById('reenrollMfaCode');
+        const recoveryBtn = document.getElementById('accountRecoveryCodes');
+        const recoveryWrap = document.getElementById('recoveryCodesCodeWrap');
+        const recoveryInput = document.getElementById('recoveryCodesMfaCode');
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
         if (!openBtn || !modal) {
@@ -588,6 +752,15 @@
             emailInput.value = data.email || '';
             emailInput.dataset.original = emailInput.value;
             mfaConfigured = !!data.mfa_configured;
+            const msEl = document.getElementById('accountMicrosoft');
+            if (msEl) {
+                if (data.microsoft && data.microsoft.linked) {
+                    msEl.textContent = 'Linked Microsoft account: ' + (data.microsoft.upn || data.email) + ' (tenant ' + data.microsoft.tenant_id + '). Ask your administrator to unlink it if it is wrong.';
+                    msEl.style.display = 'block';
+                } else {
+                    msEl.style.display = 'none';
+                }
+            }
             if (passwordMfaCodeWrap) {
                 passwordMfaCodeWrap.style.display = 'none';
             }
@@ -599,6 +772,15 @@
             }
             if (reenrollMfaCodeInput) {
                 reenrollMfaCodeInput.value = '';
+            }
+            if (recoveryBtn) {
+                recoveryBtn.style.display = mfaConfigured ? '' : 'none';
+            }
+            if (recoveryWrap) {
+                recoveryWrap.style.display = 'none';
+            }
+            if (recoveryInput) {
+                recoveryInput.value = '';
             }
             setStatus(status, '', '');
         }
@@ -691,6 +873,29 @@
                         mfa_code: mfaConfigured ? (reenrollMfaCodeInput?.value || '') : ''
                     });
                     window.location.reload();
+                } catch (error) {
+                    setStatus(status, error.message, 'is-error');
+                }
+            });
+        }
+
+        if (recoveryBtn) {
+            recoveryBtn.addEventListener('click', async function () {
+                if (recoveryWrap && recoveryInput && !recoveryInput.value.trim()) {
+                    recoveryWrap.style.display = 'block';
+                    setStatus(status, 'Enter your current authenticator code, then click Regenerate recovery codes again.', 'is-error');
+                    recoveryInput.focus();
+                    return;
+                }
+
+                try {
+                    const data = await request('{{ route('me.account.mfa-recovery-codes') }}', {
+                        mfa_code: recoveryInput?.value || ''
+                    });
+                    recoveryInput.value = '';
+                    recoveryWrap.style.display = 'none';
+                    setStatus(status, '', '');
+                    window.ddRecoveryCodes.show(data.recovery_codes || [], function () {});
                 } catch (error) {
                     setStatus(status, error.message, 'is-error');
                 }
@@ -839,9 +1044,14 @@
 
             confirmBtn.disabled = true;
             try {
-                await request('{{ route('me.mfa.confirm') }}', { code });
-                setStatus('MFA configured successfully. Reloading...', 'is-ok');
-                setTimeout(() => window.location.reload(), 600);
+                const result = await request('{{ route('me.mfa.confirm') }}', { code });
+                if (result.recovery_codes && result.recovery_codes.length) {
+                    setStatus('MFA configured successfully.', 'is-ok');
+                    window.ddRecoveryCodes.show(result.recovery_codes, function () { window.location.reload(); });
+                } else {
+                    setStatus('MFA configured successfully. Reloading...', 'is-ok');
+                    setTimeout(() => window.location.reload(), 600);
+                }
             } catch (error) {
                 setStatus(error.message, 'is-error');
             } finally {

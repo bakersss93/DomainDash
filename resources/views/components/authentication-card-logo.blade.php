@@ -10,5 +10,6 @@
         alt="{{ config('app.name', 'DomainDash') }} logo"
         class="h-20 w-auto rounded-xl"
     >
-    <span class="mt-3 text-sm font-semibold tracking-wide text-muted uppercase">DomainDash</span>
+    @php $loginBg = \App\Support\Branding::loginBackground(); @endphp
+    <span class="mt-3 text-sm font-semibold tracking-wide uppercase {{ $loginBg ? '' : 'text-muted' }}" @if ($loginBg) style="color:{{ $loginBg['text'] }};" @endif>{{ \App\Support\Branding::companyName() }}</span>
 </div>

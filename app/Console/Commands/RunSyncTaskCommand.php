@@ -7,13 +7,14 @@ use App\Services\Sync\SyncDispatcher;
 use App\Models\Domain;
 use App\Services\AuditLogger;
 use App\Services\Synergy\SynergyWholesaleClient;
+use App\Support\Integrations\Integrations;
 use Illuminate\Console\Command;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class RunSyncTaskCommand extends Command
 {
-    protected $signature = 'domaindash:sync-task {task : sync-domains|sync-hosting-services|sync-halo-assets|sync-itglue}';
+    protected $signature = 'domaindash:sync-task {task : sync-domains|sync-hosting-services|sync-halo-assets|sync-itglue|sync-microsoft-partner|sync-microsoft-365}';
 
     protected $description = 'Runs a configured DomainDash sync task for scheduler automation';
 
@@ -21,11 +22,27 @@ class RunSyncTaskCommand extends Command
     {
         $task = $this->argument('task');
 
+        // Work of an integration that is switched off does not run (and is not a failure).
+        $needs = match ($task) {
+            'sync-domains', 'sync-hosting-services' => Integrations::SYNERGY,
+            'sync-halo-assets' => Integrations::HALO,
+            'sync-itglue' => Integrations::ITGLUE,
+            'sync-microsoft-partner', 'sync-microsoft-365' => Integrations::MICROSOFT_PARTNER,
+            default => null,
+        };
+        if ($needs !== null && Integrations::skipIfDisabled($needs, null, $task)) {
+            $this->info(Integrations::skippedMessage($needs));
+
+            return self::SUCCESS;
+        }
+
         return match ($task) {
             'sync-domains' => $this->runSynergyDomainSync(),
             'sync-hosting-services' => $this->runHostingServiceSync(),
             'sync-halo-assets' => $this->runHaloAssetSync(),
             'sync-itglue' => $this->runItGlueSync(),
+            'sync-microsoft-partner' => $this->runPartnerSync(),
+            'sync-microsoft-365' => $this->runM365Sync(),
             default => self::INVALID,
         };
     }
@@ -144,6 +161,24 @@ class RunSyncTaskCommand extends Command
     {
         app(SyncDispatcher::class)->scheduleItGluePipeline();
         $this->info('IT Glue sync queued (SyncItGlueOrganizationsJob, SyncItGlueConfigurationsJob). Run a queue worker to process it.');
+
+        return self::SUCCESS;
+    }
+
+    /** Queue the Microsoft partner customer tenant mirror (no-op run recorded when it is not configured). */
+    private function runPartnerSync(): int
+    {
+        app(SyncDispatcher::class)->refreshPartnerTenants(null, true);
+        $this->info('Microsoft partner tenant sync queued (SyncPartnerTenantsJob). Run a queue worker to process it.');
+
+        return self::SUCCESS;
+    }
+
+    /** Queue the Microsoft 365 licence snapshot sync for every mapped client tenant. */
+    private function runM365Sync(): int
+    {
+        app(SyncDispatcher::class)->refreshM365Licences(null, null, true);
+        $this->info('Microsoft 365 licence sync queued (SyncM365LicensingJob). Run a queue worker to process it.');
 
         return self::SUCCESS;
     }

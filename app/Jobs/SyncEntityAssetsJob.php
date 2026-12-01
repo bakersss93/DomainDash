@@ -53,6 +53,10 @@ class SyncEntityAssetsJob implements ShouldQueue
         abort_unless(in_array($this->provider, AssetEntity::PROVIDERS, true) && AssetEntity::valid($this->entity) && $this->entity !== AssetEntity::DOMAIN, 404);
 
         $run = $this->syncRun($this->provider, AssetEntity::scope($this->entity, $this->provider), $this->clientId)->markRunning();
+        if (\App\Support\Integrations\Integrations::skipIfDisabled($this->provider === 'halo' ? 'halo' : 'itglue', $run, class_basename(static::class))) {
+            return;
+        }
+
 
         $halo = $this->provider === 'halo';
         if ($halo ? ! HaloPsaClient::isConfigured() : ! ItGlueClient::isConfigured()) {

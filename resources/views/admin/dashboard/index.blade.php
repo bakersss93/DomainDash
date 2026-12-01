@@ -68,6 +68,9 @@
                 'tone' => 'default',
             ],
         ];
+
+        // Tiles of an integration that is switched off do not exist (Settings > the integration > Enable).
+        $statusCards = array_values(array_filter($statusCards, fn ($card) => $integrations['synergy'] || ! in_array($card['label'], ['Available Balance', 'Domains'], true)));
     @endphp
 
     <style>
@@ -364,6 +367,7 @@
         </div>
 
         <div class="status-grid">
+            @if($integrations['synergy'])
             <section class="status-panel">
                 <div class="status-panel-head">
                     <h2>Domains Not Connected to a Client</h2>
@@ -394,7 +398,9 @@
                     </table>
                 </div>
             </section>
+            @endif
 
+            @if($integrations['halo'])
             <section class="status-panel">
                 <div class="status-panel-head">
                     <h2>Domains Not Synced to Halo</h2>
@@ -425,7 +431,9 @@
                     </table>
                 </div>
             </section>
+            @endif
 
+            @if($integrations['itglue'])
             <section class="status-panel">
                 <div class="status-panel-head">
                     <h2>Domains Not Synced to ITGlue</h2>
@@ -456,6 +464,7 @@
                     </table>
                 </div>
             </section>
+            @endif
         </div>
 
 

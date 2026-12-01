@@ -1,4 +1,5 @@
-<div class="min-h-screen flex flex-col sm:justify-center items-center px-4 py-8 bg-canvas">
+@php $loginBg = \App\Support\Branding::loginBackground(); @endphp
+<div class="min-h-screen flex flex-col sm:justify-center items-center px-4 py-8 {{ $loginBg ? '' : 'bg-canvas' }}" @if ($loginBg) style="{{ $loginBg['css'] }}" @endif>
     <div>
         {{ $logo }}
     </div>

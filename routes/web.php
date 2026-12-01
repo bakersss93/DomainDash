@@ -17,6 +17,30 @@ use App\Http\Controllers\Admin\InternetController;
 use App\Http\Controllers\UserNotificationController;
 
 
+// ---------------------------------------------------------------------------------------------------------
+// Microsoft Entra ID SAML single sign-on (public endpoints; connection is addressed by an unguessable UUID)
+// ---------------------------------------------------------------------------------------------------------
+Route::get('/saml/{connection}/metadata', [\App\Http\Controllers\Auth\SamlController::class, 'metadata'])->name('saml.metadata');
+Route::get('/saml/{connection}/login', [\App\Http\Controllers\Auth\SamlController::class, 'login'])->middleware('throttle:20,1')->name('saml.login');
+// The ACS is a cross-site POST from Microsoft, so it cannot carry a CSRF token. It is authenticated by the signed
+// assertion + a single-use server-side AuthnRequest ID instead. CSRF stays on for every other route.
+Route::post('/saml/{connection}/acs', [\App\Http\Controllers\Auth\SamlController::class, 'acs'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+    ->middleware('throttle:30,1')
+    ->name('saml.acs');
+
+// Email-first login: step 1 (email), "use a different email", and the single-sign-on action of step 2.
+Route::middleware('guest')->group(function () {
+    Route::post('/login/email', [\App\Http\Controllers\Auth\LoginStepController::class, 'identify'])->middleware('throttle:login-identify')->name('login.identify');
+    Route::post('/login/method', [\App\Http\Controllers\Auth\LoginStepController::class, 'method'])->middleware('throttle:login-method')->name('login.method');
+    Route::get('/login/mode/{mode}', [\App\Http\Controllers\Auth\LoginStepController::class, 'mode'])->name('login.mode');
+    Route::get('/login/change-email', [\App\Http\Controllers\Auth\LoginStepController::class, 'reset'])->name('login.reset');
+    Route::post('/login/sso', [\App\Http\Controllers\Auth\LoginStepController::class, 'sso'])->middleware('throttle:login-identify')->name('login.sso');
+});
+// Client Microsoft sign-in (OIDC) callback, plus the hint-only entry point.
+Route::get('/auth/microsoft/redirect', [\App\Http\Controllers\Auth\MicrosoftController::class, 'redirect'])->middleware('throttle:20,1')->name('microsoft.redirect');
+Route::get('/auth/microsoft/callback', [\App\Http\Controllers\Auth\MicrosoftController::class, 'callback'])->middleware('throttle:30,1')->name('microsoft.callback');
+
 Route::get('/', fn() => redirect()->route('dashboard'))->middleware(['auth','verified']);
 
 Route::middleware(['auth','verified','mfa.policy'])->group(function () {
@@ -26,9 +50,10 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::post('/me/account', [\App\Http\Controllers\UserSettingsController::class, 'updateAccount'])->name('me.account.update');
         Route::post('/me/account/password', [\App\Http\Controllers\UserSettingsController::class, 'changePassword'])->name('me.account.password');
         Route::post('/me/account/mfa-reenroll', [\App\Http\Controllers\UserSettingsController::class, 'reEnrollMfa'])->name('me.account.mfa-reenroll');
+        Route::post('/me/account/mfa-recovery-codes', [\App\Http\Controllers\UserSettingsController::class, 'regenerateRecoveryCodes'])->middleware('throttle:5,1')->name('me.account.mfa-recovery-codes');
         Route::get('/me/mfa/setup-status', [\App\Http\Controllers\UserSettingsController::class, 'mfaSetupStatus'])->name('me.mfa.status');
         Route::post('/me/mfa/start', [\App\Http\Controllers\UserSettingsController::class, 'startMfaSetup'])->name('me.mfa.start');
-        Route::post('/me/mfa/confirm', [\App\Http\Controllers\UserSettingsController::class, 'confirmMfaSetup'])->name('me.mfa.confirm');
+        Route::post('/me/mfa/confirm', [\App\Http\Controllers\UserSettingsController::class, 'confirmMfaSetup'])->middleware('throttle:5,1')->name('me.mfa.confirm');
         Route::post('/me/mfa/dismiss', [\App\Http\Controllers\UserSettingsController::class, 'dismissMfaPrompt'])->name('me.mfa.dismiss');
 
         Route::post('/impersonation/stop', [UsersController::class, 'stopImpersonate'])->name('admin.users.stop-impersonate');
@@ -39,23 +64,43 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
 
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-        // DNS (customer-visible for assigned domains)
+        // DNS (customer-visible for assigned domains); part of the Synergy Wholesale product.
+        Route::middleware('integration:synergy')->group(function () {
         Route::get('/domains/{domain}/dns', [DnsController::class, 'index'])->name('dns.index');
         Route::post('/domains/{domain}/dns', [DnsController::class, 'store'])->middleware('permission:dns.manage')->name('dns.store');
         Route::put('/domains/{domain}/dns/{recordId}', [DnsController::class, 'update'])->middleware('permission:dns.manage')->name('dns.update');
         Route::delete('/domains/{domain}/dns/{recordId}', [DnsController::class, 'destroy'])->middleware('permission:dns.manage')->name('dns.destroy');
         Route::post('/domains/{domain}/dns/options', [DnsController::class, 'updateOptions'])->middleware('permission:dns.manage')->name('dns.options');
+        });
        
-        // Tickets
-        Route::get('/tickets/create', [TicketController::class,'create'])->name('tickets.create');
+        // Support > Help: knowledge-base articles (client how-tos for everyone, integration guides for staff).
+        Route::get('/support/help', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');
+        Route::get('/support/help/{category}', [\App\Http\Controllers\HelpController::class, 'category'])->where('category', '[a-z0-9][a-z0-9-]*')->name('help.category');
+        Route::get('/support/help/{category}/{slug}', [\App\Http\Controllers\HelpController::class, 'show'])->where(['category' => '[a-z0-9][a-z0-9-]*', 'slug' => '[a-z0-9][a-z0-9-]*'])->name('help.show');
+
+        // Tickets come from HaloPSA: no Halo, no tickets.
+        Route::middleware('integration:halo')->group(function () {
+        Route::get('/tickets/create', [TicketController::class,'create'])->middleware('permission:tickets.create')->name('tickets.create');
         Route::get('/tickets', [TicketController::class,'index'])->name('tickets.index');
         Route::get('/tickets/{ticketId}', [TicketController::class,'show'])->whereNumber('ticketId')->name('tickets.show');
-        Route::post('/tickets/{ticketId}/reply', [TicketController::class,'reply'])->whereNumber('ticketId')->name('tickets.reply');
-        Route::post('/tickets/{ticketId}/close', [TicketController::class,'close'])->whereNumber('ticketId')->name('tickets.close');
-        Route::post('/tickets', [TicketController::class,'store'])->name('tickets.store');
+        Route::post('/tickets/{ticketId}/reply', [TicketController::class,'reply'])->whereNumber('ticketId')->middleware('permission:tickets.create')->name('tickets.reply');
+        Route::post('/tickets/{ticketId}/close', [TicketController::class,'close'])->whereNumber('ticketId')->middleware('permission:tickets.create')->name('tickets.close');
+        Route::post('/tickets', [TicketController::class,'store'])->middleware('permission:tickets.create')->name('tickets.store');
+        });
+
+        // Internet services: read-only customer view of the user's own clients' services (staff are sent to the admin page).
+        // Microsoft 365 licences of the user's own client (read-only; staff are sent to the admin page).
+        Route::get('/microsoft-365', [\App\Http\Controllers\CustomerM365Controller::class, 'index'])->middleware(['integration:microsoft_partner', 'permission:m365.view'])->name('m365.index');
+        Route::middleware('integration:vocus')->group(function () {
+        Route::get('/internet', [\App\Http\Controllers\CustomerInternetController::class, 'index'])->middleware('permission:internet.view')->name('internet.index');
+        Route::post('/internet/request-new', [\App\Http\Controllers\CustomerInternetController::class, 'requestNew'])->middleware(['permission:internet.order', 'throttle:6,10'])->name('internet.request-new');
+        Route::get('/internet/{service}', [\App\Http\Controllers\CustomerInternetController::class, 'show'])->whereNumber('service')->middleware('permission:internet.view')->name('internet.show');
+        Route::post('/internet/{service}/diagnostic', [\App\Http\Controllers\CustomerInternetController::class, 'diagnostic'])->whereNumber('service')->middleware(['permission:internet.diagnostics', 'throttle:6,10'])->name('internet.diagnostic');
+        Route::post('/internet/{service}/request-cancellation', [\App\Http\Controllers\CustomerInternetController::class, 'requestCancellation'])->whereNumber('service')->middleware(['permission:internet.cancel', 'throttle:6,10'])->name('internet.request-cancellation');
+        });
 
         // Domain admin area (permission-driven for Administrator/Technician roles)
-        Route::prefix('admin')->group(function () {
+        Route::prefix('admin')->middleware('integration:synergy')->group(function () {
             Route::get('/domains', [AdminDomainController::class,'index'])
                 ->middleware('permission:domains.view')
                 ->name('admin.domains');
@@ -64,20 +109,20 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
                 ->whereNumber('domain')
                 ->name('admin.domains.show');
             Route::post('/domains/bulk-sync', [AdminDomainController::class,'bulkSync'])
-                ->middleware('permission:sync.run')
+                ->middleware(['role:Administrator|Technician', 'permission:sync.run'])
                 ->name('admin.domains.bulkSync');
             Route::post('/domains/availability', [AdminDomainController::class,'searchAvailability'])
-                ->middleware('permission:domains.register')
+                ->middleware(['role:Administrator|Technician', 'permission:domains.register'])
                 ->name('admin.domains.availability');
             Route::post('/domains/{domain}/renew', [AdminDomainController::class,'renew'])
-                ->middleware('permission:domains.renew')
+                ->middleware(['role:Administrator|Technician', 'permission:domains.renew'])
                 ->whereNumber('domain')
                 ->name('admin.domains.renew');
             Route::post('/domains/transfer', [AdminDomainController::class,'transfer'])
-                ->middleware('permission:domains.transfer')
+                ->middleware(['role:Administrator|Technician', 'permission:domains.transfer'])
                 ->name('admin.domains.transfer');
             Route::post('/domains/{domain}/assign', [AdminDomainController::class,'assignClient'])
-                ->middleware('permission:domains.manage')
+                ->middleware(['role:Administrator|Technician', 'permission:domains.manage'])
                 ->whereNumber('domain')
                 ->name('admin.domains.assignClient');
             Route::get('/domains/{domain}/auth-code', [AdminDomainController::class,'authCode'])
@@ -86,20 +131,35 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
                 ->name('admin.domains.auth-code');
 
             Route::get('/domains/pricing', [DomainPricingController::class, 'index'])
-                ->middleware('permission:domain-pricing.view')
+                ->middleware(['role:Administrator|Technician', 'permission:domain-pricing.view'])
                 ->name('admin.domains.pricing');
             Route::post('/domains/pricing/import', [DomainPricingController::class, 'import'])
-                ->middleware('permission:domain-pricing.manage')
+                ->middleware(['role:Administrator|Technician', 'permission:domain-pricing.manage'])
                 ->name('admin.domains.pricing.import');
             Route::post('/domains/pricing/bulk-markup', [DomainPricingController::class, 'bulkMarkup'])
-                ->middleware('permission:domain-pricing.manage')
+                ->middleware(['role:Administrator|Technician', 'permission:domain-pricing.manage'])
                 ->name('admin.domains.pricing.bulk-markup');
             Route::put('/domains/pricing/{domainPricing}/sell-price', [DomainPricingController::class, 'updateSellPrice'])
-                ->middleware('permission:domain-pricing.manage')
+                ->middleware(['role:Administrator|Technician', 'permission:domain-pricing.manage'])
                 ->name('admin.domains.pricing.sell-price');
             Route::put('/domains/pricing/{domainPricing}/common-domain', [DomainPricingController::class, 'updateCommonDomain'])
-                ->middleware('permission:domain-pricing.manage')
+                ->middleware(['role:Administrator|Technician', 'permission:domain-pricing.manage'])
                 ->name('admin.domains.pricing.common-domain');
+        });
+
+        // Microsoft 365 licensing (staff): list, client detail, sync and the HaloPSA billing comparison (m365.billing).
+        Route::prefix('admin/services/microsoft-365')->middleware(['integration:microsoft_partner', 'role:Administrator|Technician', 'permission:m365.view'])->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\M365Controller::class, 'index'])->name('admin.m365.index');
+            Route::post('/sync', [\App\Http\Controllers\Admin\M365Controller::class, 'sync'])->middleware(['permission:sync.run', 'throttle:6,1'])->name('admin.m365.sync');
+            Route::get('/{client}', [\App\Http\Controllers\Admin\M365Controller::class, 'show'])->whereNumber('client')->name('admin.m365.show');
+            Route::post('/{client}/sync', [\App\Http\Controllers\Admin\M365Controller::class, 'syncClient'])->whereNumber('client')->middleware(['permission:sync.run', 'throttle:12,1'])->name('admin.m365.sync.client');
+            Route::middleware(['integration:halo', 'permission:m365.billing', 'throttle:30,1'])->group(function () {
+                Route::get('/{client}/halo/lines', [\App\Http\Controllers\Admin\M365Controller::class, 'haloLines'])->whereNumber('client')->name('admin.m365.halo.lines');
+                Route::put('/{client}/billing/{sku}', [\App\Http\Controllers\Admin\M365Controller::class, 'link'])->whereNumber('client')->name('admin.m365.billing.link');
+                Route::delete('/{client}/billing/{sku}', [\App\Http\Controllers\Admin\M365Controller::class, 'unlink'])->whereNumber('client')->name('admin.m365.billing.unlink');
+                Route::post('/{client}/billing-refresh', [\App\Http\Controllers\Admin\M365Controller::class, 'refreshBilling'])->whereNumber('client')->name('admin.m365.billing.refresh');
+                Route::post('/{client}/billing/{sku}/push', [\App\Http\Controllers\Admin\M365Controller::class, 'push'])->whereNumber('client')->middleware('throttle:12,1')->name('admin.m365.billing.push');
+            });
         });
 
         // Admin area
@@ -110,8 +170,22 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::post('/permissions/roles', [\App\Http\Controllers\Admin\PermissionsController::class,'storeRole'])->name('admin.permissions.roles.store');
         Route::put('/permissions/roles/{role}', [\App\Http\Controllers\Admin\PermissionsController::class,'updateRolePermissions'])->name('admin.permissions.roles.update');
         Route::delete('/permissions/roles/{role}', [\App\Http\Controllers\Admin\PermissionsController::class,'destroyRole'])->name('admin.permissions.roles.destroy');
-        Route::get('/services/ssls', [\App\Http\Controllers\Admin\SslController::class,'index'])->name('admin.services.ssls');
+        Route::get('/services/ssls', [\App\Http\Controllers\Admin\SslController::class,'index'])->middleware('integration:synergy')->name('admin.services.ssls');
+        Route::get('/sso', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'index'])->name('admin.sso.index');
+        Route::get('/sso/create', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'create'])->name('admin.sso.create');
+        Route::post('/sso/microsoft', [\App\Http\Controllers\Admin\LoginPolicyController::class, 'updateMicrosoft'])->name('admin.sso.microsoft');
+        Route::post('/sso', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'store'])->name('admin.sso.store');
+        Route::post('/sso/certificate-info', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'certificateInfo'])->name('admin.sso.certificate-info');
+        Route::post('/sso/settings', [\App\Http\Controllers\Admin\LoginPolicyController::class, 'updatePolicy'])->name('admin.sso.settings');
+        Route::get('/sso/{connection}', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'edit'])->name('admin.sso.edit');
+        Route::put('/sso/{connection}', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'update'])->name('admin.sso.update');
+        Route::delete('/sso/{connection}', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'destroy'])->name('admin.sso.destroy');
+        Route::post('/sso/{connection}/refresh-metadata', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'refresh'])->name('admin.sso.refresh');
+        Route::post('/sso/{connection}/check', [\App\Http\Controllers\Admin\SamlConnectionsController::class, 'check'])->name('admin.sso.check');
+
         Route::get('/settings', [SettingsController::class,'index'])->name('admin.settings');
+        // Enable / disable switch of an integration (registry: App\Support\Integrations\Integrations).
+        Route::post('/integrations/{integration}', [\App\Http\Controllers\Admin\IntegrationSwitchController::class, 'update'])->where('integration', '[a-z0-9_]+')->name('admin.integrations.update');
         Route::post('/settings', [SettingsController::class,'update'])->name('admin.settings.update');
         // Option lists + mapping-table CRUD for the settings pages (Administrator area, JSON).
         Route::middleware('throttle:60,1')->group(function () {
@@ -122,34 +196,53 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
             Route::delete('/settings/mappings/{mapping}/{id}', [\App\Http\Controllers\Admin\MappingController::class, 'destroy'])->where('mapping', '[a-z0-9.-]+')->name('admin.settings.mappings.destroy');
         });
         // Assets tabs of HaloPSA / IT Glue: one mapping per DomainDash entity (domains, internet, hosting, SSL).
-        Route::middleware('throttle:60,1')->group(function () {
+        Route::middleware(['integration:{provider}', 'throttle:60,1'])->group(function () {
             Route::get('/settings/asset-mappings/{provider}', [\App\Http\Controllers\Admin\AssetMappingController::class, 'index'])->whereIn('provider', ['halo', 'itglue'])->name('admin.settings.asset-mappings.index');
             Route::post('/settings/asset-mappings/{provider}', [\App\Http\Controllers\Admin\AssetMappingController::class, 'store'])->whereIn('provider', ['halo', 'itglue'])->name('admin.settings.asset-mappings.store');
             Route::put('/settings/asset-mappings/{provider}/{entity}', [\App\Http\Controllers\Admin\AssetMappingController::class, 'update'])->whereIn('provider', ['halo', 'itglue'])->name('admin.settings.asset-mappings.update');
             Route::delete('/settings/asset-mappings/{provider}/{entity}', [\App\Http\Controllers\Admin\AssetMappingController::class, 'destroy'])->whereIn('provider', ['halo', 'itglue'])->name('admin.settings.asset-mappings.destroy');
         });
-        Route::get('/settings/halo/ticket-types', [SettingsController::class,'haloTicketTypes'])->name('admin.settings.halo.ticket-types');
-        Route::get('/settings/halo/ticket-statuses', [SettingsController::class,'haloTicketStatuses'])->name('admin.settings.halo.ticket-statuses');
+        Route::get('/settings/halo/ticket-types', [SettingsController::class,'haloTicketTypes'])->middleware('integration:halo')->name('admin.settings.halo.ticket-types');
+        Route::get('/settings/halo/ticket-statuses', [SettingsController::class,'haloTicketStatuses'])->middleware('integration:halo')->name('admin.settings.halo.ticket-statuses');
         // Asset type / field pickers for the HaloPSA + IT Glue mapping cards (admin only, read-only toward the vendors).
         Route::middleware('throttle:30,1')->group(function () {
+            Route::middleware('integration:halo')->group(function () {
             Route::get('/settings/halo/asset-types', [\App\Http\Controllers\Admin\IntegrationMappingController::class, 'haloAssetTypes'])->name('admin.settings.halo.asset-types');
             Route::get('/settings/halo/asset-types/{id}/fields', [\App\Http\Controllers\Admin\IntegrationMappingController::class, 'haloAssetTypeFields'])->whereNumber('id')->name('admin.settings.halo.asset-type-fields');
             Route::post('/settings/halo/preview-mapping', [\App\Http\Controllers\Admin\IntegrationMappingController::class, 'haloPreview'])->name('admin.settings.halo.preview-mapping');
+            });
+            Route::middleware('integration:itglue')->group(function () {
             Route::get('/settings/itglue/flexible-asset-types', [\App\Http\Controllers\Admin\IntegrationMappingController::class, 'itglueTypes'])->name('admin.settings.itglue.types');
             Route::get('/settings/itglue/flexible-asset-types/{id}/fields', [\App\Http\Controllers\Admin\IntegrationMappingController::class, 'itglueTypeFields'])->whereNumber('id')->name('admin.settings.itglue.type-fields');
+            });
         });
         // Halo billing: item picker search + plan/item link (JSON, Administrator area).
-        Route::middleware('throttle:60,1')->group(function () {
+        Route::middleware(['integration:halo', 'throttle:60,1'])->group(function () {
             Route::get('/settings/halo/items', [\App\Http\Controllers\Admin\HaloBillingController::class, 'items'])->name('admin.settings.halo.items');
             Route::put('/settings/vocus/plans/{plan}/halo-item', [\App\Http\Controllers\Admin\HaloBillingController::class, 'linkItem'])->name('admin.settings.vocus.plans.halo-item');
         });
         // Billing used to be its own settings tile; its only home is HaloPSA -> Billing.
         Route::get('/settings/halo-billing', fn () => redirect('/admin/settings/halopsa?tab=billing', 301))->name('admin.settings.halo-billing');
-        Route::post('/settings/halo/billing/preview', [\App\Http\Controllers\Admin\HaloBillingController::class, 'preview'])->middleware('throttle:30,1')->name('admin.settings.halo.billing.preview');
+        Route::post('/settings/halo/billing/preview', [\App\Http\Controllers\Admin\HaloBillingController::class, 'preview'])->middleware(['integration:halo', 'throttle:30,1'])->name('admin.settings.halo.billing.preview');
         Route::post('/settings/test-smtp', [SettingsController::class,'testSmtp'])->name('admin.settings.smtp-test');
+        Route::middleware('throttle:30,1')->prefix('settings/microsoft-partner')->group(function () {
+            Route::post('/', [\App\Http\Controllers\Admin\MicrosoftPartnerController::class, 'update'])->name('admin.partner.update');
+            Route::post('/test', [\App\Http\Controllers\Admin\MicrosoftPartnerController::class, 'test'])->name('admin.partner.test');
+            // Everything below needs the integration switched on; saving settings and the connection test above do not.
+            Route::middleware('integration:microsoft_partner')->group(function () {
+            Route::post('/sync', [\App\Http\Controllers\Admin\MicrosoftPartnerController::class, 'sync'])->name('admin.partner.sync');
+            Route::post('/tenants/{tenant}/map', [\App\Http\Controllers\Admin\MicrosoftPartnerController::class, 'map'])->whereNumber('tenant')->name('admin.partner.map');
+            Route::delete('/tenants/{tenant}/map', [\App\Http\Controllers\Admin\MicrosoftPartnerController::class, 'clear'])->whereNumber('tenant')->name('admin.partner.clear');
+            // Licensing: partner admin sign-in (authorization code + PKCE), per-tenant admin consent, one redirect URI.
+            Route::post('/authorise', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'authorise'])->name('admin.partner.authorise');
+            Route::post('/disconnect', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'disconnect'])->name('admin.partner.disconnect');
+            Route::post('/consent/{client}', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'consent'])->whereNumber('client')->name('admin.partner.consent');
+            Route::get('/callback', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'callback'])->name('admin.partner.callback');
+            });
+        });
         Route::get('/settings/{area}', [SettingsController::class,'area'])->where('area', '[a-z0-9-]+')->name('admin.settings.area');
         // Settings -> Vocus modals (JSON): PPPoE realms, service scopes and plans.
-        Route::middleware('throttle:60,1')->prefix('settings/vocus')->group(function () {
+        Route::middleware(['integration:vocus', 'throttle:60,1'])->prefix('settings/vocus')->group(function () {
             Route::put('/realms', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'updateRealms'])->name('admin.settings.vocus.realms');
             Route::put('/scopes', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'updateScopes'])->name('admin.settings.vocus.scopes');
             Route::get('/plans', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'plans'])->name('admin.settings.vocus.plans');
@@ -171,9 +264,9 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         // Audit Logs tabs (JSON): server-side search / paging, detail, export, delete. Administrator + MFA only.
         Route::middleware('throttle:120,1')->prefix('audit')->group(function () {
             Route::get('/find', [AuditLogController::class, 'find'])->name('admin.audit.find');
-            Route::get('/vocus', [AuditLogController::class, 'vocus'])->name('admin.audit.vocus');
-            Route::get('/vocus/export.csv', [AuditLogController::class, 'vocusCsv'])->name('admin.audit.vocus.csv');
-            Route::get('/vocus/summary', [AuditLogController::class, 'vocusSummary'])->name('admin.audit.vocus.summary');
+            Route::get('/vocus', [AuditLogController::class, 'vocus'])->middleware('integration:vocus')->name('admin.audit.vocus');
+            Route::get('/vocus/export.csv', [AuditLogController::class, 'vocusCsv'])->middleware('integration:vocus')->name('admin.audit.vocus.csv');
+            Route::get('/vocus/summary', [AuditLogController::class, 'vocusSummary'])->middleware('integration:vocus')->name('admin.audit.vocus.summary');
             Route::get('/data/{tab}', [AuditLogController::class, 'data'])->name('admin.audit.data');
             Route::get('/entry/{tab}/{id}', [AuditLogController::class, 'show'])->where('id', '[A-Za-z0-9:_-]+')->name('admin.audit.show');
             Route::get('/entry/{tab}/{id}/export', [AuditLogController::class, 'export'])->where('id', '[A-Za-z0-9:_-]+')->name('admin.audit.export');
@@ -192,28 +285,34 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         // ============================================================================
         // Every sync route requires the sync.run permission (Administrator has it via the seeder).
         Route::middleware('permission:sync.run')->group(function () {
+            Route::middleware('integration:halo')->group(function () {
             Route::get('/sync/halo/clients', [\App\Http\Controllers\Admin\SyncController::class, 'getHaloClients']);
             Route::post('/sync/halo/clients/sync', [\App\Http\Controllers\Admin\SyncController::class, 'syncHaloClients']);
             Route::get('/sync/halo/domains', [\App\Http\Controllers\Admin\SyncController::class, 'getHaloDomains']);
             Route::post('/sync/halo/domains/sync', [\App\Http\Controllers\Admin\SyncController::class, 'syncHaloDomains']);
+            });
 
-            Route::get('/sync/assets/{provider}/{entity}', [\App\Http\Controllers\Admin\SyncController::class, 'assetList'])->whereIn('provider', ['halo', 'itglue'])->whereIn('entity', ['internet_service', 'hosting_service', 'ssl_certificate']);
-            Route::post('/sync/assets/{provider}/{entity}/sync', [\App\Http\Controllers\Admin\SyncController::class, 'assetSync'])->whereIn('provider', ['halo', 'itglue'])->whereIn('entity', ['internet_service', 'hosting_service', 'ssl_certificate'])->middleware('throttle:12,1');
+            Route::get('/sync/assets/{provider}/{entity}', [\App\Http\Controllers\Admin\SyncController::class, 'assetList'])->middleware('integration:{provider}')->whereIn('provider', ['halo', 'itglue'])->whereIn('entity', ['internet_service', 'hosting_service', 'ssl_certificate']);
+            Route::post('/sync/assets/{provider}/{entity}/sync', [\App\Http\Controllers\Admin\SyncController::class, 'assetSync'])->whereIn('provider', ['halo', 'itglue'])->whereIn('entity', ['internet_service', 'hosting_service', 'ssl_certificate'])->middleware(['integration:{provider}', 'throttle:12,1']);
 
+            Route::middleware('integration:itglue')->group(function () {
             Route::get('/sync/itglue/clients', [\App\Http\Controllers\Admin\SyncController::class, 'getItGlueClients']);
             Route::post('/sync/itglue/clients/sync', [\App\Http\Controllers\Admin\SyncController::class, 'syncItGlueClients']);
             Route::get('/sync/itglue/suggest/{clientId}', [\App\Http\Controllers\Admin\SyncController::class, 'suggestItGlueOrg']);
             Route::get('/sync/itglue/configurations', [\App\Http\Controllers\Admin\SyncController::class, 'getItGlueConfigurations']);
             Route::post('/sync/itglue/configurations/sync', [\App\Http\Controllers\Admin\SyncController::class, 'syncItGlueConfigurations']);
+            });
+            Route::middleware('integration:ip2whois')->group(function () {
             Route::get('/sync/ip2whois/domains', [\App\Http\Controllers\Admin\SyncController::class, 'getIp2whoisDomains']);
             Route::post('/sync/ip2whois/domains/sync', [\App\Http\Controllers\Admin\SyncController::class, 'syncIp2whoisDomains']);
+            });
 
             // Background sync control: dispatch jobs and report progress (no remote calls in-request)
-            Route::post('/sync/halo/refresh', [\App\Http\Controllers\Admin\SyncController::class, 'refreshHalo'])->middleware('throttle:6,1');
-            Route::post('/sync/itglue/refresh', [\App\Http\Controllers\Admin\SyncController::class, 'refreshItGlue'])->middleware('throttle:6,1');
+            Route::post('/sync/halo/refresh', [\App\Http\Controllers\Admin\SyncController::class, 'refreshHalo'])->middleware(['integration:halo', 'throttle:6,1']);
+            Route::post('/sync/itglue/refresh', [\App\Http\Controllers\Admin\SyncController::class, 'refreshItGlue'])->middleware(['integration:itglue', 'throttle:6,1']);
             Route::post('/sync/clients/{client}/{provider}/refresh', [\App\Http\Controllers\Admin\SyncController::class, 'refreshClient'])
-                ->whereIn('provider', ['halo', 'itglue'])->middleware('throttle:12,1');
-            Route::post('/sync/halo/domains/run-now', [\App\Http\Controllers\Admin\SyncController::class, 'runHaloDomainsNow'])->middleware('throttle:3,1');
+                ->whereIn('provider', ['halo', 'itglue'])->middleware(['integration:{provider}', 'throttle:12,1']);
+            Route::post('/sync/halo/domains/run-now', [\App\Http\Controllers\Admin\SyncController::class, 'runHaloDomainsNow'])->middleware(['integration:halo', 'throttle:3,1']);
             Route::get('/sync/status', [\App\Http\Controllers\Admin\SyncController::class, 'syncStatus']);
             Route::get('/sync/runs/{run}', [\App\Http\Controllers\Admin\SyncController::class, 'showRun']);
             Route::get('/sync/runs/{run}/items', [\App\Http\Controllers\Admin\SyncController::class, 'runItems']);
@@ -230,18 +329,18 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::delete('/clients/{client}', [ClientsController::class,'destroy'])->name('admin.clients.destroy');
 
         // HaloPSA Import Routes
-        Route::get('/clients/halo-clients', [ClientsController::class, 'haloClients'])->name('admin.clients.haloClients');
-        Route::post('/clients/import-halo', [ClientsController::class, 'importHaloClients'])->name('admin.clients.importHalo');
+        Route::get('/clients/halo-clients', [ClientsController::class, 'haloClients'])->middleware('integration:halo')->name('admin.clients.haloClients');
+        Route::post('/clients/import-halo', [ClientsController::class, 'importHaloClients'])->middleware('integration:halo')->name('admin.clients.importHalo');
         
         // ITGlue Integration Routes
-        Route::get('/clients/itglue/search', [ClientsController::class,'itglueSearch'])->name('admin.clients.itglue.search');
-        Route::post('/clients/{client}/itglue/sync-domains', [ClientsController::class, 'syncDomainsToItglue'])->name('admin.clients.itglue.syncDomains');
+        Route::get('/clients/itglue/search', [ClientsController::class,'itglueSearch'])->middleware('integration:itglue')->name('admin.clients.itglue.search');
+        Route::post('/clients/{client}/itglue/sync-domains', [ClientsController::class, 'syncDomainsToItglue'])->middleware('integration:itglue')->name('admin.clients.itglue.syncDomains');
         
         // HaloPSA DNS Sync Routes
-        Route::post('/clients/{client}/halo/sync-dns', [ClientsController::class, 'syncDnsToHalo'])->name('admin.clients.halo.syncDns');
-        Route::post('/clients/{client}/halo/link-domains', [ClientsController::class, 'linkDomainsFromHalo'])->name('admin.clients.halo.linkDomains');
+        Route::post('/clients/{client}/halo/sync-dns', [ClientsController::class, 'syncDnsToHalo'])->middleware('integration:halo')->name('admin.clients.halo.syncDns');
+        Route::post('/clients/{client}/halo/link-domains', [ClientsController::class, 'linkDomainsFromHalo'])->middleware('integration:halo')->name('admin.clients.halo.linkDomains');
         // HaloPSA recurring invoice a client's internet services are billed on
-        Route::middleware('throttle:30,1')->group(function () {
+        Route::middleware(['integration:halo', 'throttle:30,1'])->group(function () {
             Route::get('/clients/{client}/halo/recurring-invoices', [\App\Http\Controllers\Admin\HaloBillingController::class, 'clientRecurringInvoices'])->name('admin.clients.halo.recurringInvoices');
             Route::put('/clients/{client}/halo/recurring-invoice', [\App\Http\Controllers\Admin\HaloBillingController::class, 'setClientRecurringInvoice'])->name('admin.clients.halo.recurringInvoice');
         });
@@ -249,6 +348,7 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         // ============================================================================
         // DOMAIN PURCHASE / TRANSFER (admin only)
         // ============================================================================
+        Route::middleware('integration:synergy')->group(function () {
         Route::get('/domains/purchase', [\App\Http\Controllers\Admin\DomainPurchaseController::class,'index'])->name('admin.domains.purchase');
         Route::post('/domains/purchase/search', [\App\Http\Controllers\Admin\DomainPurchaseController::class,'search'])->name('admin.domains.purchase.search');
         Route::post('/domains/purchase/validate-au', [\App\Http\Controllers\Admin\DomainPurchaseController::class,'validateAu'])->name('admin.domains.purchase.validateAu');
@@ -256,6 +356,7 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::get('/domains/transfer/create', [\App\Http\Controllers\Admin\DomainTransferController::class,'create'])->name('admin.domains.transfer.create');
         Route::post('/domains/transfer/validate', [\App\Http\Controllers\Admin\DomainTransferController::class,'validateTransfer'])->name('admin.domains.transfer.validate');
         Route::post('/domains/transfer/complete', [\App\Http\Controllers\Admin\DomainTransferController::class,'complete'])->name('admin.domains.transfer.complete');
+        });
 
         // ============================================================================
         // USERS ROUTES
@@ -269,6 +370,8 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::get('/users/{user}/password', [UsersController::class, 'editPassword'])->name('admin.users.password.edit');
         Route::put('/users/{user}/password', [UsersController::class, 'updatePassword'])->name('admin.users.password.update');
         Route::post('/users/{user}/password-link', [UsersController::class, 'sendPasswordLink'])->name('admin.users.password.link');
+        Route::post('/users/{user}/client-links/remove', [UsersController::class, 'removeClientLinks'])->name('admin.users.client-links.remove');
+        Route::post('/users/{user}/microsoft-unlink', [UsersController::class, 'unlinkMicrosoft'])->name('admin.users.microsoft.unlink');
         Route::post('/users/{user}/mfa-reset', [UsersController::class, 'resetMfa'])->name('admin.users.mfa.reset');
         Route::post('/users/{user}/impersonate', [UsersController::class, 'impersonate'])->name('admin.users.impersonate');
 
@@ -286,10 +389,11 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         // ============================================================================
         // INTERNET SERVICES ROUTES (Vocus WSM)
         // ============================================================================
+        Route::middleware('integration:vocus')->group(function () {
         Route::get('/services/internet', [InternetController::class, 'index'])->name('admin.services.internet');
         Route::post('/services/internet/sync', [InternetController::class, 'sync'])->middleware(['permission:sync.run', 'throttle:6,1'])->name('admin.services.internet.sync');
         Route::post('/services/internet/import', [InternetController::class, 'importByIds'])->middleware(['permission:sync.run', 'throttle:6,1'])->name('admin.services.internet.import');
-        Route::post('/services/internet/halo-sync', [\App\Http\Controllers\Admin\HaloBillingController::class, 'syncAll'])->middleware(['permission:sync.run', 'throttle:6,1'])->name('admin.services.internet.halo-sync');
+        Route::post('/services/internet/halo-sync', [\App\Http\Controllers\Admin\HaloBillingController::class, 'syncAll'])->middleware(['integration:halo', 'permission:sync.run', 'throttle:6,1'])->name('admin.services.internet.halo-sync');
         Route::get('/services/internet/qualify', [InternetController::class, 'qualify'])->name('admin.services.internet.qualify');
         Route::post('/services/internet/qualify/lookup', [InternetController::class, 'qualifyLookup'])->name('admin.services.internet.qualify.lookup');
         Route::post('/services/internet/qualify/check', [InternetController::class, 'qualifyCheck'])->name('admin.services.internet.qualify.check');
@@ -298,24 +402,26 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::get('/services/internet/transfer', [InternetController::class, 'transfer'])->name('admin.services.internet.transfer');
         Route::post('/services/internet/transfer', [InternetController::class, 'transferStore'])->name('admin.services.internet.transfer.store');
         Route::get('/services/internet/{service}', [InternetController::class, 'show'])->name('admin.services.internet.show');
-        Route::get('/services/internet/{service}/halo/recurring-invoices', [\App\Http\Controllers\Admin\HaloBillingController::class, 'serviceRecurringInvoices'])->middleware(['permission:sync.run', 'throttle:30,1'])->name('admin.services.internet.halo.recurringInvoices');
-        Route::put('/services/internet/{service}/halo/recurring-invoice', [\App\Http\Controllers\Admin\HaloBillingController::class, 'setServiceRecurringInvoice'])->middleware(['permission:sync.run', 'throttle:30,1'])->name('admin.services.internet.halo.recurringInvoice');
-        Route::post('/services/internet/{service}/halo-sync', [\App\Http\Controllers\Admin\HaloBillingController::class, 'syncService'])->middleware(['permission:sync.run', 'throttle:12,1'])->name('admin.services.internet.halo-sync.one');
+        Route::get('/services/internet/{service}/halo/recurring-invoices', [\App\Http\Controllers\Admin\HaloBillingController::class, 'serviceRecurringInvoices'])->middleware(['integration:halo', 'permission:sync.run', 'throttle:30,1'])->name('admin.services.internet.halo.recurringInvoices');
+        Route::put('/services/internet/{service}/halo/recurring-invoice', [\App\Http\Controllers\Admin\HaloBillingController::class, 'setServiceRecurringInvoice'])->middleware(['integration:halo', 'permission:sync.run', 'throttle:30,1'])->name('admin.services.internet.halo.recurringInvoice');
+        Route::post('/services/internet/{service}/halo-sync', [\App\Http\Controllers\Admin\HaloBillingController::class, 'syncService'])->middleware(['integration:halo', 'permission:sync.run', 'throttle:12,1'])->name('admin.services.internet.halo-sync.one');
         Route::post('/services/internet/{service}/poll', [InternetController::class, 'pollStatus'])->name('admin.services.internet.poll');
         Route::post('/services/internet/{service}/sandbox-poll', [InternetController::class, 'sandboxPoll'])->middleware('throttle:12,1')->name('admin.services.internet.sandboxPoll');
         Route::post('/services/internet/{service}/assign-client', [InternetController::class, 'assignClient'])->name('admin.services.internet.assignClient');
         Route::post('/services/internet/{service}/status', [InternetController::class, 'setStatus'])->name('admin.services.internet.setStatus');
         Route::post('/services/internet/{service}/diagnostic', [InternetController::class, 'diagnostic'])->name('admin.services.internet.diagnostic');
+        });
 
         // ============================================================================
         // HOSTING SERVICES ROUTES
         // ============================================================================
+        Route::post('/assets/{provider}/{entity}/{id}/sync', [\App\Http\Controllers\Admin\AssetSyncController::class, 'syncOne'])
+            ->whereIn('provider', ['halo', 'itglue'])->whereIn('entity', ['internet_service', 'hosting_service', 'ssl_certificate'])->whereNumber('id')
+            ->middleware(['integration:{provider}', 'permission:sync.run', 'throttle:12,1'])->name('admin.assets.sync');
+        Route::middleware('integration:synergy')->group(function () {
         Route::get('/services/hosting', [ServicesController::class, 'index'])->name('admin.services.hosting');
         Route::get('/services/hosting/purchase', [\App\Http\Controllers\Admin\HostingPurchaseController::class,'index'])->name('admin.services.hosting.purchase');
         Route::post('/services/hosting/purchase', [\App\Http\Controllers\Admin\HostingPurchaseController::class,'purchase'])->name('admin.services.hosting.purchase.store');
-        Route::post('/assets/{provider}/{entity}/{id}/sync', [\App\Http\Controllers\Admin\AssetSyncController::class, 'syncOne'])
-            ->whereIn('provider', ['halo', 'itglue'])->whereIn('entity', ['internet_service', 'hosting_service', 'ssl_certificate'])->whereNumber('id')
-            ->middleware(['permission:sync.run', 'throttle:12,1'])->name('admin.assets.sync');
         Route::post('/services/hosting/sync', [ServicesController::class, 'sync'])->name('admin.services.hosting.sync');
         Route::get('/services/hosting/{service}', [ServicesController::class, 'show'])->name('admin.services.hosting.show');
         Route::get('/services/hosting/{service}/details', [ServicesController::class, 'details'])->name('admin.services.hosting.details');
@@ -324,10 +430,12 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::post('/services/hosting/{service}/assign-client', [ServicesController::class, 'assignClient'])->name('admin.services.hosting.assignClient');
         Route::post('/services/hosting/{service}/change-domain', [ServicesController::class, 'changePrimaryDomain'])->name('admin.services.hosting.changeDomain');
         Route::post('/services/hosting/{service}/suspend', [ServicesController::class, 'suspend'])->name('admin.services.hosting.suspend');
+        });
 
         // ============================================================================
         // SSL CERTIFICATE ROUTES
         // ============================================================================
+        Route::middleware('integration:synergy')->group(function () {
         Route::post('/services/ssl/sync', [\App\Http\Controllers\Admin\SslController::class,'sync'])->name('admin.services.ssl.sync');
         Route::get('/services/ssl/purchase', [\App\Http\Controllers\Admin\SslPurchaseController::class,'index'])->name('admin.services.ssl.purchase');
         Route::post('/services/ssl/purchase', [\App\Http\Controllers\Admin\SslPurchaseController::class,'purchase'])->name('admin.services.ssl.purchase.store');
@@ -339,6 +447,7 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::post('/services/ssl/{ssl}/rekey', [\App\Http\Controllers\Admin\SslController::class,'rekey'])->whereNumber('ssl')->name('admin.services.ssl.rekey');
         Route::post('/services/ssl/{ssl}/assign-client', [\App\Http\Controllers\Admin\SslController::class,'assignClient'])->whereNumber('ssl')->name('admin.services.ssl.assignClient');
         Route::post('/services/ssl/decode-csr', [\App\Http\Controllers\Admin\SslController::class,'decodeCsr'])->name('admin.services.ssl.decodeCsr');
+        });
     });
 });
 

@@ -70,6 +70,10 @@ class PushInternetServicesToHaloJob implements ShouldQueue
     public function handle(HaloSubscriptionPusher $pusher): void
     {
         $run = $this->runId ? SyncRun::find($this->runId) : null;
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('halo', $run, class_basename(static::class))) {
+            return;
+        }
+
 
         $ids = $this->serviceIds ?? InternetService::query()->whereNotNull('client_id')->orderBy('id')->pluck('id')->all();
         $ids = array_values(array_unique(array_map('intval', $ids)));

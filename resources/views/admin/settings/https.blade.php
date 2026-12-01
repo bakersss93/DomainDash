@@ -10,6 +10,7 @@
     <div class="dd-settings-page space-y-4">
         <x-ui.page-header title="Platform HTTPS" subtitle="Serve DomainDash over HTTPS with a Let's Encrypt (DNS-01 via Synergy) or uploaded certificate.">
             <x-slot name="actions">
+                <x-ui.help-link article="platform/platform-https" variant="primary" />
                 <x-ui.button variant="secondary" :href="route('admin.settings')">Back to settings</x-ui.button>
             </x-slot>
         </x-ui.page-header>
@@ -28,14 +29,15 @@
                 {{ $heartbeat['last_seen'] ? 'The helper last checked in '.$heartbeat['last_seen']->diffForHumans().'.' : 'The helper has never checked in.' }}
                 Requests stay pending until it runs. On the server, as root:
                 <code class="block mt-1">sudo bash deploy/https/install.sh</code>
-                then check <code>systemctl status domaindash-certctl.timer</code>. See the README "Platform HTTPS" runbook.
+                then check <code>systemctl status domaindash-certctl.timer</code>.
+                <x-ui.error-help :article="\App\Support\Help\HelpHint::PLATFORM_HTTPS" />
             </x-ui.alert>
         @endif
 
         <x-ui.card title="Current certificate" description="The certificate nginx is serving for the dashboard.">
             @if ($cert)
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <x-ui.stat label="Hostname" :value="$cert->hostname" :hint="$cert->staging ? 'Staging (not trusted by browsers)' : null" />
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <x-ui.stat class="ui-stat--text sm:col-span-3" label="Hostname" :value="$cert->hostname" :hint="$cert->staging ? 'Staging (not trusted by browsers)' : null" />
                     <x-ui.stat label="Expires" :value="$cert->not_after?->toDateString()" :variant="$expiryVariant"
                                :hint="$cert->isExpired() ? 'Expired' : $days.' day(s) left'" />
                     <x-ui.stat label="Source" :value="$cert->source === 'letsencrypt' ? 'Let\'s Encrypt' : 'Uploaded'" :hint="$cert->key_type" />
@@ -90,7 +92,7 @@
             </x-ui.card>
 
             <x-ui.card title="Upload certificate" description="Use this when DNS is not on Synergy or you buy certificates elsewhere. Validated here and again by the helper.">
-                <form method="POST" action="{{ route('admin.https.upload') }}" enctype="multipart/form-data" class="space-y-3" x-data="{ mode: '{{ old('mode', 'pem') }}' }">
+                <form method="POST" action="{{ route('admin.https.upload') }}" enctype="multipart/form-data" class="space-y-3" x-data="{ mode: @js(old('mode', 'pem')) }">
                     @csrf
                     <x-ui.field label="Hostname the certificate must cover" name="hostname" :value="$defaultHost" required />
                     <x-ui.field label="Format" name="mode" as="select" x-model="mode">

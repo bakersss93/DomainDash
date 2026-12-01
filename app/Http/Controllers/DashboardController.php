@@ -6,7 +6,9 @@ use App\Models\Domain;
 use App\Models\HostingService;
 use App\Models\InternetService;
 use App\Models\SslCertificate;
+use App\Support\Integrations\Integrations;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 
 class DashboardController extends Controller
 {
@@ -74,11 +76,15 @@ class DashboardController extends Controller
             });
         }
 
-        $domains = $domainsQuery->limit(50)->get();
-        $hostingServices = $hostingQuery->limit(50)->get();
-        $sslCertificates = $sslQuery->limit(50)->get();
-        $internetServices = $internetQuery->limit(50)->get();
+        // A product whose integration is switched off has no tile and no list (domains / hosting / SSL = Synergy, internet = Vocus).
+        $synergy = Integrations::enabled(Integrations::SYNERGY);
+        $vocus = Integrations::enabled(Integrations::VOCUS);
 
-        return view('dashboard', compact('search', 'domains', 'hostingServices', 'sslCertificates', 'internetServices'));
+        $domains = $synergy ? $domainsQuery->limit(50)->get() : new Collection();
+        $hostingServices = $synergy ? $hostingQuery->limit(50)->get() : new Collection();
+        $sslCertificates = $synergy ? $sslQuery->limit(50)->get() : new Collection();
+        $internetServices = $vocus ? $internetQuery->limit(50)->get() : new Collection();
+
+        return view('dashboard', compact('search', 'domains', 'hostingServices', 'sslCertificates', 'internetServices', 'synergy', 'vocus'));
     }
 }

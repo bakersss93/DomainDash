@@ -17,10 +17,14 @@
 
     @if(! $domains->isEmpty() || ! $hostingServices->isEmpty() || ! $sslCertificates->isEmpty() || ! $internetServices->isEmpty())
         <div class="ui-stat-grid" style="margin-bottom:1.5rem;">
+            @if($synergy)
             <x-ui.stat label="Domains" :value="$domains->count()" :hint="$expiringDomains.' expiring soon'" :variant="$expiringDomains ? 'warning' : null" />
             <x-ui.stat label="Hosting services" :value="$hostingServices->count()" />
             <x-ui.stat label="SSL certificates" :value="$sslCertificates->count()" :hint="$expiringSsl.' expiring soon'" :variant="$expiringSsl ? 'warning' : null" />
+            @endif
+            @if($vocus)
             <x-ui.stat label="Internet services" :value="$internetServices->count()" />
+            @endif
         </div>
     @endif
 

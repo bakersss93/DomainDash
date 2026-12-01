@@ -412,6 +412,16 @@ html.dark {
         margin-top: 0;
     }
 
+    /* General vertical rhythm. Newer pages wrap cards in <form>, put alerts / includes between them,
+       or stack sibling <form>s and <section>s, so the adjacent-card rule above never matches and the
+       blocks touched. Any block that directly follows another block, inside a page or a form that is
+       itself in a page, gets one stack step. :where() keeps specificity at zero so an explicit margin
+       on a component always wins. Grid / flex wrappers that already use `gap` are excluded, and
+       modals and other overlays are not part of the page flow. */
+    :where(.ui-page, .dd-page, .ui-page form, .dd-page form):not(.grid, .ui-card-grid, .ui-form-grid, .dd-set-split, .dd-set-grid, .dd-set-form, .dd-tabs__panel, .flex) > :where(.ui-card, form, section, fieldset, .ui-alert, .dd-alert, .dd-alert-box, .ui-table-wrap, .ui-empty):not([hidden], .ui-modal, .dd-modal) + :where(.ui-card, form, section, fieldset, .ui-alert, .dd-alert, .dd-alert-box, .ui-table-wrap, .ui-empty):not([hidden], .ui-modal, .dd-modal) {
+        margin-top: var(--dd-stack, 1rem);
+    }
+
     /* Equal-height card rows: items stretch, the body grows, the footer is pinned to the bottom. */
     .ui-card-grid {
         display: grid;
@@ -944,6 +954,12 @@ html.dark {
         color: var(--dd-danger-text);
     }
 
+    /* Consecutive fields (or a field next to a field grid) get one stack step, so a help text never
+       sits against the next label. Grid parents keep using their own gap. */
+    :where(.ui-card__body, form, fieldset, .ui-modal__body):not(.grid, .ui-form-grid, .ui-card-grid, .dd-set-form, .dd-set-grid, .flex) > :where(.ui-field, .ui-form-grid, fieldset, .dd-set-form) + :where(.ui-field, .ui-form-grid, fieldset, .dd-set-form) {
+        margin-top: var(--dd-stack, 1rem);
+    }
+
     .ui-field.has-error input,
     .ui-field.has-error select,
     .ui-field.has-error textarea {
@@ -1080,6 +1096,7 @@ html.dark {
     .ui-stat {
         display: flex;
         flex-direction: column;
+        min-width: 0;
         gap: 0.25rem;
         padding: 1rem 1.25rem;
         background: var(--dd-surface);
@@ -1110,6 +1127,16 @@ html.dark {
         line-height: 1.2;
         color: var(--dd-text);
         font-variant-numeric: tabular-nums;
+        /* Long values (hostnames, IDs) wrap inside the tile instead of running out of it; normal words are only
+           broken when a single word is wider than the tile. */
+        overflow-wrap: break-word;
+    }
+
+    /* Text values such as a hostname: smaller than a number so typical values fit on one line. */
+    .ui-stat--text .ui-stat__value {
+        font-size: var(--dd-text-lg);
+        letter-spacing: 0;
+        line-height: 1.35;
     }
 
     .ui-stat__hint {
@@ -2434,6 +2461,19 @@ html.dark .badge-red { color: #1a0a0a; }
     color: #1b1d22;
 }
 
+.mfa-recovery-list {
+    margin: 0.875rem 0 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-lg);
+    background: var(--dd-surface-2, var(--dd-surface));
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--dd-text-sm);
+    columns: 2;
+    white-space: pre;
+    user-select: all;
+}
+
 .mfa-step { display: none; }
 .mfa-step.is-visible { display: block; }
 .mfa-modal-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-top: 0.875rem; }
@@ -2645,13 +2685,34 @@ html.dark .badge-red { color: #1a0a0a; }
 
 /* Home */
 .dd-set-cat { margin: 0.5rem 0 0.5rem; font-size: var(--dd-text-xs); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dd-text-soft); }
-.dd-set-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-.dd-set-tile { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.875rem 1rem; background: var(--dd-surface); border: 1px solid var(--dd-border); border-radius: var(--dd-radius-lg); color: var(--dd-text); text-decoration: none; box-shadow: var(--dd-shadow-xs); transition: border-color 0.15s, box-shadow 0.15s; }
+.dd-set-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); align-items: stretch; }
+.dd-set-tile { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; padding: 1rem 1.125rem; background: var(--dd-surface); border: 1px solid var(--dd-border); border-radius: var(--dd-radius-lg); color: var(--dd-text); text-decoration: none; box-shadow: var(--dd-shadow-xs); transition: border-color 0.15s, box-shadow 0.15s; }
 .dd-set-tile:hover { border-color: var(--dd-accent); box-shadow: var(--dd-shadow-sm); }
 .dd-set-tile:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
 .dd-set-tile__icon { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--dd-radius); background: var(--dd-accent-soft); color: var(--dd-accent-text); }
-.dd-set-tile__title { margin: 0; font-size: var(--dd-text-base, 1rem); font-weight: 650; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.dd-set-tile__desc { margin: 0.125rem 0 0; font-size: var(--dd-text-sm); color: var(--dd-text-soft); }
+.dd-set-tile__head { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.dd-set-tile__body { min-width: 0; }
+.dd-set-tile__title { margin: 0; font-size: var(--dd-text-base, 1rem); font-weight: 650; line-height: 1.3; overflow-wrap: break-word; }
+/* Status footer: full-width row pinned to the bottom of every tile (same height with or without a status), so badges line up across a row and never take width from the text. */
+.dd-set-tile__footer { margin-top: auto; padding-top: 0.625rem; border-top: 1px solid var(--dd-border); min-height: 1.5rem; box-sizing: content-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+.dd-set-tile__footer--none { display: none; }
+.dd-set-tile__warn { display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--dd-text-xs); font-weight: 600; color: var(--dd-warning); white-space: nowrap; }
+
+/* Enable switch at the top of an integration's settings page */
+.dd-int-switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; flex-wrap: wrap; padding: 0.875rem 1rem; background: var(--dd-surface); border: 1px solid var(--dd-border); border-left: 4px solid var(--dd-border-strong); border-radius: var(--dd-radius-lg); box-shadow: var(--dd-shadow-xs); }
+.dd-int-switch--on { border-left-color: var(--dd-success); }
+.dd-int-switch--warn { border-left-color: var(--dd-warning); }
+.dd-int-switch__text { min-width: 0; flex: 1 1 20rem; }
+.dd-int-switch__title { margin: 0; font-size: var(--dd-text-base, 1rem); font-weight: 650; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.dd-int-switch__desc { margin: 0.125rem 0 0; font-size: var(--dd-text-sm); color: var(--dd-text-soft); }
+.dd-int-switch__form { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.dd-int-switch__confirm { display: flex; align-items: center; gap: 0.5rem; font-size: var(--dd-text-sm); max-width: 24rem; }
+.dd-switch { flex: none; position: relative; width: 2.75rem; height: 1.5rem; padding: 0; border: 1px solid var(--dd-border-strong); border-radius: var(--dd-radius-pill); background: var(--dd-surface-muted); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.dd-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--dd-text-soft); transition: transform 0.15s, background 0.15s; }
+.dd-switch[aria-checked='true'] { background: var(--dd-accent); border-color: var(--dd-accent); }
+.dd-switch[aria-checked='true']::after { transform: translateX(1.25rem); background: var(--dd-accent-contrast); }
+.dd-switch:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
+.dd-set-tile__desc { margin: 0; font-size: var(--dd-text-sm); color: var(--dd-text-soft); }
 
 /* Tabs */
 .dd-tabs { display: flex; gap: 0.25rem; overflow-x: auto; overflow-y: hidden; box-shadow: inset 0 -1px 0 var(--dd-border); margin-bottom: 0.5rem; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
@@ -2853,3 +2914,30 @@ body.notif-lock { overflow: hidden; }
     border-radius: var(--dd-radius);
 }
 .dd-worker-hint button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Two-column block that collapses to one column on narrow screens (replaces inline 1fr 1fr grids). */
+.dd-grid-2 { display: grid; grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .dd-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Permission checkboxes: plain ones in a compact grid, described ones as aligned cards below it. */
+.dd-perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.5rem 1rem; align-items: center; }
+.dd-perm-grid--described { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); align-items: stretch; margin-top: 1rem; gap: 0.75rem; }
+.dd-perm { display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: var(--dd-text); font-size: 0.92rem; }
+.dd-perm input[type='checkbox'] { flex: none; margin: 0; }
+.dd-perm__name { overflow-wrap: anywhere; }
+.dd-perm--described { align-items: flex-start; padding: 0.75rem 0.875rem; border: 1px solid var(--dd-border); border-radius: var(--dd-radius); background: var(--dd-surface-soft); }
+.dd-perm--described input[type='checkbox'] { margin-top: 0.2rem; }
+.dd-perm__text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.dd-perm__label { font-size: 0.85rem; font-weight: 650; }
+.dd-perm__desc { color: var(--dd-text-soft); font-size: 0.8rem; line-height: 1.4; }
+
+/* Settings > Branding > Login page background: fields and live preview. */
+.dd-login-bg { min-width: 0; margin-inline: 0; padding: 0; border: 0; }
+.dd-login-bg__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.dd-login-bg__row { display: flex; align-items: center; gap: 0.5rem; }
+.dd-login-bg__row input[type='color'] { flex: none; width: 2.5rem; height: 2.5rem; padding: 0.125rem; border: 1px solid var(--dd-border); border-radius: var(--dd-radius); background: var(--dd-surface); }
+.dd-login-bg__row .ui-input { flex: 1 1 auto; min-width: 0; max-width: 9rem; }
+.dd-login-bg__preview { display: flex; flex-direction: column; align-items: center; gap: 0.625rem; margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--dd-border); border-radius: var(--dd-radius-lg); background: var(--dd-surface-soft); }
+.dd-login-bg__caption { font-size: var(--dd-text-sm); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dd-text-soft); }
+.dd-login-bg__card { padding: 0.5rem 2.5rem; border-radius: var(--dd-radius); background: #fff; color: #1b1d22; font-size: var(--dd-text-sm); box-shadow: var(--dd-shadow-xs); }
+.dd-login-bg__note { font-size: var(--dd-text-xs); color: var(--dd-text-soft); }

@@ -377,7 +377,7 @@ class SyncReliabilityTest extends TestCase
         $this->assertTrue($json['worker']['stale']);
         $this->assertGreaterThanOrEqual(600, $json['worker']['oldest_pending_job_age_seconds']);
         $this->assertStringContainsString('No queue worker is processing jobs (oldest job waiting 10 min)', $json['worker']['message']);
-        $this->assertStringContainsString('README', $json['worker']['message']);
+        $this->assertStringNotContainsString('README', $json['worker']['message']);
     }
 
     public function test_worker_is_healthy_with_a_fresh_heartbeat_and_no_old_jobs(): void

@@ -11,7 +11,7 @@
         <div style="padding:12px;border:1px solid #3b82f6;border-radius:8px;margin-bottom:16px;">{{ $actionMessage }}</div>
     @endif
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+    <div class="dd-grid-2" style="gap:16px;margin-bottom:16px;">
         <div style="padding:16px;border:1px solid var(--dd-border);border-radius:10px;">
             <h2 style="font-size:18px;margin-bottom:10px;">Overview</h2>
             <div style="display:grid;grid-template-columns:160px 1fr;gap:8px;">

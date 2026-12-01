@@ -19,6 +19,9 @@
 
         <x-ui.page-header :title="$def['title']" :subtitle="$def['description']">
             <x-slot name="actions">
+                @if (! empty($def['help']))
+                    <x-ui.help-link :article="$def['help']" size="sm" variant="primary" />
+                @endif
                 <x-ui.button variant="secondary" size="sm" :href="route('admin.settings')">All settings</x-ui.button>
             </x-slot>
         </x-ui.page-header>
@@ -27,6 +30,10 @@
             <x-ui.alert variant="danger" title="Please fix the following">
                 <ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </x-ui.alert>
+        @endif
+
+        @if (! empty($integration))
+            @include('admin.settings.partials.integration-switch')
         @endif
 
         <div data-dd-tabs data-initial="{{ $initialTab }}">

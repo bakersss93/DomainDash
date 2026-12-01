@@ -42,6 +42,10 @@ class SyncItGlueOrganizationsJob implements ShouldQueue
     public function handle(): void
     {
         $run = $this->syncRun('itglue', 'organizations')->markRunning();
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('itglue', $run, class_basename(static::class))) {
+            return;
+        }
+
 
         if (! ItGlueClient::isConfigured()) {
             $run->skip('IT Glue is not configured. Set the API key in Settings → IT Glue.');
