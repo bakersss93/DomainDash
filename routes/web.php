@@ -270,6 +270,12 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
             Route::post('/egd/test', [$c, 'testEgd'])->name('admin.barracuda.settings.egd.test');
             Route::post('/requests', [$c, 'updateRequests'])->name('admin.barracuda.settings.requests');
             Route::post('/billing', [$c, 'updateBilling'])->name('admin.barracuda.settings.billing');
+            // Products tab (editable product names, on/off switch, billing hints): JSON for <x-ui.mapping-table>.
+            $pt = \App\Http\Controllers\Admin\BarracudaProductTypeController::class;
+            Route::get('/products', [$pt, 'index'])->name('admin.barracuda.products.index');
+            Route::post('/products', [$pt, 'store'])->name('admin.barracuda.products.store');
+            Route::put('/products/{id}', [$pt, 'update'])->whereNumber('id')->name('admin.barracuda.products.update');
+            Route::delete('/products/{id}', [$pt, 'destroy'])->whereNumber('id')->name('admin.barracuda.products.destroy');
             // Everything below needs the integration switched on; saving settings and the connection tests above do not.
             Route::middleware('integration:barracuda')->group(function () use ($c) {
                 Route::post('/sync', [$c, 'sync'])->name('admin.barracuda.settings.sync');

@@ -30,7 +30,7 @@ class BarracudaOverview
 
         return $user->clients()
             ->whereIn('clients.id', BarracudaAccount::query()->whereNotNull('client_id')
-                ->whereIn('id', BarracudaProduct::query()->select('barracuda_account_id'))->select('client_id'))
+                ->whereIn('id', BarracudaProduct::query()->visible()->select('barracuda_account_id'))->select('client_id'))
             ->pluck('clients.id');
     }
 
@@ -45,7 +45,7 @@ class BarracudaOverview
             })->get()->sortBy(fn ($a) => mb_strtolower((string) $a->client?->business_name))->values();
 
         $ids = $accounts->pluck('id');
-        $products = BarracudaProduct::query()->whereIn('barracuda_account_id', $ids)->get()->groupBy('barracuda_account_id');
+        $products = BarracudaProduct::query()->visible()->whereIn('barracuda_account_id', $ids)->get()->groupBy('barracuda_account_id');
         $alerts = BarracudaAlert::query()->whereIn('barracuda_account_id', $ids)->selectRaw('barracuda_account_id, severity, count(*) as n')
             ->groupBy('barracuda_account_id', 'severity')->get()->groupBy('barracuda_account_id');
 
@@ -76,7 +76,7 @@ class BarracudaOverview
         $range = array_key_exists($range, self::ALERT_RANGES) ? $range : '30d';
         $severity = in_array($severity, BarracudaAlert::SEVERITIES, true) ? $severity : '';
 
-        $products = $account ? $account->products()->orderBy('product')->get() : collect();
+        $products = $account ? $account->products()->visible()->orderBy('product')->get() : collect();
         $allAlerts = $account ? $account->alerts()->get() : collect();
         $days = self::ALERT_RANGES[$range][1];
 

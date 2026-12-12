@@ -9,7 +9,7 @@
     $regions = ['us' => 'United States (api.barracudanetworks.com)', 'uk' => 'United Kingdom (uk.api.barracudanetworks.com)', 'other' => 'Other: URLs supplied by Barracuda'];
 @endphp
 @if (session('barracuda_error'))
-    <x-ui.alert variant="danger" title="Barracuda">{{ session('barracuda_error') }} <x-ui.error-help /></x-ui.alert>
+    <x-ui.alert variant="danger" title="BarracudaONE">{{ session('barracuda_error') }} <x-ui.error-help /></x-ui.alert>
 @endif
 
 <div class="dd-set-actions dd-set-actions--start dd-set-actions--mb">

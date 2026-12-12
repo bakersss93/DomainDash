@@ -76,7 +76,7 @@ class BarracudaController extends Controller
     private function queueSync(Request $request, SyncDispatcher $dispatcher, ?Client $client, string $back)
     {
         if (! BarracudaSettings::configured()) {
-            return redirect($back)->with('error', 'The Barracuda connection is not configured yet. An administrator can do this in Settings > Barracuda.');
+            return redirect($back)->with('error', 'The Barracuda connection is not configured yet. An administrator can do this in Settings > BarracudaONE.');
         }
 
         $dispatcher->refreshBarracuda($client?->id, $request->user()?->id);

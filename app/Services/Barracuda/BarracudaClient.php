@@ -231,7 +231,7 @@ class BarracudaClient
         $id = BarracudaSettings::clientId();
         $secret = BarracudaSettings::clientSecret();
         if ($id === '' || $secret === '') {
-            throw new BarracudaException('No Barracuda client ID and secret are stored. Enter them in Settings > Barracuda.', 'no_credentials');
+            throw new BarracudaException('No Barracuda client ID and secret are stored. Enter them in Settings > BarracudaONE.', 'no_credentials');
         }
 
         $key = $this->cacheKey($id, $secret);

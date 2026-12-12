@@ -1,5 +1,5 @@
 ---
-title: "Barracuda: connect, map clients, requests and billing"
+title: "Barracuda: connect, map clients, products, requests and billing"
 summary: Create a BarracudaONE app, enter its credentials and the parent account ID, map Barracuda accounts to clients, set up customer requests, the quarantine portal link, the optional Email Gateway Defense API and HaloPSA billing.
 category: integrations
 order: 68
@@ -28,11 +28,11 @@ Source: Barracuda Campus, "Generating and viewing credentials for custom apps", 
 
 ## 2. Enter the connection
 
-On **Admin > Settings > Barracuda > Connection**:
+On **Admin > Settings > BarracudaONE > Connection**:
 
 1. Enter **Client ID**, **Client secret** and **Parent account ID**, then **Save connection**. The secret is stored encrypted and is never shown again.
 2. Select **Test connection**. A green message means a token was issued and the child accounts could be read.
-3. Switch the integration on (the **Enable Barracuda** switch at the top), then **Sync now**.
+3. Switch the integration on (the **Enable BarracudaONE** switch at the top), then **Sync now**.
 
 {company} only ever sends your credentials to `https://data.barracudanetworks.com`, identifies itself with a User-Agent on every request (Barracuda requires this) and never follows redirects. If you see **403**, the app was created on a sub account: create it on the partner account. **401** or "client ID or secret was rejected": generate a new secret.
 
@@ -43,6 +43,16 @@ On **Admin > Settings > Barracuda > Connection**:
 ## 3. Map accounts to clients
 
 Open the **Accounts** tab. Each Barracuda child account is listed with a suggested client (by name similarity). Select **Confirm suggestion**, or type a client and select **Map**. One account maps to one client; changes are written to the audit log. Only mapped accounts are read, and a client only ever sees its own account.
+
+## 3a. Products: rename, switch off, add codes
+
+Barracuda reports each product as a short code (for example `EGD`). Open **Settings > BarracudaONE > Products** to control how each code is shown. The list starts with the codes {company} knows about; some names are best guesses, so correct them to match what you sell.
+
+- **Rename:** hover a row and select the pencil. **Name** is shown to staff and clients; **Category** is optional (empty uses the category Barracuda reports); **HaloPSA line description hint** suggests matching invoice lines when you link billing (see section 7). The code itself never changes.
+- **Switch a product off** if you do not use it (the **Enabled** switch on the row). A disabled product is hidden from staff and client product lists and summaries and the dashboard, left out of billing checks (it is never flagged as "not billed"), and a client whose only products are disabled no longer sees the Email security page. Its data keeps syncing, so switching it back on shows it again straight away. Alerts are not tied to a product and are not affected.
+- **Add product** to add a code Barracuda introduces later: enter the code exactly as Barracuda returns it (capital letters, digits and underscores), a name and, if you like, a hint.
+- **New codes appear by themselves.** When a sync returns a code that is not in the list, {company} adds it (switched on, named after its code) with a **New** badge, and administrators get a notification. Open the row, give it a proper name (or switch it off) and save: the badge and the notification go away.
+- **Delete** is only possible for a code you added or a sync found, that no client account currently has. Otherwise switch it off.
 
 ## 4. Customer requests
 
@@ -55,7 +65,7 @@ Barracuda's API cannot release a message, change allow and block lists or change
 | Allow or block a sender | `barracuda.request.allowblock` | off |
 | Change filter policy | `barracuda.request.policy` | off |
 
-Turn each on per role under **Admin > Roles & Permissions**. On **Settings > Barracuda > Requests** you can switch a type off for everyone and set the ticket category (default **Email security**). Add a mapping with that service category under **Settings > HaloPSA > Tickets**, or clients are told to contact you directly.
+Turn each on per role under **Admin > Roles & Permissions**. On **Settings > BarracudaONE > Requests** you can switch a type off for everyone and set the ticket category (default **Email security**). Add a mapping with that service category under **Settings > HaloPSA > Tickets**, or clients are told to contact you directly.
 
 ## 5. What clients can see
 
@@ -77,14 +87,14 @@ Without it, email figures come from the email widgets of the BarracudaONE **Valu
 Barracuda also has a separate **Email Gateway Defense API** (beta). Its documentation lists the **United States** (`api.barracudanetworks.com`) and **United Kingdom** (`uk.api.barracudanetworks.com`) only; no Australian address is documented. If Barracuda gave you URLs for another region choose **Other** and enter both the API base URL and the token URL (https, host ending `.barracudanetworks.com`, no redirects).
 
 1. Create an application in the Barracuda Token Service (US: `https://login.bts.barracudanetworks.com/register`, UK: `https://uk.login.bts.barracudanetworks.com/register`) with the `ess:account:read` scope.
-2. On **Settings > Barracuda > Connection** tick **Use the Email Gateway Defense API**, choose the region, enter the client ID and secret, **Save API settings** and **Test API**.
+2. On **Settings > BarracudaONE > Connection** tick **Use the Email Gateway Defense API**, choose the region, enter the client ID and secret, **Save API settings** and **Test API**.
 3. Accounts with the same ID as a mapped BarracudaONE account are used automatically; otherwise map them on the Accounts tab.
 
 When the API works, statistics come from it; if it fails, {company} falls back to the Value report.
 
 ## 7. HaloPSA billing
 
-On **Settings > Barracuda > Billing** (permission `barracuda.billing`, staff only) you can add a description hint per product to suggest invoice lines and choose whether active products without a billing line are flagged. On **Services > Barracuda > a client** link each product to one of that client's HaloPSA recurring invoice lines. Each product shows **Linked**, **Not linked**, **Linked line inactive** or **Billed, product not active** (not activated or trial).
+On **Settings > BarracudaONE > Billing** (permission `barracuda.billing`, staff only) you choose whether active products without a billing line are flagged. The description hint per product that suggests invoice lines is set on the **Products** tab. Products switched off there are not compared or flagged. On **Services > Barracuda > a client** link each product to one of that client's HaloPSA recurring invoice lines. Each product shows **Linked**, **Not linked**, **Linked line inactive** or **Billed, product not active** (not activated or trial).
 
 BarracudaONE reports no seat or licence counts. Quantities are compared only when a Value report carries a user or mailbox count; if one does, **Set HaloPSA to N** (confirmed and audited) writes it to the linked line. Clients never see billing.
 

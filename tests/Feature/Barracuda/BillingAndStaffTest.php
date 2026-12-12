@@ -19,7 +19,7 @@ class BillingAndStaffTest extends BarracudaTestCase
     {
         $this->fakeHalo();
         $this->account($this->clientA, '1001', 'Acme');
-        \App\Models\Setting::put(BarracudaBilling::SETTING, ['flag_unbilled' => true, 'hints' => ['EGD' => 'gateway defense']]);
+        \App\Models\BarracudaProductType::where('code', 'EGD')->update(['billing_hint' => 'gateway defense']);
 
         $json = $this->actingAs($this->admin())->getJson(route('admin.barracuda.halo.lines', [$this->clientA, 'EGD']))->assertOk()->json();
 
@@ -100,9 +100,9 @@ class BillingAndStaffTest extends BarracudaTestCase
     public function test_unbilled_flag_follows_the_setting_and_no_quantity_is_compared_without_a_reported_count(): void
     {
         $this->account($this->clientA, '1001', 'Acme');
-        \App\Models\Setting::put(BarracudaBilling::SETTING, ['flag_unbilled' => false, 'hints' => []]);
+        \App\Models\Setting::put(BarracudaBilling::SETTING, ['flag_unbilled' => false]);
         $this->assertSame(0, BarracudaBilling::flagged(BarracudaBilling::rowsFor($this->clientA)));
-        \App\Models\Setting::put(BarracudaBilling::SETTING, ['flag_unbilled' => true, 'hints' => []]);
+        \App\Models\Setting::put(BarracudaBilling::SETTING, ['flag_unbilled' => true]);
         $this->assertSame(1, BarracudaBilling::flagged(BarracudaBilling::rowsFor($this->clientA)));
 
         BarracudaBillingLink::create(['client_id' => $this->clientA->id, 'product' => 'EGD', 'halo_recurring_invoice_id' => 700, 'halo_line_id' => 801, 'billed_quantity' => 99999]);
@@ -206,11 +206,12 @@ class BillingAndStaffTest extends BarracudaTestCase
 
     public function test_billing_settings_are_saved_audited_and_admin_only(): void
     {
-        $payload = ['flag_unbilled' => 0, 'hints' => ['EGD' => 'Email Gateway', 'NOPE' => 'x']];
+        $payload = ['flag_unbilled' => 0, 'hints' => ['EGD' => 'ignored: hints now live on the Products tab']];
         $this->actingAs($this->technician())->post(route('admin.barracuda.settings.billing'), $payload)->assertForbidden();
 
         $this->actingAs($this->admin())->post(route('admin.barracuda.settings.billing'), $payload)->assertSessionHasNoErrors();
-        $this->assertSame(['flag_unbilled' => false, 'hints' => ['EGD' => 'Email Gateway']], BarracudaBilling::settings());
+        $this->assertSame(['flag_unbilled' => false], BarracudaBilling::settings());
+        $this->assertNull(\App\Models\BarracudaProductType::where('code', 'EGD')->value('billing_hint'));
         $this->assertDatabaseHas('audit_logs', ['action' => 'barracuda.billing.settings_updated']);
     }
 
@@ -257,7 +258,7 @@ class BillingAndStaffTest extends BarracudaTestCase
         foreach (['connection', 'accounts', 'requests', 'billing'] as $tab) {
             $this->actingAs($admin)->get(route('admin.settings.area', ['area' => 'barracuda', 'tab' => $tab]))->assertOk();
         }
-        $this->actingAs($admin)->get(route('admin.settings.area', 'barracuda'))->assertSee('Enable Barracuda')->assertSee('au.ess.barracudanetworks.com')->assertSee('read:barracuda_one');
+        $this->actingAs($admin)->get(route('admin.settings.area', 'barracuda'))->assertSee('Enable BarracudaONE')->assertSee('au.ess.barracudanetworks.com')->assertSee('read:barracuda_one');
 
         \App\Support\Integrations\Integrations::set('barracuda', false);
         $html = $this->actingAs($admin)->get(route('admin.settings.area', ['area' => 'barracuda', 'tab' => 'accounts']))->assertOk()->getContent();

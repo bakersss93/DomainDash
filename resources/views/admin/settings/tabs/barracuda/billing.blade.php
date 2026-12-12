@@ -1,6 +1,5 @@
 @php
     $s = \App\Services\Barracuda\BarracudaBilling::settings();
-    $products = collect((array) config('barracuda.products'))->except('Unknown');
 @endphp
 <div class="dd-set-actions dd-set-actions--start dd-set-actions--mb">
     <x-ui.help-link article="integrations/barracuda-connection" variant="primary" />
@@ -15,9 +14,7 @@
     <x-ui.card title="Billing defaults">
         <div class="dd-set-form">
             <x-settings.check label="Flag active products that are not billed" name="flag_unbilled" :checked="$s['flag_unbilled']" help="Shows a warning on the client and the list for an active product with no HaloPSA line." />
-            @foreach ($products as $code => [$name])
-                <x-settings.input :label="$name.' ('.$code.'): line description hint'" :name="'hints['.$code.']'" :value="$s['hints'][$code] ?? ''" placeholder="e.g. Email Gateway" help="Lines whose description contains this text are suggested first when linking." />
-            @endforeach
+            <p class="dd-set-help">The per-product HaloPSA line description hints (used to suggest invoice lines when linking) are now edited per product on the <a href="{{ route('admin.settings.area', ['area' => 'barracuda', 'tab' => 'products']) }}">Products tab</a>. Products switched off there are left out of billing checks.</p>
         </div>
         <x-slot name="footer">
             <x-ui.button type="submit">Save billing settings</x-ui.button>

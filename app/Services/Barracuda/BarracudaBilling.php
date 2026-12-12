@@ -31,7 +31,6 @@ class BarracudaBilling
 
         return [
             'flag_unbilled' => filter_var($s['flag_unbilled'] ?? true, FILTER_VALIDATE_BOOL),
-            'hints' => array_map(fn ($h) => mb_substr(trim((string) $h), 0, 120), (array) ($s['hints'] ?? [])),
         ];
     }
 
@@ -48,8 +47,10 @@ class BarracudaBilling
     public static function rowsFor(Client $client): array
     {
         $account = BarracudaAccount::query()->where('client_id', $client->id)->first();
-        $products = $account ? $account->products()->get()->keyBy('product') : collect();
-        $links = BarracudaBillingLink::query()->where('client_id', $client->id)->get()->keyBy('product');
+        $products = $account ? $account->products()->visible()->get()->keyBy('product') : collect();
+        // Links of a disabled product are ignored (not flagged, not counted); they are kept and return when it is re-enabled.
+        $off = app(BarracudaProductTypes::class)->disabledCodes();
+        $links = BarracudaBillingLink::query()->where('client_id', $client->id)->when($off !== [], fn ($q) => $q->whereNotIn('product', $off))->get()->keyBy('product');
         $reported = $account ? BarracudaWidgets::reportedQuantity((array) $account->reports()->where('report', 'ValueReport')->value('widgets')) : null;
 
         $rows = [];
@@ -85,7 +86,7 @@ class BarracudaBilling
 
         return [
             'product' => $code,
-            'name' => (string) (config('barracuda.products.'.$code)[0] ?? $code),
+            'name' => app(BarracudaProductTypes::class)->name($code),
             'state' => $p?->state, 'trial' => (bool) $p?->is_trial, 'active' => $active,
             'link' => $link, 'status' => $status, 'billed' => $link?->billed_quantity, 'reported' => $quantity, 'delta' => $delta,
         ];
@@ -123,7 +124,7 @@ class BarracudaBilling
      */
     public function pickerFor(Client $client, ?string $product = null): array
     {
-        $hint = $product ? strtolower(trim((string) (self::settings()['hints'][$product] ?? ''))) : '';
+        $hint = $product ? strtolower(app(BarracudaProductTypes::class)->hint($product)) : '';
         $out = [];
         foreach ($this->ownInvoices($client) as $invoice) {
             $lines = [];
@@ -149,7 +150,7 @@ class BarracudaBilling
     public function link(Client $client, string $product, int $invoiceId, int $lineId): BarracudaBillingLink
     {
         $product = $this->productCode($product);
-        $hasProduct = BarracudaProduct::query()->where('product', $product)
+        $hasProduct = BarracudaProduct::query()->visible()->where('product', $product)
             ->whereIn('barracuda_account_id', BarracudaAccount::query()->where('client_id', $client->id)->select('id'))->exists();
         if (! $hasProduct) {
             throw ValidationException::withMessages(['product' => 'That product does not belong to this client.']);

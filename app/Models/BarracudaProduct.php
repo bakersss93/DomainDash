@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Barracuda\BarracudaProductTypes;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,12 +20,20 @@ class BarracudaProduct extends Model
 
     public function name(): string
     {
-        return (string) (config('barracuda.products.'.$this->product)[0] ?? $this->product);
+        return app(BarracudaProductTypes::class)->name((string) $this->product);
     }
 
     public function categoryLabel(): ?string
     {
-        return $this->category ? (config('barracuda.categories.'.$this->category) ?? $this->category) : null;
+        return app(BarracudaProductTypes::class)->categoryLabel((string) $this->product, $this->category);
+    }
+
+    /** Products an administrator has not switched off (Settings > BarracudaONE > Products). Disabled data stays stored. */
+    public function scopeVisible(Builder $query): Builder
+    {
+        $off = app(BarracudaProductTypes::class)->disabledCodes();
+
+        return $off === [] ? $query : $query->whereNotIn($query->qualifyColumn('product'), $off);
     }
 
     /** @return array{0:string,1:string} label, badge variant */

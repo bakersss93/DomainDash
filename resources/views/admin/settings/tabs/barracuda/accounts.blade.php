@@ -21,7 +21,7 @@
     $egdUnmapped = $allClients->whereNotIn('id', BarracudaEgdAccount::whereNotNull('client_id')->pluck('client_id'))->values();
 @endphp
 @if (session('barracuda_error'))
-    <x-ui.alert variant="danger" title="Barracuda">{{ session('barracuda_error') }} <x-ui.error-help /></x-ui.alert>
+    <x-ui.alert variant="danger" title="BarracudaONE">{{ session('barracuda_error') }} <x-ui.error-help /></x-ui.alert>
 @endif
 
 <div class="dd-set-actions dd-set-actions--start dd-set-actions--mb">

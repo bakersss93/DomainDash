@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** Settings > Barracuda. Routes sit inside the Administrator-only admin group and need barracuda.manage (see routes/web.php). */
+/** Settings > BarracudaONE. Routes sit inside the Administrator-only admin group and need barracuda.manage (see routes/web.php). */
 class BarracudaSettingsController extends Controller
 {
     private function back(string $tab, string $key, string $message): RedirectResponse
@@ -193,16 +193,11 @@ class BarracudaSettingsController extends Controller
 
     public function updateBilling(Request $request): RedirectResponse
     {
-        $data = $request->validate(['flag_unbilled' => ['nullable', 'boolean'], 'hints' => ['nullable', 'array'], 'hints.*' => ['nullable', 'string', 'max:120']]);
+        $data = $request->validate(['flag_unbilled' => ['nullable', 'boolean']]);
 
-        $hints = [];
-        foreach (array_keys((array) config('barracuda.products')) as $code) {
-            $h = trim((string) ($data['hints'][$code] ?? ''));
-            if ($h !== '') {
-                $hints[$code] = $h;
-            }
-        }
-        $new = ['flag_unbilled' => (bool) ($data['flag_unbilled'] ?? false), 'hints' => $hints];
+        // Per-product line hints moved to Settings > BarracudaONE > Products; any other key already stored is left alone.
+        $new = array_replace((array) Setting::get(BarracudaBilling::SETTING, []), ['flag_unbilled' => (bool) ($data['flag_unbilled'] ?? false)]);
+        unset($new['hints']);
         Setting::put(BarracudaBilling::SETTING, $new);
 
         AuditLogger::logSystem('barracuda.billing.settings_updated', 'Barracuda billing settings updated.', ['function' => 'barracuda-billing-settings', 'automated' => false], ['new_values' => $new]);

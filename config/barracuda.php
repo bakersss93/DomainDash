@@ -1,8 +1,9 @@
 <?php
 
 /*
-| Barracuda product codes returned by BarracudaONE (GET /v1/product-state): code => [friendly name, verified].
-| The spec lists the codes only. Names marked verified=false are best guesses: correct them here, nowhere else.
+| DEFAULTS ONLY. Barracuda product codes returned by BarracudaONE (GET /v1/product-state): code => [friendly name, verified].
+| These seed the table barracuda_product_types (migration) and are the fallback name for a code with no row. Names,
+| the on/off switch, categories and billing hints are edited in Settings > BarracudaONE > Products, not here.
 */
 return [
     'products' => [

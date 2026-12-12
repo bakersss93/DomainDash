@@ -167,7 +167,7 @@ class EgdClient
         $url = BarracudaSettings::egdAuthUrl();
 
         if ($id === '' || $secret === '') {
-            throw new BarracudaException('No Email Gateway Defense client ID and secret are stored. Enter them in Settings > Barracuda.', 'no_credentials');
+            throw new BarracudaException('No Email Gateway Defense client ID and secret are stored. Enter them in Settings > BarracudaONE.', 'no_credentials');
         }
         if ($url === null) {
             throw new BarracudaException('The Email Gateway Defense token URL is missing or is not an https *.barracudanetworks.com address.', 'invalid_url');

@@ -14,7 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 
-/** Mirrors Barracuda child accounts, product state, alerts and reports of the mapped clients (Settings > Barracuda). */
+/** Mirrors Barracuda child accounts, product state, alerts and reports of the mapped clients (Settings > BarracudaONE). */
 class SyncBarracudaJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, TracksSyncRun;
@@ -48,7 +48,7 @@ class SyncBarracudaJob implements ShouldQueue
         }
 
         if (! BarracudaSettings::configured()) {
-            $run->skip('The Barracuda connection is not configured. Set it up in Settings > Barracuda.');
+            $run->skip('The Barracuda connection is not configured. Set it up in Settings > BarracudaONE.');
 
             return;
         }

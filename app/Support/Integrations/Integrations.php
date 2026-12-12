@@ -49,7 +49,7 @@ final class Integrations
         self::VOCUS => ['name' => 'Vocus Wholesale', 'area' => 'vocus', 'product' => 'Internet services, ordering, Vocus syncs and polling'],
         self::IP2WHOIS => ['name' => 'IP2WHOIS', 'area' => 'ip2whois', 'product' => 'WHOIS lookups for domains the registrar cannot describe'],
         self::MICROSOFT_PARTNER => ['name' => 'Microsoft Partner', 'area' => 'microsoft-partner', 'product' => 'Microsoft 365 licensing, customer tenant mapping and partner syncs'],
-        self::BARRACUDA => ['name' => 'Barracuda', 'area' => 'barracuda', 'product' => 'Barracuda email security and product health pages, Barracuda syncs and customer email-security requests'],
+        self::BARRACUDA => ['name' => 'BarracudaONE', 'area' => 'barracuda', 'product' => 'Barracuda email security and product health pages, Barracuda syncs and customer email-security requests'],
         self::BACKUPS => ['name' => 'Backups', 'area' => 'backups', 'product' => 'The scheduled backup run'],
     ];
 

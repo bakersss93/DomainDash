@@ -2856,6 +2856,11 @@ html.dark .badge-red { color: #1a0a0a; }
 .dd-mt__wrap[hidden] { display: none; }
 .dd-mt__actions-col { width: 5.5rem; text-align: right; }
 .dd-mt__actions-cell { text-align: right; white-space: nowrap; }
+.dd-mt__flag { margin-left: 0.5rem; vertical-align: middle; }
+.dd-mt__row--off td { color: var(--dd-text-soft); }
+.dd-mt__row--off td .ui-badge { opacity: 1; }
+.dd-mt__switch { transform: scale(0.85); transform-origin: left center; }
+.dd-mt__switch[disabled] { opacity: 0.5; cursor: wait; }
 .dd-mt__muted { color: var(--dd-text-soft); font-variant-numeric: tabular-nums; }
 .dd-mt__row-actions { display: inline-flex; gap: 0.125rem; opacity: 0; transition: opacity 0.12s; }
 .dd-mt__row:hover .dd-mt__row-actions, .dd-mt__row:focus-within .dd-mt__row-actions { opacity: 1; }

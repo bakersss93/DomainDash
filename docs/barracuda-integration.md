@@ -1,6 +1,6 @@
 # Barracuda integration
 
-Settings > Barracuda (Connection, Accounts, Requests, Billing), Services > Barracuda (staff), Email security (customers).
+Settings > BarracudaONE (Connection, Accounts, Requests, Billing), Services > Barracuda (staff), Email security (customers).
 Setup steps for owners are in the in-portal article `resources/help/integration/integrations/barracuda-connection.md`.
 
 ## Sources

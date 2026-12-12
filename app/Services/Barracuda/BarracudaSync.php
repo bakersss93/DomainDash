@@ -128,7 +128,9 @@ class BarracudaSync
         $now = now();
         DB::transaction(function () use ($account, $products, $alerts, $reports, $now) {
             BarracudaProduct::query()->where('barracuda_account_id', $account->id)->delete();
+            $types = app(BarracudaProductTypes::class);
             foreach ($products as $p) {
+                $types->discover((string) $p['product'], $p['category']);   // unknown code: row flagged New + admin notification
                 BarracudaProduct::query()->create([
                     'barracuda_account_id' => $account->id, 'product' => $p['product'], 'category' => $p['category'], 'state' => $p['state'],
                     'is_trial' => $p['is_trial'], 'serial' => $p['serial'], 'last_updated' => $p['last_updated'], 'synced_at' => $now,

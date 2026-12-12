@@ -11,7 +11,7 @@
  *             "local":  rows live in the page (config.rows); every change fires `dd-mapping:change`
  *                       ({detail:{id, rows}}) and the page copies them into form inputs.
  *   columns   [{key, label, muted?}]            cell text comes from row.cells[key]
- *   fields    [{key, label, type: combo|select|text, source?, options?, staticOptions?, allowCustom?,
+ *   fields    [{key, label, type: combo|select|text, default? (value pre-filled when adding), source?, options?, staticOptions?, allowCustom?,
  *               required?, help?, placeholder?, refresh?, paramsFrom?:{param:'#selector'}, locked?:bool}]
  *   rows      row = {id, cells:{col:text}, values:{field: {id,label} | string}}
  *   fixed     true: no Add / Delete (the rows are a fixed list; edit only)
@@ -19,6 +19,9 @@
  *   dialogSize 'lg' for the wide edit dialog (asset mappings)
  *   field types added for asset mappings: checkbox, fieldmap (DomainDash value -> remote field rows, see createFieldMap)
  *   column.badge  {cellText: 'success|neutral|warning|danger'} renders the cell as a status badge
+ *   column.toggle true: the cell is an on/off switch bound to row.values[column.key] (boolean); clicking it sends
+ *             PUT {url}/{id} with only {[key]: bool}. column.badge's sibling for row.flags: [{text, variant}] adds
+ *             small badges (e.g. "New") after the first cell; row.off = true dims the row (e.g. a disabled item).
  *   labels    {title, add, empty, entity}
  *   actions   [{label, url, method, reload?}]   extra toolbar buttons (e.g. "Refresh from Halo")
  *   searchable  show a search box (remote: server-side q)
@@ -598,14 +601,35 @@ function init(container) {
             const tr = el('tr', 'dd-mt__row');
             columns.forEach((c) => {
                 const txt = row.cells && row.cells[c.key] !== undefined ? row.cells[c.key] : '';
+                if (c.toggle) {
+                    const td = el('td');
+                    const on = !!(row.values && row.values[c.key]);
+                    const sw = el('button', 'dd-switch dd-mt__switch', null, { type: 'button', role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': c.label + ': ' + (row.cells && row.cells.code ? row.cells.code : '') + (on ? ' on' : ' off'), title: on ? 'Turn off' : 'Turn on' });
+                    sw.addEventListener('click', async () => {
+                        sw.disabled = true;
+                        try {
+                            await request('PUT', cfg.url + '/' + encodeURIComponent(row.id), { [c.key]: !on });
+                            say(labels.title + ' saved.');
+                            await load();
+                        } catch (e) { sw.disabled = false; say(e.message, true); }
+                    });
+                    td.appendChild(sw);
+                    tr.appendChild(td);
+                    return;
+                }
                 if (c.badge) {
                     const td = el('td');
                     td.appendChild(el('span', 'ui-badge ui-badge--dot ui-badge--' + (c.badge[txt] || 'neutral'), txt));
                     tr.appendChild(td);
                     return;
                 }
-                tr.appendChild(el('td', c.muted ? 'dd-mt__muted' : null, txt));
+                const cell = el('td', c.muted ? 'dd-mt__muted' : null, txt);
+                if (c === columns[0] && Array.isArray(row.flags)) {
+                    row.flags.forEach((f) => cell.appendChild(el('span', 'ui-badge ui-badge--' + (f.variant || 'info') + ' dd-mt__flag', f.text)));
+                }
+                tr.appendChild(cell);
             });
+            if (row.off) tr.classList.add('dd-mt__row--off');
             const td = el('td', 'dd-mt__actions-cell');
             const box = el('div', 'dd-mt__row-actions');
             const edit = iconButton('pencil', 'Edit ' + labels.entity);
@@ -714,7 +738,7 @@ function init(container) {
         const widgets = {};
         const listeners = {};
         fields.forEach((f) => {
-            const cur = editing && row.values ? row.values[f.key] : null;
+            const cur = editing && row.values ? row.values[f.key] : (f.default !== undefined ? f.default : null);
             const locked = editing && (f.locked || (cfg.fixed && f === fields[0]));
             if (locked) {
                 const fw = el('div', 'ui-field');

@@ -32,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
         // One client (and one credentials lookup / WSDL parse) per request or
         // queue job; scoped instances are flushed between queued jobs.
         $this->app->scoped(\App\Services\Synergy\SynergyWholesaleClient::class);
+        $this->app->scoped(\App\Services\Barracuda\BarracudaProductTypes::class);
         $this->app->scoped(\App\Services\Vocus\VocusWsmClient::class);
         // Monitoring settings + integration request logger: one instance per request / queued job.
         $this->app->scoped(\App\Services\Monitoring\MonitoringSettings::class);
