@@ -89,12 +89,15 @@ class DashboardController extends Controller
         $m365Clients = Integrations::enabled(Integrations::MICROSOFT_PARTNER) && $user && $user->can('m365.view')
             ? \App\Services\Microsoft\Licensing\M365Overview::customerClientIds($user)->count() : 0;
 
+        $barracudaClients = Integrations::enabled(Integrations::BARRACUDA) && $user && $user->can('barracuda.view')
+            ? \App\Services\Barracuda\BarracudaOverview::customerClientIds($user)->count() : 0;
+
         // Customers only get a tile for a service their own clients have; staff see every product's tile.
         $tiles = [];
         foreach (['domains', 'ssl', 'hosting', 'internet'] as $k) {
             $tiles[$k] = $user && \App\Support\CustomerServices::has($user, $k);
         }
 
-        return view('dashboard', compact('tiles', 'search', 'domains', 'hostingServices', 'sslCertificates', 'internetServices', 'synergy', 'vocus', 'm365Clients'));
+        return view('dashboard', compact('tiles', 'search', 'domains', 'hostingServices', 'sslCertificates', 'internetServices', 'synergy', 'vocus', 'm365Clients', 'barracudaClients'));
     }
 }

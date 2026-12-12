@@ -106,7 +106,8 @@
                     $__showSsl = $__int['synergy'] && $__isStaff;
                     $__showInternetStaff = $__int['vocus'] && $__isStaff;
                     $__showM365Staff = $__int['microsoft_partner'] && $__isStaff && $__navUser->can('m365.view');
-                    $__showServices = $__showSsl || $__showInternetStaff || $__showM365Staff;
+                    $__showBarracudaStaff = $__int['barracuda'] && $__isStaff && $__navUser->can('barracuda.view');
+                    $__showServices = $__showSsl || $__showInternetStaff || $__showM365Staff || $__showBarracudaStaff;
                 @endphp
 
                 <!-- Domains (with submenu): part of the Synergy Wholesale product -->
@@ -144,7 +145,7 @@
 
                 <!-- Services (with nested submenus for future expansion); each product only while its integration is on -->
                 @if($__showServices)
-                <li class="nav-item nav-section {{ request()->routeIs('admin.services.*') || request()->routeIs('admin.m365.*') ? 'expanded' : '' }}">
+                <li class="nav-item nav-section {{ request()->routeIs('admin.services.*') || request()->routeIs('admin.m365.*') || request()->routeIs('admin.barracuda.*') ? 'expanded' : '' }}">
                     <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
                         <span class="text">Services</span>
@@ -235,6 +236,22 @@
                             </ul>
                         </li>
                         @endif
+                        @if($__showBarracudaStaff)
+                        <li class="nav-item nav-section {{ request()->routeIs('admin.barracuda.*') ? 'expanded' : '' }}">
+                            <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                                <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                                <span class="text">Barracuda</span>
+                                <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+                            </button>
+                            <ul class="nav-submenu nested">
+                                <li class="nav-item">
+                                    <a href="{{ route('admin.barracuda.index') }}" class="nav-link {{ request()->routeIs('admin.barracuda.*') ? 'active' : '' }}" @if(request()->routeIs('admin.barracuda.*')) aria-current="page" @endif>
+                                        Manage Barracuda
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                        @endif
                     </ul>
                 </li>
                 @endif
@@ -262,6 +279,19 @@
                         <a href="{{ route('m365.index') }}" class="nav-link {{ request()->routeIs('m365.*') ? 'active' : '' }}" @if(request()->routeIs('m365.*')) aria-current="page" @endif>
                             <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>
                             <span class="text">Microsoft 365</span>
+                        </a>
+                    </li>
+                @endif
+
+                @php
+                    $__showCustomerBarracuda = $__int['barracuda'] && $__navUser && ! $__navUser->isStaff() && $__navUser->can('barracuda.view')
+                        && \App\Support\CustomerServices::owns($__navUser, 'barracuda');
+                @endphp
+                @if($__showCustomerBarracuda)
+                    <li class="nav-item">
+                        <a href="{{ route('barracuda.index') }}" class="nav-link {{ request()->routeIs('barracuda.*') ? 'active' : '' }}" @if(request()->routeIs('barracuda.*')) aria-current="page" @endif>
+                            <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                            <span class="text">Email security</span>
                         </a>
                     </li>
                 @endif

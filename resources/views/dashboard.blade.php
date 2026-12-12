@@ -15,7 +15,7 @@
         $expiringSsl = $sslCertificates->filter(fn ($c) => $c->isExpiringSoon())->count();
     @endphp
 
-    @if(! $domains->isEmpty() || ! $hostingServices->isEmpty() || ! $sslCertificates->isEmpty() || ! $internetServices->isEmpty() || $m365Clients > 0)
+    @if(! $domains->isEmpty() || ! $hostingServices->isEmpty() || ! $sslCertificates->isEmpty() || ! $internetServices->isEmpty() || $m365Clients > 0 || $barracudaClients > 0)
         <div class="ui-stat-grid" style="margin-bottom:1.5rem;">
             @if($synergy && $tiles['domains'])
             <x-ui.stat label="Domains" :value="$domains->count()" :hint="$expiringDomains.' expiring soon'" :variant="$expiringDomains ? 'warning' : null" />
@@ -32,10 +32,13 @@
             @if($m365Clients > 0)
             <x-ui.stat label="Microsoft 365" :value="$m365Clients" :hint="\Illuminate\Support\Str::plural('account', $m365Clients).' with licences'" :href="route('m365.index')" />
             @endif
+            @if($barracudaClients > 0)
+            <x-ui.stat label="Email security" :value="$barracudaClients" :hint="\Illuminate\Support\Str::plural('account', $barracudaClients).' protected'" :href="route('barracuda.index')" />
+            @endif
         </div>
     @endif
 
-    @if($domains->isEmpty() && $hostingServices->isEmpty() && $sslCertificates->isEmpty() && $internetServices->isEmpty() && $m365Clients === 0)
+    @if($domains->isEmpty() && $hostingServices->isEmpty() && $sslCertificates->isEmpty() && $internetServices->isEmpty() && $m365Clients === 0 && $barracudaClients === 0)
         <x-ui.card>
             <x-ui.empty-state
                 title="No services found"

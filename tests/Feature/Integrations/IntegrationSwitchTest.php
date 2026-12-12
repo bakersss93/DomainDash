@@ -136,7 +136,7 @@ class IntegrationSwitchTest extends TestCase
         foreach (Integrations::keys() as $key) {
             $this->assertFalse(Integrations::enabled($key), $key);
         }
-        $this->assertSame(['halo', 'itglue', 'synergy', 'vocus', 'ip2whois', 'microsoft_partner', 'backups'], Integrations::keys());
+        $this->assertSame(['halo', 'itglue', 'synergy', 'vocus', 'ip2whois', 'microsoft_partner', 'barracuda', 'backups'], Integrations::keys());
 
         Integrations::set('vocus', true);
         $this->assertTrue(Integrations::enabled('vocus'));
@@ -230,7 +230,7 @@ class IntegrationSwitchTest extends TestCase
 
         // Uniform markup: every tile has exactly one status slot, after the text block, whatever the title length.
         preg_match_all('#<a class="dd-set-tile".*?</a>#s', $html, $tiles);
-        $this->assertCount(13, $tiles[0]);
+        $this->assertCount(14, $tiles[0]);
         foreach ($tiles[0] as $tileHtml) {
             $this->assertSame(1, substr_count($tileHtml, 'data-tile-status'));
             $this->assertMatchesRegularExpression('#dd-set-tile__body.*dd-set-tile__footer#s', $tileHtml);
@@ -715,7 +715,7 @@ class IntegrationSwitchTest extends TestCase
 
         $this->assertSame([
             'halo' => true, 'itglue' => true, 'synergy' => false, 'vocus' => true,
-            'ip2whois' => false, 'microsoft_partner' => false, 'backups' => true,
+            'ip2whois' => false, 'microsoft_partner' => false, 'barracuda' => false, 'backups' => true,
         ], Integrations::all());
     }
 

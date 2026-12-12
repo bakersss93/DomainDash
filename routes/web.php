@@ -91,6 +91,12 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         // Internet services: read-only customer view of the user's own clients' services (staff are sent to the admin page).
         // Microsoft 365 licences of the user's own client (read-only; staff are sent to the admin page).
         Route::get('/microsoft-365', [\App\Http\Controllers\CustomerM365Controller::class, 'index'])->middleware(['integration:microsoft_partner', 'permission:m365.view'])->name('m365.index');
+        // Barracuda email security of the user's own client(s): cards by permission, request forms that create HaloPSA tickets.
+        Route::middleware('integration:barracuda')->group(function () {
+        Route::get('/barracuda', [\App\Http\Controllers\CustomerBarracudaController::class, 'index'])->middleware('permission:barracuda.view')->name('barracuda.index');
+        Route::get('/barracuda/request/{type}', [\App\Http\Controllers\CustomerBarracudaController::class, 'create'])->where('type', 'release|report-suspicious|allowblock|policy')->middleware('permission:barracuda.view')->name('barracuda.request');
+        Route::post('/barracuda/request/{type}', [\App\Http\Controllers\CustomerBarracudaController::class, 'store'])->where('type', 'release|report-suspicious|allowblock|policy')->middleware(['permission:barracuda.view', 'throttle:6,10'])->name('barracuda.request.store');
+        });
         Route::middleware('integration:vocus')->group(function () {
         Route::get('/internet', [\App\Http\Controllers\CustomerInternetController::class, 'index'])->middleware('permission:internet.view')->name('internet.index');
         Route::post('/internet/request-new', [\App\Http\Controllers\CustomerInternetController::class, 'requestNew'])->middleware(['permission:internet.order', 'throttle:6,10'])->name('internet.request-new');
@@ -145,6 +151,21 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
             Route::put('/domains/pricing/{domainPricing}/common-domain', [DomainPricingController::class, 'updateCommonDomain'])
                 ->middleware(['role:Administrator|Technician', 'permission:domain-pricing.manage'])
                 ->name('admin.domains.pricing.common-domain');
+        });
+
+        // Barracuda (staff): list, client detail, sync and the HaloPSA billing comparison (barracuda.billing).
+        Route::prefix('admin/services/barracuda')->middleware(['integration:barracuda', 'role:Administrator|Technician', 'permission:barracuda.view'])->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\BarracudaController::class, 'index'])->name('admin.barracuda.index');
+            Route::post('/sync', [\App\Http\Controllers\Admin\BarracudaController::class, 'sync'])->middleware(['permission:sync.run', 'throttle:6,1'])->name('admin.barracuda.sync');
+            Route::get('/{client}', [\App\Http\Controllers\Admin\BarracudaController::class, 'show'])->whereNumber('client')->name('admin.barracuda.show');
+            Route::post('/{client}/sync', [\App\Http\Controllers\Admin\BarracudaController::class, 'syncClient'])->whereNumber('client')->middleware(['permission:sync.run', 'throttle:12,1'])->name('admin.barracuda.sync.client');
+            Route::middleware(['integration:halo', 'permission:barracuda.billing', 'throttle:30,1'])->group(function () {
+                Route::get('/{client}/halo/lines/{product}', [\App\Http\Controllers\Admin\BarracudaController::class, 'haloLines'])->whereNumber('client')->name('admin.barracuda.halo.lines');
+                Route::put('/{client}/billing/{product}', [\App\Http\Controllers\Admin\BarracudaController::class, 'link'])->whereNumber('client')->name('admin.barracuda.billing.link');
+                Route::delete('/{client}/billing/{product}', [\App\Http\Controllers\Admin\BarracudaController::class, 'unlink'])->whereNumber('client')->name('admin.barracuda.billing.unlink');
+                Route::post('/{client}/billing-refresh', [\App\Http\Controllers\Admin\BarracudaController::class, 'refreshBilling'])->whereNumber('client')->name('admin.barracuda.billing.refresh');
+                Route::post('/{client}/billing/{product}/push', [\App\Http\Controllers\Admin\BarracudaController::class, 'push'])->whereNumber('client')->middleware('throttle:12,1')->name('admin.barracuda.billing.push');
+            });
         });
 
         // Microsoft 365 licensing (staff): list, client detail, sync and the HaloPSA billing comparison (m365.billing).
@@ -239,6 +260,23 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
             Route::post('/disconnect', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'disconnect'])->name('admin.partner.disconnect');
             Route::post('/consent/{client}', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'consent'])->whereNumber('client')->name('admin.partner.consent');
             Route::get('/callback', [\App\Http\Controllers\Admin\MicrosoftLicensingController::class, 'callback'])->name('admin.partner.callback');
+            });
+        });
+        Route::middleware(['throttle:30,1', 'permission:barracuda.manage'])->prefix('settings/barracuda')->group(function () {
+            $c = \App\Http\Controllers\Admin\BarracudaSettingsController::class;
+            Route::post('/', [$c, 'update'])->name('admin.barracuda.settings.update');
+            Route::post('/test', [$c, 'test'])->name('admin.barracuda.settings.test');
+            Route::post('/egd', [$c, 'updateEgd'])->name('admin.barracuda.settings.egd');
+            Route::post('/egd/test', [$c, 'testEgd'])->name('admin.barracuda.settings.egd.test');
+            Route::post('/requests', [$c, 'updateRequests'])->name('admin.barracuda.settings.requests');
+            Route::post('/billing', [$c, 'updateBilling'])->name('admin.barracuda.settings.billing');
+            // Everything below needs the integration switched on; saving settings and the connection tests above do not.
+            Route::middleware('integration:barracuda')->group(function () use ($c) {
+                Route::post('/sync', [$c, 'sync'])->name('admin.barracuda.settings.sync');
+                Route::post('/accounts/{account}/map', [$c, 'map'])->whereNumber('account')->name('admin.barracuda.map');
+                Route::delete('/accounts/{account}/map', [$c, 'clear'])->whereNumber('account')->name('admin.barracuda.clear');
+                Route::post('/egd-accounts/{egd}/map', [$c, 'mapEgd'])->whereNumber('egd')->name('admin.barracuda.egd.map');
+                Route::delete('/egd-accounts/{egd}/map', [$c, 'clearEgd'])->whereNumber('egd')->name('admin.barracuda.egd.clear');
             });
         });
         Route::get('/settings/{area}', [SettingsController::class,'area'])->where('area', '[a-z0-9-]+')->name('admin.settings.area');

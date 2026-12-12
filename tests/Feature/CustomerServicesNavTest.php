@@ -188,6 +188,7 @@ class CustomerServicesNavTest extends TestCase
         Integrations::set('synergy', false);
         Integrations::set('vocus', false);
         Integrations::set('microsoft_partner', false);
+        Integrations::set('barracuda', false);
         $html = $this->html($this->staff('Administrator'));
         $this->assertStringNotContainsString('>Services<', $html);
     }

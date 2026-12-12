@@ -8,6 +8,7 @@
         'sync_itglue' => ['Sync enabled asset types (domains, internet, hosting, SSL) to IT Glue', 'itglue'],
         'sync_microsoft_partner' => ['Sync Microsoft partner customer tenants (Settings > Microsoft Partner)', 'microsoft_partner'],
         'sync_microsoft_365' => ['Sync Microsoft 365 licences and licensed users of mapped client tenants (Services > Microsoft 365)', 'microsoft_partner'],
+        'sync_barracuda' => ['Sync Barracuda accounts, product health, alerts and reports of mapped clients (Services > Barracuda)', 'barracuda'],
     ];
     // Rows of a switched-off integration are hidden; their stored values are untouched (a partial save only merges posted keys).
     $hiddenIntegrations = [];
