@@ -292,6 +292,7 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
             Route::put('/scopes', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'updateScopes'])->name('admin.settings.vocus.scopes');
             Route::get('/plans', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'plans'])->name('admin.settings.vocus.plans');
             Route::post('/plans', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'storePlan'])->name('admin.settings.vocus.plans.store');
+            Route::post('/plans/bulk', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'bulkPlans'])->name('admin.settings.vocus.plans.bulk');
             Route::put('/plans/{plan}', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'updatePlan'])->name('admin.settings.vocus.plans.update');
             Route::delete('/plans/{plan}', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'destroyPlan'])->name('admin.settings.vocus.plans.destroy');
             Route::put('/plan-mapping', [\App\Http\Controllers\Admin\VocusSettingsController::class, 'updateMapping'])->name('admin.settings.vocus.plan-mapping');

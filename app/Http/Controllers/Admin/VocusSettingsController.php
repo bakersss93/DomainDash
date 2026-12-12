@@ -120,6 +120,60 @@ class VocusSettingsController extends Controller
         return response()->json(['deleted' => true]);
     }
 
+    /**
+     * Bulk change for the selected plan rows: activate / deactivate, or set technology / mapping (blank = any).
+     * One request, one transaction, one audit entry listing the plan ids and what each plan changed from.
+     */
+    public function bulkPlans(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids'      => 'required|array|min:1|max:500',
+            'ids.*'    => ['integer', 'distinct', Rule::exists('vocus_plans', 'id')],
+            'action'   => ['required', Rule::in(['activate', 'deactivate', 'set_technology', 'set_mapping'])],
+            'value'    => 'nullable|string|max:40',
+        ], ['ids.*.exists' => 'One or more selected plans no longer exist. Reload the page and try again.']);
+
+        $action = $data['action'];
+        $value  = ($data['value'] ?? '') !== '' ? $data['value'] : null;
+        if ($action === 'set_technology' && $value !== null && ! in_array($value, VocusOptions::PLAN_TECHNOLOGIES, true)) {
+            return response()->json(['message' => 'Choose a valid technology.', 'errors' => ['value' => ['Choose a valid technology.']]], 422);
+        }
+        if ($action === 'set_mapping' && $value !== null && ! array_key_exists($value, VocusOptions::PLAN_MAPPINGS)) {
+            return response()->json(['message' => 'Choose a valid mapping.', 'errors' => ['value' => ['Choose a valid mapping.']]], 422);
+        }
+
+        $field = match ($action) {
+            'activate', 'deactivate' => 'active',
+            'set_technology'         => 'technology',
+            'set_mapping'            => 'mapping',
+        };
+        $new = match ($action) {
+            'activate'   => true,
+            'deactivate' => false,
+            default      => $value,
+        };
+
+        $changed = [];
+        $plans = DB::transaction(function () use ($data, $field, $new, &$changed) {
+            $plans = VocusPlan::whereIn('id', $data['ids'])->orderBy('name')->get();
+            foreach ($plans as $plan) {
+                if ($plan->{$field} !== $new) {
+                    $changed[$plan->plan_id] = $plan->{$field};
+                    $plan->update([$field => $new]);
+                }
+            }
+
+            return $plans;
+        });
+
+        AuditLogger::logSystem('vocus.plan.bulk_update', 'Vocus plans bulk update (' . $action . '): ' . count($changed) . ' of ' . $plans->count() . ' plan(s) changed.', ['service' => 'vocus', 'function' => 'settings-plans'], [
+            'old_values' => [$field => $changed],
+            'new_values' => ['action' => $action, $field => $new, 'plan_ids' => array_keys($changed), 'selected_ids' => array_map('intval', $data['ids'])],
+        ]);
+
+        return response()->json(['changed' => count($changed), 'plans' => $plans->map->toFormArray()->values()]);
+    }
+
     // ----- plan mapping, named tiers ---------------------------------------------------------
 
     /** Account mapping that decides which plans the order forms offer (Tagged or Default Map). */

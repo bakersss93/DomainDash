@@ -14,7 +14,7 @@ Billing is configured at **Admin > Settings > HaloPSA > Billing**. Each internet
 ## Before you start
 
 1. Complete the [HaloPSA connection](/support/help/integrations/halopsa-connection) and client mapping.
-2. Link **every Vocus plan to a Halo item**: **Admin > Settings > Vocus Wholesale > Plans > Manage plans**, then open the Halo item picker from a plan row. See [Vocus plans](/support/help/integrations/vocus-plans-and-ordering).
+2. Link **every Vocus plan to a Halo item**: **Admin > Settings > Vocus Wholesale > Plans**, then Edit a plan and use **Link item** next to HaloPSA item. See [Vocus plans](/support/help/integrations/vocus-plans-and-ordering).
 
 ## Agreements card
 

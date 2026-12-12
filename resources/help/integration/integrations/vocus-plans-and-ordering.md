@@ -11,14 +11,23 @@ All of these are under **Admin > Settings > Vocus Wholesale**.
 
 ## Plans tab
 
-Select **Manage plans**. The window explains: one row per Vocus Plan ID (the PlanID sent to Vocus), with prices in AUD per month that can differ by technology. The cost and sell price are copied onto each service when it is ordered. Customers only ever see the sell price.
+Every plan is listed directly on the Plans tab: one row per Vocus Plan ID (the PlanID sent to Vocus), with prices in AUD per month that can differ by technology. The cost and sell price are copied onto each service when it is ordered. Customers only ever see the sell price.
 
-To add a plan fill in **Plan ID**, **Display name**, **Technology**, **Mapping**, **Speed tier**, **Download Mbps** and **Upload Mbps**, **Cost** and **Sell**, tick the **scopes** it applies to (none ticked means all), and keep **Active (offered on order forms)** ticked. Select **Add plan**.
+Use **Search**, **Technology**, **Mapping** and **Status** to filter the list, and select a column heading to sort. Select **Edit** on a row to open the plan in a window with every field (Plan ID, Display name, Technology, Mapping, Speed tier, Download and Upload Mbps, Cost, Sell, the scopes it applies to, the HaloPSA item and **Active**). Select **Add plan** to create one, and **Delete** inside the edit window to remove one (existing services keep their recorded plan and prices).
+
+### Changing several plans at once
+
+Tick the box at the start of each row (the box in the heading selects every row on the current page; **Select all N matching** selects every filtered row). A bar shows **N selected** with these actions:
+
+- **Activate** / **Deactivate**: inactive plans are no longer offered on order, transfer and qualification forms. Existing services keep their plan.
+- **Set technology...** / **Set mapping...**: set (or clear) the value on every selected plan.
+
+Each action asks for confirmation, makes one change for all selected plans and is recorded as one audit entry listing the plans.
 
 - **Account mapping**: order and transfer forms offer only plans on this mapping. Plans with no mapping are always offered.
 - **Import Vocus plan sheet**: upload the Vocus "RC Bundles PlanID" sheet (.xlsx or .csv, up to 2 MB), **Preview** the changes, then **Apply import**. Existing plans only get technology, mapping and speed updated.
 - **Named tier speeds**: set the speeds for tiers Vocus names rather than numbers (for example Home Fast).
-- **Halo item**: link each plan to a HaloPSA item (needed for [billing](/support/help/integrations/halopsa-billing)). One item may serve many plans.
+- **Halo item**: in the Edit window, use **Link item** to link each plan to a HaloPSA item (needed for [billing](/support/help/integrations/halopsa-billing)). One item may serve many plans.
 
 Download and upload speeds are used to hide plans a copper line cannot support.
 

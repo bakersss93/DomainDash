@@ -13,6 +13,7 @@
             'scopes' => route('admin.settings.vocus.scopes'),
             'plans'  => route('admin.settings.vocus.plans.store'),
             'plan'   => url('/admin/settings/vocus/plans'),
+            'bulk'   => route('admin.settings.vocus.plans.bulk'),
             'mapping' => route('admin.settings.vocus.plan-mapping'),
             'tiers'  => route('admin.settings.vocus.named-tiers'),
             'importPreview' => route('admin.settings.vocus.plans.import.preview'),
@@ -37,92 +38,6 @@
     <x-slot:footer>
         <button type="button" class="ui-btn ui-btn--ghost" data-modal-close>Close</button>
         <button type="button" id="vo-scope-save" class="ui-btn ui-btn--primary">Save scopes</button>
-    </x-slot:footer>
-</x-ui.modal>
-
-{{-- Plans --}}
-<x-ui.modal id="vocus-plans-modal" title="Vocus plans" size="lg">
-    <div style="padding:16px 20px;">
-        <p style="font-size:13px;color:var(--dd-text-soft);margin:0 0 12px;">One row per Vocus Plan ID (the PlanID sent to Vocus). Prices are AUD per month and can differ by technology. The cost and sell price are copied onto each service when it is ordered; clients only ever see the sell price.</p>
-
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;padding:12px;border:1px solid var(--dd-border);border-radius:8px;">
-            <div style="min-width:200px;">
-                <label for="vo-mapping" style="{{ $__lbl }}">Account mapping</label>
-                <select id="vo-mapping" class="dd-input" style="width:100%;" aria-describedby="vo-mapping-hint"></select>
-            </div>
-            <p id="vo-mapping-hint" style="flex:1;min-width:220px;font-size:12px;color:var(--dd-text-soft);margin:0;">Order and transfer forms offer only plans on this mapping (plans with no mapping are always offered). Saves when changed.</p>
-            <button type="button" id="vo-import-open" class="ui-btn ui-btn--secondary ui-btn--sm">Import Vocus plan sheet</button>
-        </div>
-        <p id="vo-mapping-msg" role="alert" style="font-size:12px;margin:0 0 8px;min-height:1em;"></p>
-
-        <section id="vo-import" hidden aria-labelledby="vo-import-title" style="margin-bottom:16px;padding:12px;border:1px solid var(--dd-border);border-radius:8px;">
-            <h3 id="vo-import-title" style="font-size:14px;font-weight:600;margin:0 0 6px;">Import Vocus plan sheet</h3>
-            <p style="font-size:12px;color:var(--dd-text-soft);margin:0 0 10px;">Upload the Vocus "RC Bundles PlanID" sheet (.xlsx or .csv, up to 2 MB). Only the left table is read (PlanID, ProductID, Technology, Mapping, LineSpeed). Existing plans only get technology, mapping and speed updated; their name, prices and active flag are never changed. New plans are added inactive with prices of $0.00 for you to price and activate.</p>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
-                <div><label for="vo-import-file" style="{{ $__lbl }}">Sheet</label><input id="vo-import-file" type="file" accept=".xlsx,.csv" class="dd-input"></div>
-                <label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input id="vo-import-only" type="checkbox"> <span id="vo-import-only-label">Only import Default Map rows</span></label>
-                <button type="button" id="vo-import-preview" class="ui-btn ui-btn--secondary ui-btn--sm">Preview</button>
-            </div>
-            <div id="vo-import-result" hidden style="margin-top:12px;">
-                <p id="vo-import-counts" style="font-size:13px;font-weight:500;margin:0 0 8px;"></p>
-                <div style="overflow-x:auto;"><table class="dd-services-table" style="width:100%;font-size:12px;"><thead><tr><th>Change</th><th>Plan ID</th><th>Technology</th><th>Mapping</th><th>Line speed</th><th>Mbps</th></tr></thead><tbody id="vo-import-sample"></tbody></table></div>
-                <ul id="vo-import-warnings" style="font-size:12px;color:var(--dd-text-soft);margin:8px 0 0;padding-left:18px;"></ul>
-                <div style="display:flex;gap:8px;margin-top:10px;">
-                    <button type="button" id="vo-import-apply" class="ui-btn ui-btn--primary ui-btn--sm">Apply import</button>
-                    <button type="button" id="vo-import-cancel" class="ui-btn ui-btn--ghost ui-btn--sm">Cancel</button>
-                </div>
-            </div>
-            <p id="vo-import-msg" role="alert" style="font-size:12px;margin:10px 0 0;min-height:1em;"></p>
-        </section>
-
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px;">
-            <div style="flex:1;min-width:160px;"><label for="vo-f-q" style="{{ $__lbl }}">Search</label><input id="vo-f-q" type="search" class="dd-input" style="width:100%;" placeholder="Plan ID or name" autocomplete="off"></div>
-            <div><label for="vo-f-tech" style="{{ $__lbl }}">Technology</label><select id="vo-f-tech" class="dd-input"></select></div>
-            <div><label for="vo-f-map" style="{{ $__lbl }}">Mapping</label><select id="vo-f-map" class="dd-input"></select></div>
-            <p id="vo-f-count" style="font-size:12px;color:var(--dd-text-soft);margin:0 0 8px;" aria-live="polite"></p>
-        </div>
-        <div style="overflow:auto;max-height:340px;margin-bottom:16px;">
-            <table class="dd-services-table" style="width:100%;font-size:13px;">
-                <thead><tr id="vo-plan-head"></tr></thead>
-                <tbody id="vo-plan-rows"></tbody>
-            </table>
-        </div>
-        <form id="vo-plan-form" novalidate style="border-top:1px solid var(--dd-border);padding-top:14px;">
-            <h3 id="vo-plan-form-title" style="font-size:14px;font-weight:600;margin:0 0 10px;">Add plan</h3>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
-                <div><label for="vo-p-id" style="{{ $__lbl }}">Plan ID</label><input id="vo-p-id" class="dd-input" style="width:100%;font-family:monospace;" maxlength="30" required></div>
-                <div><label for="vo-p-name" style="{{ $__lbl }}">Display name</label><input id="vo-p-name" class="dd-input" style="width:100%;" maxlength="100" required></div>
-                <div><label for="vo-p-tech" style="{{ $__lbl }}">Technology</label><select id="vo-p-tech" class="dd-input" style="width:100%;"></select></div>
-                <div><label for="vo-p-map" style="{{ $__lbl }}">Mapping</label><select id="vo-p-map" class="dd-input" style="width:100%;"></select></div>
-                <div><label for="vo-p-speed" style="{{ $__lbl }}">Speed tier</label><input id="vo-p-speed" class="dd-input" style="width:100%;" maxlength="40" placeholder="e.g. 100/20 or Home Fast"></div>
-                <div><label for="vo-p-dl" style="{{ $__lbl }}">Download Mbps</label><input id="vo-p-dl" class="dd-input" style="width:100%;" inputmode="numeric" placeholder="e.g. 100" aria-describedby="vo-p-speed-hint"></div>
-                <div><label for="vo-p-ul" style="{{ $__lbl }}">Upload Mbps</label><input id="vo-p-ul" class="dd-input" style="width:100%;" inputmode="numeric" placeholder="e.g. 20"></div>
-                <div><label for="vo-p-cost" style="{{ $__lbl }}">Cost (AUD / month)</label><input id="vo-p-cost" class="dd-input" style="width:100%;" inputmode="decimal" placeholder="0.00" required></div>
-                <div><label for="vo-p-sell" style="{{ $__lbl }}">Sell (AUD / month)</label><input id="vo-p-sell" class="dd-input" style="width:100%;" inputmode="decimal" placeholder="0.00" required></div>
-            </div>
-            <p id="vo-p-speed-hint" style="font-size:12px;color:var(--dd-text-soft);margin:8px 0 0;">Technology and mapping filter which plans the order forms offer (blank = offered for every technology / mapping). Download and upload Mbps (1 to 10000) are used to hide and refuse plans a copper line (FTTN, FTTB, FTTC) cannot carry. Left blank they are filled from a speed tier like "100/20" or a named tier (below); a plan with no speed is never restricted.</p>
-            <fieldset style="border:0;margin:12px 0 0;padding:0;">
-                <legend style="{{ $__lbl }}">Applies to scopes (none ticked = all scopes)</legend>
-                <div id="vo-p-scopes" style="display:flex;gap:16px;flex-wrap:wrap;"></div>
-            </fieldset>
-            <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;"><input id="vo-p-active" type="checkbox" checked> Active (offered on order forms)</label>
-            <p id="vo-plan-msg" role="alert" style="font-size:12px;margin:10px 0 0;min-height:1em;"></p>
-            <div style="display:flex;gap:8px;margin-top:8px;">
-                <button type="submit" id="vo-plan-save" class="ui-btn ui-btn--primary ui-btn--sm">Add plan</button>
-                <button type="button" id="vo-plan-cancel" class="ui-btn ui-btn--ghost ui-btn--sm" style="display:none;">Cancel edit</button>
-            </div>
-        </form>
-
-        <details style="border-top:1px solid var(--dd-border);margin-top:16px;padding-top:12px;">
-            <summary style="font-size:14px;font-weight:600;cursor:pointer;">Named tier speeds</summary>
-            <p style="font-size:12px;color:var(--dd-text-soft);margin:8px 0;">Vocus names some tiers instead of giving a speed (Home Fast ...). These defaults follow NBN's published tiers and can be edited. Leave both blank when the speed is not known. Applied to the sheet import and to plans saved with a named speed tier and no Mbps.</p>
-            <div id="vo-tiers" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;"></div>
-            <p id="vo-tier-msg" role="alert" style="font-size:12px;margin:10px 0 0;min-height:1em;"></p>
-            <button type="button" id="vo-tier-save" class="ui-btn ui-btn--secondary ui-btn--sm" style="margin-top:6px;">Save tier speeds</button>
-        </details>
-    </div>
-    <x-slot:footer>
-        <button type="button" class="ui-btn ui-btn--ghost" data-modal-close>Close</button>
     </x-slot:footer>
 </x-ui.modal>
 
@@ -197,16 +112,19 @@
         }).catch(function () { say(scopeMsg, 'Could not reach the server.'); });
     });
 
-    // ---- plans
+    // ---- plans (on-page table, modal editor, bulk actions)
     function $(id) { return document.getElementById(id); }
     var plans = data.plans.slice();
     var rows = $('vo-plan-rows');
-    var planMsg = $('vo-plan-msg');
+    var planMsg = $('vo-plan-msg'), formMsg = $('vo-plan-form-msg');
     var editing = null;
     var scopeBox = $('vo-p-scopes');
-    var techNames = data.technologies;
     var mapLabel = function (k) { return k ? (data.mappings[k] || k) : '-'; };
-    var sort = { key: 'name', dir: 1 };
+    var sort = { key: 'name', dir: 1 }, page = 1, PER = 15;
+    var selected = {}; // plan id -> true (kept across filters and pages)
+    var lastOpener = null;
+    function openModal(id, opener) { var m = $(id); lastOpener = opener || null; m.__returnFocus = opener || null; m.style.display = 'flex'; var d = m.querySelector('[role="dialog"]'); if (d) { d.focus(); } }
+    function closeModal(id) { var m = $(id); m.style.display = 'none'; if (m.__returnFocus && m.__returnFocus.focus) { m.__returnFocus.focus(); } }
     Object.keys(data.scopes).forEach(function (key) {
         var label = el('label', null, { style: 'display:flex;align-items:center;gap:6px;font-size:13px;' });
         label.appendChild(el('input', null, { type: 'checkbox', value: key }));
@@ -215,10 +133,10 @@
     });
     function fillSelect(sel, items, blankLabel) {
         sel.textContent = '';
-        sel.appendChild(el('option', blankLabel, { value: '' }));
+        if (blankLabel !== null) { sel.appendChild(el('option', blankLabel, { value: '' })); }
         items.forEach(function (it) { sel.appendChild(el('option', it[1], { value: it[0] })); });
     }
-    var techItems = techNames.map(function (t) { return [t, t]; });
+    var techItems = data.technologies.map(function (t) { return [t, t]; });
     var mapItems = Object.keys(data.mappings).map(function (k) { return [k, data.mappings[k]]; });
     fillSelect($('vo-f-tech'), techItems, 'All technologies');
     fillSelect($('vo-f-map'), mapItems, 'All mappings');
@@ -240,102 +158,147 @@
 
     function money(v) { return '$' + Number(v).toFixed(2); }
     var columns = [
-        ['plan_id', 'Plan ID'], ['name', 'Name'], ['technology', 'Technology'], ['mapping', 'Mapping'], ['speed_tier', 'Speed'],
-        ['download_mbps', 'Down / Up Mbps'], ['scopes', 'Scopes'], ['cost_price', 'Cost'], ['sell_price', 'Sell'], ['halo_item_name', 'Halo item'], ['active', 'Active'],
+        ['plan_id', 'Plan ID'], ['name', 'Name'], ['technology', 'Technology'], ['speed_tier', 'Speed'], ['mapping', 'Mapping'],
+        ['halo_item_name', 'Halo item'], ['cost_price', 'Cost'], ['sell_price', 'Sell'], ['active', 'Status'],
     ];
     function sortValue(p, key) {
-        if (key === 'scopes') { return p.scopes.join(','); }
         if (key === 'cost_price' || key === 'sell_price') { return Number(p[key]); }
-        if (key === 'download_mbps') { return p.download_mbps || 0; }
+        if (key === 'speed_tier') { return p.download_mbps || 0; }
         if (key === 'active') { return p.active ? 1 : 0; }
         if (key === 'halo_item_name') { return (p.halo_item_name || '~').toLowerCase(); }
         return (p[key] || '').toString().toLowerCase();
     }
+    var headCb = null;
     function drawHead() {
         var head = $('vo-plan-head');
         head.textContent = '';
+        var th0 = el('th', null, { scope: 'col', style: 'width:2.5rem;' });
+        headCb = el('input', null, { type: 'checkbox', 'aria-label': 'Select all plans on this page' });
+        headCb.addEventListener('change', function () {
+            pageRows().forEach(function (p) { if (headCb.checked) { selected[p.id] = true; } else { delete selected[p.id]; } });
+            drawPlans();
+        });
+        th0.appendChild(headCb); head.appendChild(th0);
         columns.forEach(function (c) {
             var th = el('th', null, { scope: 'col', 'aria-sort': sort.key === c[0] ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none' });
             if (c[0] === 'cost_price' || c[0] === 'sell_price') { th.style.textAlign = 'right'; }
-            var b = el('button', c[1] + (sort.key === c[0] ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''), { type: 'button', 'class': 'ui-btn ui-btn--ghost ui-btn--sm', style: 'font-weight:inherit;padding:0 2px;' });
-            b.addEventListener('click', function () { sort = { key: c[0], dir: sort.key === c[0] ? -sort.dir : 1 }; drawPlans(); });
+            var b = el('button', c[1] + (sort.key === c[0] ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''), { type: 'button', 'class': 'ui-btn ui-btn--ghost ui-btn--sm', style: 'font-weight:inherit;padding:0 2px;text-transform:inherit;letter-spacing:inherit;' });
+            b.addEventListener('click', function () { sort = { key: c[0], dir: sort.key === c[0] ? -sort.dir : 1 }; page = 1; drawPlans(); });
             th.appendChild(b); head.appendChild(th);
         });
-        head.appendChild(el('th', null, { 'aria-label': 'Actions' }));
+        head.appendChild(el('th', 'Actions', { scope: 'col', 'class': 'dd-mt__actions-col' }));
     }
-    function visiblePlans() {
-        var q = $('vo-f-q').value.trim().toLowerCase(), t = $('vo-f-tech').value, m = $('vo-f-map').value;
+    function filtered() {
+        var q = $('vo-f-q').value.trim().toLowerCase(), t = $('vo-f-tech').value, m = $('vo-f-map').value, a = $('vo-f-active').value;
         return plans.filter(function (p) {
-            return (!t || p.technology === t) && (!m || p.mapping === m)
-                && (!q || p.plan_id.toLowerCase().indexOf(q) !== -1 || p.name.toLowerCase().indexOf(q) !== -1);
+            return (!t || p.technology === t) && (!m || p.mapping === m) && (a === '' || (p.active ? '1' : '0') === a)
+                && (!q || p.plan_id.toLowerCase().indexOf(q) !== -1 || p.name.toLowerCase().indexOf(q) !== -1 || (p.halo_item_name || '').toLowerCase().indexOf(q) !== -1);
         }).sort(function (a, b) {
             var x = sortValue(a, sort.key), y = sortValue(b, sort.key);
             return (x < y ? -1 : x > y ? 1 : a.plan_id.localeCompare(b.plan_id)) * sort.dir;
         });
     }
+    function pageRows() { var l = filtered(); var pages = Math.max(1, Math.ceil(l.length / PER)); if (page > pages) { page = pages; } return l.slice((page - 1) * PER, page * PER); }
+    function selIds() { return Object.keys(selected).map(Number).filter(function (id) { return plans.some(function (p) { return p.id === id; }); }); }
+    function drawBulk(list) {
+        var ids = selIds(), bar = $('vo-bulk');
+        bar.hidden = ids.length === 0;
+        bar.style.display = ids.length ? 'flex' : 'none';
+        var hidden = ids.filter(function (id) { return !list.some(function (p) { return p.id === id; }); }).length;
+        $('vo-bulk-count').textContent = ids.length + ' selected' + (hidden ? ' (' + hidden + ' hidden by filters)' : '');
+        var all = $('vo-bulk-all');
+        var notSel = list.filter(function (p) { return !selected[p.id]; }).length;
+        all.hidden = notSel === 0;
+        all.textContent = 'Select all ' + list.length + ' matching';
+    }
     function drawPlans() {
         drawHead();
         rows.textContent = '';
-        var list = visiblePlans();
+        var list = filtered();
+        var pages = Math.max(1, Math.ceil(list.length / PER)); if (page > pages) { page = pages; }
+        var shown = list.slice((page - 1) * PER, page * PER);
         $('vo-f-count').textContent = list.length + ' of ' + plans.length + ' plans';
-        if (!list.length) {
-            var tr = el('tr'); var td = el('td', plans.length ? 'No plans match the filters.' : 'No plans yet. Add one below or import the Vocus sheet.', { colspan: '12', style: 'text-align:center;padding:16px;color:var(--dd-text-soft);' });
+        $('vo-page-range').textContent = list.length ? ((page - 1) * PER + 1) + '-' + Math.min(page * PER, list.length) + ' of ' + list.length : '0 of 0';
+        $('vo-page-prev').disabled = page <= 1; $('vo-page-next').disabled = page >= pages;
+        if (!shown.length) {
+            var tr = el('tr'); var td = el('td', plans.length ? 'No plans match the filters.' : 'No plans yet. Add one or import the Vocus sheet.', { colspan: '11', style: 'text-align:center;padding:16px;color:var(--dd-text-soft);' });
             tr.appendChild(td); rows.appendChild(tr);
         }
-        list.forEach(function (p) {
-            var tr = el('tr');
-            tr.appendChild(el('td', p.plan_id, { style: 'font-family:monospace;' }));
+        shown.forEach(function (p) {
+            var tr = el('tr', null, { 'class': 'dd-mt__row' + (p.active ? '' : ' dd-mt__row--off'), 'data-plan': p.id });
+            var c0 = el('td');
+            var cb = el('input', null, { type: 'checkbox', 'aria-label': 'Select plan ' + p.plan_id });
+            cb.checked = !!selected[p.id];
+            cb.addEventListener('change', function () { if (cb.checked) { selected[p.id] = true; } else { delete selected[p.id]; } syncSel(); });
+            c0.appendChild(cb); tr.appendChild(c0);
+            tr.appendChild(el('td', p.plan_id, { style: 'font-family:monospace;white-space:nowrap;' }));
             tr.appendChild(el('td', p.name));
             tr.appendChild(el('td', p.technology || 'Any'));
-            tr.appendChild(el('td', mapLabel(p.mapping)));
-            tr.appendChild(el('td', p.speed_tier || '-'));
-            tr.appendChild(el('td', (p.download_mbps || p.upload_mbps) ? ('↓' + (p.download_mbps || '?') + ' / ↑' + (p.upload_mbps || '?')) : 'not set', (p.download_mbps || p.upload_mbps) ? {} : { style: 'color:var(--dd-text-soft);' }));
-            tr.appendChild(el('td', p.scopes.length ? p.scopes.join(', ') : 'All'));
+            var sp = el('td', null, { style: 'white-space:nowrap;' }); sp.appendChild(el('span', p.speed_tier || '-'));
+            if (p.download_mbps || p.upload_mbps) { sp.appendChild(el('div', '↓' + (p.download_mbps || '?') + ' / ↑' + (p.upload_mbps || '?') + ' Mbps', { 'class': 'dd-mt__muted', style: 'font-size:11px;' })); }
+            tr.appendChild(sp);
+            tr.appendChild(el('td', mapLabel(p.mapping), { style: 'white-space:nowrap;' }));
+            tr.appendChild(el('td', p.halo_item_id ? (p.halo_item_name || ('Item #' + p.halo_item_id)) : 'Not linked', p.halo_item_id ? {} : { 'class': 'dd-mt__muted' }));
             tr.appendChild(el('td', money(p.cost_price), { style: 'text-align:right;' }));
             tr.appendChild(el('td', money(p.sell_price), { style: 'text-align:right;' }));
-            var itemCell = el('td', null, { style: 'white-space:nowrap;' });
-            if (p.halo_item_id) { itemCell.appendChild(el('span', p.halo_item_name || ('Item #' + p.halo_item_id), { style: 'margin-right:6px;' })); }
-            else { itemCell.appendChild(el('span', 'Not linked', { style: 'margin-right:6px;color:var(--dd-text-soft);' })); }
-            var linkBtn = el('button', p.halo_item_id ? 'Change' : 'Link', { type: 'button', 'class': 'ui-btn ui-btn--ghost ui-btn--sm', 'data-modal-open': 'halo-item-modal', 'aria-label': (p.halo_item_id ? 'Change' : 'Link') + ' HaloPSA item for plan ' + p.plan_id });
-            linkBtn.addEventListener('click', function () { openItemPicker(p); });
-            itemCell.appendChild(linkBtn);
-            tr.appendChild(itemCell);
-            tr.appendChild(el('td', p.active ? 'Yes' : 'No'));
-            var actions = el('td', null, { style: 'white-space:nowrap;' });
+            var st = el('td'); st.appendChild(el('span', p.active ? 'Active' : 'Inactive', { 'class': 'ui-badge ' + (p.active ? 'ui-badge--success' : 'ui-badge--neutral') })); tr.appendChild(st);
+            var actions = el('td', null, { 'class': 'dd-mt__actions-cell' });
             var ed = el('button', 'Edit', { type: 'button', 'class': 'ui-btn ui-btn--ghost ui-btn--sm', 'aria-label': 'Edit plan ' + p.plan_id });
-            ed.addEventListener('click', function () { startEdit(p); });
-            var del = el('button', 'Delete', { type: 'button', 'class': 'ui-btn ui-btn--ghost ui-btn--sm', 'aria-label': 'Delete plan ' + p.plan_id });
-            del.addEventListener('click', function () {
-                if (!window.confirm('Delete plan ' + p.plan_id + '? Existing services keep their recorded plan and prices.')) { return; }
-                api('DELETE', data.urls.plan + '/' + p.id).then(function (r) {
-                    if (r.ok) { plans = plans.filter(function (x) { return x.id !== p.id; }); if (editing === p.id) { resetForm(); } drawPlans(); say(planMsg, 'Plan deleted.', true); }
-                    else { say(planMsg, firstError(r.json, r.status)); }
-                }).catch(function () { say(planMsg, 'Could not reach the server.'); });
-            });
-            actions.appendChild(ed); actions.appendChild(del); tr.appendChild(actions);
+            ed.addEventListener('click', function () { startEdit(p, ed); });
+            actions.appendChild(ed); tr.appendChild(actions);
             rows.appendChild(tr);
         });
+        syncSel(list, shown);
     }
-    ['vo-f-q', 'vo-f-tech', 'vo-f-map'].forEach(function (id) { $(id).addEventListener(id === 'vo-f-q' ? 'input' : 'change', drawPlans); });
+    function syncSel(list, shown) {
+        list = list || filtered(); shown = shown || pageRows();
+        var n = shown.filter(function (p) { return selected[p.id]; }).length;
+        if (headCb) { headCb.checked = shown.length > 0 && n === shown.length; headCb.indeterminate = n > 0 && n < shown.length; }
+        drawBulk(list);
+    }
+    ['vo-f-q', 'vo-f-tech', 'vo-f-map', 'vo-f-active'].forEach(function (id) { $(id).addEventListener(id === 'vo-f-q' ? 'input' : 'change', function () { page = 1; drawPlans(); }); });
+    $('vo-page-prev').addEventListener('click', function () { page -= 1; drawPlans(); });
+    $('vo-page-next').addEventListener('click', function () { page += 1; drawPlans(); });
+    $('vo-bulk-all').addEventListener('click', function () { filtered().forEach(function (p) { selected[p.id] = true; }); drawPlans(); });
+    $('vo-bulk-clear').addEventListener('click', function () { selected = {}; drawPlans(); });
+
+    // edit / add dialog
     function resetForm() {
         editing = null;
         ['vo-p-id', 'vo-p-name', 'vo-p-speed', 'vo-p-dl', 'vo-p-ul', 'vo-p-cost', 'vo-p-sell'].forEach(function (id) { $(id).value = ''; });
         $('vo-p-tech').value = ''; $('vo-p-map').value = '';
         $('vo-p-active').checked = true;
         Array.prototype.forEach.call(scopeBox.querySelectorAll('input'), function (c) { c.checked = false; });
-        $('vo-plan-form-title').textContent = 'Add plan'; $('vo-plan-save').textContent = 'Add plan'; $('vo-plan-cancel').style.display = 'none';
+        $('vo-plan-delete').hidden = true; $('vo-p-halo-btn').hidden = true; $('vo-p-halo').textContent = 'Save the plan first, then link a HaloPSA item.';
+        say(formMsg, '');
     }
-    function startEdit(p) {
-        editing = p.id;
+    function haloLine(p) {
+        $('vo-p-halo').textContent = p.halo_item_id ? (p.halo_item_name || ('Item #' + p.halo_item_id)) : 'Not linked';
+        $('vo-p-halo-btn').textContent = p.halo_item_id ? 'Change' : 'Link item'; $('vo-p-halo-btn').hidden = false;
+    }
+    $('vo-add-plan').addEventListener('click', function (e) {
+        resetForm(); $('vocus-plan-modal-title').textContent = 'Add plan'; $('vo-plan-save').textContent = 'Add plan';
+        openModal('vocus-plan-modal', e.currentTarget); $('vo-p-id').focus();
+    });
+    function startEdit(p, opener) {
+        resetForm(); editing = p.id;
         $('vo-p-id').value = p.plan_id; $('vo-p-name').value = p.name; $('vo-p-speed').value = p.speed_tier || '';
         $('vo-p-tech').value = p.technology || ''; $('vo-p-map').value = p.mapping || '';
         $('vo-p-dl').value = p.download_mbps || ''; $('vo-p-ul').value = p.upload_mbps || '';
         $('vo-p-cost').value = p.cost_price; $('vo-p-sell').value = p.sell_price; $('vo-p-active').checked = !!p.active;
         Array.prototype.forEach.call(scopeBox.querySelectorAll('input'), function (c) { c.checked = p.scopes.indexOf(c.value) !== -1; });
-        $('vo-plan-form-title').textContent = 'Edit plan ' + p.plan_id; $('vo-plan-save').textContent = 'Save changes'; $('vo-plan-cancel').style.display = '';
-        $('vo-p-id').focus();
+        $('vocus-plan-modal-title').textContent = 'Edit plan ' + p.plan_id; $('vo-plan-save').textContent = 'Save changes';
+        $('vo-plan-delete').hidden = false; haloLine(p);
+        openModal('vocus-plan-modal', opener); $('vo-p-name').focus();
     }
-    $('vo-plan-cancel').addEventListener('click', function () { resetForm(); say(planMsg, ''); });
+    $('vo-plan-delete').addEventListener('click', function () {
+        var p = plans.filter(function (x) { return x.id === editing; })[0];
+        if (!p || !window.confirm('Delete plan ' + p.plan_id + '? Existing services keep their recorded plan and prices.')) { return; }
+        api('DELETE', data.urls.plan + '/' + p.id).then(function (r) {
+            if (r.ok) { plans = plans.filter(function (x) { return x.id !== p.id; }); delete selected[p.id]; closeModal('vocus-plan-modal'); drawPlans(); say(planMsg, 'Plan deleted.', true); }
+            else { say(formMsg, firstError(r.json, r.status)); }
+        }).catch(function () { say(formMsg, 'Could not reach the server.'); });
+    });
     $('vo-plan-form').addEventListener('submit', function (e) {
         e.preventDefault();
         var body = {
@@ -347,11 +310,43 @@
         };
         var req = editing === null ? api('POST', data.urls.plans, body) : api('PUT', data.urls.plan + '/' + editing, body);
         req.then(function (r) {
-            if (!r.ok) { say(planMsg, firstError(r.json, r.status)); return; }
+            if (!r.ok) { say(formMsg, firstError(r.json, r.status)); return; }
             var saved = r.json.plan;
             plans = plans.filter(function (x) { return x.id !== saved.id; }).concat([saved]);
-            resetForm(); drawPlans(); say(planMsg, 'Plan saved.', true);
-        }).catch(function () { say(planMsg, 'Could not reach the server.'); });
+            closeModal('vocus-plan-modal'); drawPlans(); say(planMsg, 'Plan ' + saved.plan_id + ' saved.', true);
+        }).catch(function () { say(formMsg, 'Could not reach the server.'); });
+    });
+
+    // bulk actions
+    var bulk = { action: null };
+    var bulkText = { activate: 'Activate', deactivate: 'Deactivate', set_technology: 'Set the technology of', set_mapping: 'Set the mapping of' };
+    Array.prototype.forEach.call(document.querySelectorAll('#vo-bulk [data-bulk]'), function (b) {
+        b.addEventListener('click', function () {
+            var ids = selIds(); if (!ids.length) { return; }
+            bulk.action = b.getAttribute('data-bulk');
+            var wrap = $('vo-bulk-value-wrap'), sel = $('vo-bulk-value');
+            wrap.hidden = bulk.action.indexOf('set_') !== 0;
+            if (bulk.action === 'set_technology') { fillSelect(sel, techItems, 'Any technology (clear)'); $('vo-bulk-value-label').textContent = 'Technology'; }
+            if (bulk.action === 'set_mapping') { fillSelect(sel, mapItems, 'Any mapping (clear)'); $('vo-bulk-value-label').textContent = 'Mapping'; }
+            $('vo-bulk-text').textContent = bulkText[bulk.action] + ' ' + ids.length + ' selected plan' + (ids.length === 1 ? '' : 's') + '?'
+                + (bulk.action === 'deactivate' ? ' Deactivated plans are no longer offered on order forms; existing services keep their plan.' : '');
+            $('vo-bulk-confirm').textContent = bulk.action === 'activate' ? 'Activate' : bulk.action === 'deactivate' ? 'Deactivate' : 'Apply';
+            say($('vo-bulk-msg'), '');
+            openModal('vocus-bulk-modal', b); $('vo-bulk-confirm').focus();
+        });
+    });
+    $('vo-bulk-confirm').addEventListener('click', function () {
+        var btn = this; btn.disabled = true;
+        var body = { ids: selIds(), action: bulk.action };
+        if (bulk.action.indexOf('set_') === 0) { body.value = $('vo-bulk-value').value; }
+        api('POST', data.urls.bulk, body).then(function (r) {
+            btn.disabled = false;
+            if (!r.ok) { say($('vo-bulk-msg'), firstError(r.json, r.status)); return; }
+            var byId = {}; r.json.plans.forEach(function (p) { byId[p.id] = p; });
+            plans = plans.map(function (p) { return byId[p.id] || p; });
+            closeModal('vocus-bulk-modal'); selected = {}; drawPlans();
+            say(planMsg, r.json.changed + ' of ' + r.json.plans.length + ' selected plan(s) updated.', true);
+        }).catch(function () { btn.disabled = false; say($('vo-bulk-msg'), 'Could not reach the server.'); });
     });
     drawPlans();
 
@@ -428,10 +423,12 @@
             var saved = r.json.plan;
             plans = plans.map(function (x) { return x.id === saved.id ? saved : x; });
             drawPlans();
+            if (editing === saved.id) { haloLine(saved); }
             $('halo-item-modal').style.display = 'none';
             say(planMsg, doneText + (r.json.queued_services ? ' ' + r.json.queued_services + ' service(s) queued for a Halo update.' : ''), true);
         }).catch(function () { say(hiMsg, 'Could not reach the server.'); });
     }
+    $('vo-p-halo-btn').addEventListener('click', function () { var p = plans.filter(function (x) { return x.id === editing; })[0]; if (p) { openItemPicker(p); } });
     function hiPick(it) { hiSave(it.id, 'Plan linked to Halo item "' + it.name + '".'); }
     $('hi-unlink').addEventListener('click', function () { hiSave(null, 'Halo item unlinked.'); });
     $('hi-q').addEventListener('input', function () { clearTimeout(hi.timer); hi.timer = setTimeout(function () { hiLoad(false); }, 250); });
