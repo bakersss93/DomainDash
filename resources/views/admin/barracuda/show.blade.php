@@ -48,7 +48,7 @@
                     @forelse ($billingRows as $r)
                         @php [$sl, $sv] = $statusLabels[$r['status']] ?? [$r['status'], 'neutral']; $link = $r['link']; @endphp
                         <tr>
-                            <td><strong>{{ $r['name'] }}</strong>@if ($r['trial']) <x-ui.badge variant="info">Trial</x-ui.badge>@endif<div class="dd-set-help">{{ $r['state'] ?? 'No longer reported by Barracuda' }}</div></td>
+                            <td><strong>{{ $r['name'] }}</strong>@if ($r['trial']) <x-ui.badge variant="info">Trial</x-ui.badge>@endif<div class="dd-set-help">{{ $r['state'] ? (config('barracuda.states.'.$r['state'])[0] ?? $r['state']) : 'No longer reported by Barracuda' }}</div></td>
                             <td><x-ui.badge :variant="$sv">{{ $sl }}</x-ui.badge>@if ($link?->billing_error)<div class="dd-set-help">{{ $link->billing_error }}</div>@endif</td>
                             <td>@if ($link){{ $link->halo_line_label }}<div class="dd-set-help">{{ $link->halo_recurring_invoice_name }}</div>@else<span class="ui-muted">-</span>@endif</td>
                             <td class="is-numeric">{{ $r['billed'] ?? '-' }}</td>

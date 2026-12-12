@@ -47,7 +47,7 @@
             @endif
 
             @error('halo')<p class="ui-error" role="alert">{{ $message }}</p>@enderror
-            <div class="ui-cluster">
+            <div class="ui-cluster" style="margin-top:.5rem;">
                 <x-ui.button type="submit" variant="primary">Send request</x-ui.button>
                 <x-ui.button :href="route('barracuda.index', ['client' => $client->id])" variant="secondary">Cancel</x-ui.button>
             </div>

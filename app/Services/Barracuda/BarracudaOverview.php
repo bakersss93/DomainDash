@@ -90,7 +90,7 @@ class BarracudaOverview
             'products' => $products,
             'alerts' => $alerts,
             'alert_counts' => $allAlerts->groupBy('severity')->map->count()->all(),
-            'reports' => $account ? $account->reports()->get()->keyBy('report') : collect(),
+            'reports' => $account ? $account->reports()->orderByDesc('report')->get()->keyBy('report') : collect(),
             'email' => BarracudaEmailStats::forClient($client),
             'requests' => BarracudaRequest::query()->where('client_id', $client->id)->with('user:id,name')->latest('id')->limit(25)->get(),
             'severity' => $severity,
