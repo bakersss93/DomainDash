@@ -213,7 +213,7 @@ class UserSettingsController extends Controller
         $valid = $provider->verify(decrypt($user->two_factor_secret), $data['code']);
 
         if (! $valid) {
-            return response()->json(['message' => 'The code is invalid. Please try again.'], 422);
+            return response()->json(['message' => 'That code is invalid or has already been used. Wait for the next code from your authenticator app and try again.'], 422);
         }
 
         $user->forceFill([
@@ -296,7 +296,7 @@ class UserSettingsController extends Controller
         if (! $valid) {
             throw new \Illuminate\Validation\ValidationException(
                 Validator::make([], []),
-                response()->json(['message' => 'The MFA code is invalid.'], 422)
+                response()->json(['message' => 'That code is invalid or has already been used. Wait for the next code from your authenticator app and try again.'], 422)
             );
         }
     }

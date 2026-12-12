@@ -74,7 +74,7 @@
 </x-ui.card>
 
 @if ($egdOn)
-    <x-ui.card title="Email Gateway Defense accounts (beta API)" description="Accounts with the same ID as a mapped BarracudaONE account are used automatically. Map an account here only when the IDs differ.">
+    <x-ui.card title="Email Gateway Defense accounts (beta API)" description="Map each account to its client. Email statistics from this API are only shown for accounts mapped here.">
         @if ($egdAccounts->isEmpty())
             <x-ui.empty-state title="No Email Gateway Defense accounts yet" text="Use Sync now on this page once the API settings are saved." />
         @else

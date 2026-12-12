@@ -137,6 +137,9 @@ class EgdTest extends BarracudaTestCase
         $this->assertNull($egd->client_id);
         $this->assertSame('acme.example', $egd->domains[0]['name']);
         $this->assertSame(180, $egd->statistics['inbound']['total']);
+        // No fallback by matching IDs (the two APIs may use different ID spaces): only an explicit mapping counts.
+        $this->assertNull(BarracudaEmailStats::egdAccountFor($this->clientA));
+        $egd->update(['client_id' => $this->clientA->id]);
         $this->assertSame($egd->id, BarracudaEmailStats::egdAccountFor($this->clientA)?->id);
         $this->assertNull(BarracudaEmailStats::egdAccountFor($this->clientB));
     }
@@ -159,7 +162,7 @@ class EgdTest extends BarracudaTestCase
         $this->egd();
         $a = $this->account($this->clientA, '1001', 'Acme Pty Ltd');
         $a->reports()->update(['widgets' => [['name' => 'Inbound email scanned', 'data' => [['count' => 55]]], ['name' => 'Unrelated', 'data' => [1]]]]);
-        BarracudaEgdAccount::create(['account_id' => '1001', 'name' => 'Acme', 'statistics' => ['period' => '24h', 'count' => 30, 'inbound' => ['total' => 5, 'actions' => [], 'threats' => [], 'daily' => []], 'outbound' => ['total' => 1, 'actions' => [], 'threats' => [], 'daily' => []]], 'last_success_at' => now()]);
+        BarracudaEgdAccount::create(['account_id' => '1001', 'client_id' => $this->clientA->id, 'name' => 'Acme', 'statistics' => ['period' => '24h', 'count' => 30, 'inbound' => ['total' => 5, 'actions' => [], 'threats' => [], 'daily' => []], 'outbound' => ['total' => 1, 'actions' => [], 'threats' => [], 'daily' => []]], 'last_success_at' => now()]);
 
         $this->assertSame('egd', BarracudaEmailStats::forClient($this->clientA)['source']);
 
@@ -182,7 +185,7 @@ class EgdTest extends BarracudaTestCase
         $this->egd();
         $this->account($this->clientA, '1001', 'Acme');
         $this->account($this->clientB, '1002', 'Beta');
-        BarracudaEgdAccount::create(['account_id' => '1002', 'name' => 'Beta', 'statistics' => ['period' => '24h', 'count' => 30, 'inbound' => ['total' => 777, 'actions' => ['allowed' => 777], 'threats' => [], 'daily' => []], 'outbound' => ['total' => 0, 'actions' => [], 'threats' => [], 'daily' => []]], 'last_success_at' => now()]);
+        BarracudaEgdAccount::create(['account_id' => '1002', 'client_id' => $this->clientB->id, 'name' => 'Beta', 'statistics' => ['period' => '24h', 'count' => 30, 'inbound' => ['total' => 777, 'actions' => ['allowed' => 777], 'threats' => [], 'daily' => []], 'outbound' => ['total' => 0, 'actions' => [], 'threats' => [], 'daily' => []]], 'last_success_at' => now()]);
 
         $this->assertNotSame('egd', BarracudaEmailStats::forClient($this->clientA)['source'] ?? null);
         $this->assertSame(777, BarracudaEmailStats::forClient($this->clientB)['egd']['inbound']['total']);

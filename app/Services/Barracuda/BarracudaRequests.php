@@ -86,29 +86,34 @@ class BarracudaRequests
     /** @return array{0:string,1:string,2:string} subject, ticket body, short history summary (no pasted content) */
     private function compose(Client $client, User $user, string $type, array $d): array
     {
-        $by = "Requested by: {$user->name} ({$user->email})\nClient: {$client->business_name}\n";
+        // HaloPSA may render ticket details as HTML: escape everything a customer typed (and strip control characters)
+        // so pasted markup shows as text in the agent's view instead of rendering.
+        $clean = fn (?string $v) => e(preg_replace('/[^\P{C}\n\t]/u', '', trim((string) $v)) ?? '');
+        $raw = $d; // summaries are stored in DomainDash and escaped when displayed, so they use the raw values
+        $d = array_map(fn ($v) => is_string($v) ? $clean($v) : $v, $d);
+        $by = 'Requested by: '.$clean($user->name).' ('.$clean($user->email).")\nClient: ".$clean($client->business_name)."\n";
         $line = fn (string $label, ?string $v) => $label.': '.(trim((string) $v) !== '' ? trim((string) $v) : 'Not given')."\n";
 
         return match ($type) {
             'release' => [
                 'Barracuda: release quarantined message', "Request to release a quarantined message\n".$by.$line('Recipient', $d['recipient']).$line('Sender', $d['sender'])
                     .$line('Subject', $d['subject']).$line('Date received', $d['received']).$line('Reason', $d['reason']),
-                'Release: '.mb_substr((string) $d['subject'], 0, 150),
+                'Release: '.mb_substr((string) $raw['subject'], 0, 150),
             ],
             'report-suspicious' => [
                 'Barracuda: suspicious email reported', "Suspicious email reported\n".$by.$line('Sender', $d['sender']).$line('Subject', $d['subject'])
                     .$line('Received', $d['received']).$line('What looks wrong', $d['concern'])
                     .(trim((string) ($d['headers'] ?? '')) !== '' ? "Message headers (pasted by the user):\n".trim((string) $d['headers'])."\n" : ''),
-                'Suspicious: '.mb_substr((string) $d['subject'], 0, 150),
+                'Suspicious: '.mb_substr((string) $raw['subject'], 0, 150),
             ],
             'allowblock' => [
                 'Barracuda: '.($d['action'] === 'block' ? 'block' : 'allow').' sender request', "Allow / block list change request\n".$by.$line('Address or domain', $d['address'])
                     .$line('Action', (string) $d['action']).$line('Scope', (string) $d['scope']).$line('Reason', $d['reason']),
-                ucfirst((string) $d['action']).' '.mb_substr((string) $d['address'], 0, 150).' ('.$d['scope'].')',
+                ucfirst((string) $raw['action']).' '.mb_substr((string) $raw['address'], 0, 150).' ('.$raw['scope'].')',
             ],
             default => [
                 'Barracuda: filter / policy change request', "Filter / policy change request\n".$by.$line('Details', $d['details']),
-                'Policy change: '.mb_substr(preg_replace('/\s+/', ' ', (string) $d['details']) ?? '', 0, 150),
+                'Policy change: '.mb_substr(preg_replace('/\s+/', ' ', (string) $raw['details']) ?? '', 0, 150),
             ],
         };
     }

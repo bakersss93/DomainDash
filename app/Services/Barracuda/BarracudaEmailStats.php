@@ -17,16 +17,14 @@ class BarracudaEmailStats
     public const SOURCE_EGD = 'egd';
     public const SOURCE_REPORT = 'report';
 
-    /** The EGD account that belongs to the client: its own mapping, else the account with the same ID as its BarracudaONE account. */
+    /**
+     * The EGD account explicitly mapped to the client. There is deliberately no fallback by matching account IDs: the
+     * Email Gateway Defense and BarracudaONE APIs may use different ID spaces, and a collision would show another
+     * tenant's statistics. Matching IDs are only offered as a suggestion in Settings.
+     */
     public static function egdAccountFor(Client $client): ?BarracudaEgdAccount
     {
-        $own = BarracudaEgdAccount::query()->where('client_id', $client->id)->first();
-        if ($own) {
-            return $own;
-        }
-        $one = BarracudaAccount::query()->where('client_id', $client->id)->first();
-
-        return $one ? BarracudaEgdAccount::query()->where('account_id', $one->account_id)->whereNull('client_id')->first() : null;
+        return BarracudaEgdAccount::query()->where('client_id', $client->id)->first();
     }
 
     /** @return array{source:string,egd:?array,widgets:array,synced_at:?\Illuminate\Support\Carbon,domains:array}|null */

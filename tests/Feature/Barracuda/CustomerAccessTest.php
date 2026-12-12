@@ -247,6 +247,28 @@ class CustomerAccessTest extends BarracudaTestCase
         $this->assertSame(1, BarracudaRequest::count());
     }
 
+    public function test_customer_text_is_escaped_in_the_ticket_but_shown_plainly_in_the_history(): void
+    {
+        $this->haloTicketing();
+        $user = $this->requester('barracuda.request.release');
+        $this->mock(HaloPsaClient::class, function ($m) {
+            $m->shouldReceive('createTicket')->once()->withArgs(function (array $p) {
+                return str_contains($p['details'], 'Subject: Q&amp;A &lt;img src=x onerror=alert(1)&gt;')
+                    && ! str_contains($p['details'], '<img')
+                    && ! str_contains($p['details'], "\x07");
+            })->andReturn(['id' => 7]);
+        });
+
+        $this->actingAs($user)->post(route('barracuda.request.store', 'release'), [
+            'client_id' => $this->clientA->id, 'recipient' => 'bob@acme.example', 'sender' => "news@vendor.example\x07",
+            'subject' => 'Q&A <img src=x onerror=alert(1)>', 'received' => 'today', 'reason' => 'x',
+        ])->assertSessionHasNoErrors();
+
+        // The stored summary is the raw text (escaped once when displayed), not double-escaped.
+        $this->assertStringContainsString('Release: Q&A <img', BarracudaRequest::first()->summary);
+        $this->actingAs($user)->get(route('barracuda.index'))->assertSee('Release: Q&A', true)->assertDontSee('&amp;amp;', false);
+    }
+
     public function test_allowblock_validates_choices_and_policy_needs_text(): void
     {
         $this->haloTicketing();
