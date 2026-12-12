@@ -44,6 +44,12 @@ class EnsureMfaPolicy
             return $this->endSession($request, 'Your Microsoft sign-in session is no longer valid.');
         }
 
+        // Re-authentication policy: an SSO session older than the window must sign in with Microsoft again.
+        if (($request->session()->get('auth.via') === 'saml' || $viaMicrosoft)
+            && \App\Services\Auth\ReauthPolicy::sessionExpired($user, $request->session())) {
+            return $this->endStaleSession($request, (string) $user->email);
+        }
+
         // Fortify's two-factor management endpoints are not used by DomainDash (enrolment and
         // re-enrolment live in /me/mfa/* and /me/account/mfa-reenroll, which verify the current
         // code). Left reachable they would let a hijacked session swap or disable the TOTP secret.
@@ -151,6 +157,27 @@ class EnsureMfaPolicy
         return $request->expectsJson()
             ? response()->json(['message' => $message], 403)
             : redirect()->route('login');
+    }
+
+    /** The Microsoft sign-in is older than the re-authentication window: end the session and ask for Microsoft again. */
+    private function endStaleSession(Request $request, string $email)
+    {
+        \Illuminate\Support\Facades\Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        $message = \App\Services\Auth\ReauthPolicy::MESSAGE;
+        \App\Support\Monitoring\SystemEventAuditor::auth('auth.sso.session_expired', 'SSO session ended (re-authentication window passed): '.$email, $email);
+
+        if ($request->expectsJson() || $request->is('api/*') || $request->is('livewire/*')) {
+            return response()->json(['message' => $message], 401);
+        }
+
+        // The new session carries what the login page needs: the email prefilled, and "make Microsoft prompt next time".
+        $request->session()->put('login.email', strtolower($email));
+        \App\Services\Auth\ReauthPolicy::flagFreshLogin($request->session());
+
+        return redirect()->route('login')->with('status', $message);
     }
 
     private function mustEnrol($user): bool

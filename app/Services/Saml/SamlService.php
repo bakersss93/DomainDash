@@ -3,6 +3,7 @@
 namespace App\Services\Saml;
 
 use App\Models\SamlConnection;
+use App\Services\Auth\ReauthPolicy;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -28,6 +29,8 @@ use Throwable;
  *  - clock skew re-checked at config('saml.clock_skew') seconds (the library's own tolerance is 180s)
  *  - assertion IDs are remembered until they expire; a second presentation is refused
  *  - the tenant ID claim must equal the connection's Entra tenant
+ *  - re-authentication policy: the assertion's AuthnInstant (when Microsoft really authenticated the person) must be
+ *    recent, so a silently reused Microsoft browser session cannot pass even if Entra ignored ForceAuthn
  */
 class SamlService
 {
@@ -84,11 +87,12 @@ class SamlService
     }
 
     /** Build the redirect to Entra and remember the request ID. */
-    public function beginLogin(SamlConnection $c, ?string $returnTo = null, bool $remember = false): string
+    public function beginLogin(SamlConnection $c, ?string $returnTo = null, bool $remember = false, bool $forceReauth = false): string
     {
         $auth = new Auth($this->settingsArray($c));
         // ForceAuthn makes Entra ask for credentials again instead of silently reusing the browser's Microsoft session.
-        $url = $auth->login(null, [], (bool) $c->force_authn, false, true, false);
+        // Sent when the connection says "always ask" or the re-authentication policy needs a fresh Microsoft sign-in.
+        $url = $auth->login(null, [], (bool) $c->force_authn || $forceReauth, false, true, false);
         $requestId = $auth->getLastRequestID();
 
         DB::table('saml_pending_requests')->where('expires_at', '<', now())->delete();
@@ -216,6 +220,10 @@ class SamlService
             }
             $snapshot['email'] = $email;
 
+            $authnInstant = $this->authnInstant($xp);
+            $snapshot['authn_instant'] = $authnInstant;
+            $this->assertFreshAuthentication($authnInstant);
+
             $groups = SamlDiagnostics::normalisedGroups($snapshot);
 
             $this->rememberAssertion($c, $assertionId, $xp);
@@ -225,10 +233,48 @@ class SamlService
         }
 
         return [
-            new SamlIdentity($objectId, $tenant, $nameId, $email, $this->firstClaim($attrs, (array) $claims['name']), $groups, $assertionId, $snapshot),
+            new SamlIdentity($objectId, $tenant, $nameId, $email, $this->firstClaim($attrs, (array) $claims['name']), $groups, $assertionId, $snapshot, $authnInstant),
             $consumed->return_to,
             (bool) ($consumed->remember ?? false),
         ];
+    }
+
+    /**
+     * When Microsoft actually authenticated the person. Read from the AuthnStatement of the assertion that the
+     * library has already signature-validated (isValid() ran before this; the same single-assertion path the other
+     * strict checks use), never from unvalidated XML. With several statements the OLDEST counts.
+     */
+    private function authnInstant(DOMXPath $xp): ?int
+    {
+        $instants = [];
+        foreach ($xp->query('/samlp:Response/saml:Assertion/saml:AuthnStatement/@AuthnInstant') as $attr) {
+            try {
+                $instants[] = (int) Utils::parseSAML2Time(trim($attr->value));
+            } catch (Throwable) {
+                return 0; // present but unreadable: treated as stale by the freshness check below
+            }
+        }
+
+        return $instants === [] ? null : min($instants);
+    }
+
+    private function assertFreshAuthentication(?int $instant): void
+    {
+        $verdict = ReauthPolicy::judge($instant, ReauthPolicy::staffSeconds());
+        if ($verdict === null) {
+            return;
+        }
+
+        $hours = ReauthPolicy::settings()['staff_hours'];
+        if ($verdict === 'missing') {
+            throw new SamlException('Microsoft did not say when you signed in, so DomainDash cannot confirm a recent sign-in. Please try again or contact your administrator.', 'authn_instant_missing');
+        }
+
+        throw new SamlException(
+            'For security, DomainDash needs a fresh Microsoft sign-in (within '.$hours.' hour'.($hours === 1 ? '' : 's').'). Please sign in with Microsoft again.',
+            'reauth_stale',
+            ['authn_instant' => $instant ? gmdate('c', $instant) : null, 'window_hours' => $hours, 'problem' => $verdict]
+        );
     }
 
     /** Checks the library skips or does loosely; all run on the single, signature-verified assertion. */

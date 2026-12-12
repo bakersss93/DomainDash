@@ -82,6 +82,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'microsoft_linked_at' => 'datetime',
             'microsoft_last_login_at' => 'datetime',
             'saml_last_login_at' => 'datetime',
+            'sso_authenticated_at' => 'datetime',
         ];
     }
 

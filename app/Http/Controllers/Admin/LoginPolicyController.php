@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\AuditLogger;
 use App\Services\Auth\LoginPolicy;
+use App\Services\Auth\ReauthPolicy;
 use App\Services\Microsoft\MicrosoftSettings;
 use App\Support\Redactor;
 use Illuminate\Http\Request;
@@ -102,6 +103,28 @@ class LoginPolicyController extends Controller
         ]);
 
         return redirect()->route('admin.sso.index')->with('status', 'Login-method policy saved.');
+    }
+
+    /** Re-authentication window per audience: hours since Microsoft last authenticated the person (0 = never). */
+    public function updateReauth(Request $request)
+    {
+        $max = ReauthPolicy::MAX_HOURS;
+        $data = $request->validate([
+            'staff_reauth_hours' => "required|integer|min:0|max:{$max}",
+            'client_reauth_hours' => "required|integer|min:0|max:{$max}",
+        ]);
+
+        $before = ReauthPolicy::settings();
+        $new = ['staff_reauth_hours' => (int) $data['staff_reauth_hours'], 'client_reauth_hours' => (int) $data['client_reauth_hours']];
+
+        Setting::put('sso', array_merge(LoginPolicy::settings(), (array) Setting::get('sso', []), $new));
+
+        AuditLogger::logSystem('settings.sso_reauth.updated', 'Updated Microsoft re-authentication window', ['function' => 'sso'], [
+            'old_values' => ['staff_reauth_hours' => $before['staff_hours'], 'client_reauth_hours' => $before['client_hours']],
+            'new_values' => $new,
+        ]);
+
+        return redirect()->route('admin.sso.index')->with('status', 'Re-authentication settings saved.');
     }
 
     private function auditView(array $s): array

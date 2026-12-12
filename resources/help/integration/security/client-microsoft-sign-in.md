@@ -90,12 +90,33 @@ Rules:
 
 > **Warning:** Always keep a working break-glass Administrator. If a policy locks everyone out, the way back is to sign in as that account and change the policy.
 
+## Require Microsoft sign-in again (re-authentication)
+
+Microsoft quietly reuses its browser session, so without a limit a person could stay signed in to {company} for as long as their Microsoft session lasts, never seeing a password or MFA prompt. **Admin > Settings > Single sign-on > Require Microsoft sign-in again** sets how long a Microsoft sign-in stays valid:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| **Staff (hours)** | 12 | Staff Microsoft Entra (SAML) sign-ins |
+| **Clients (hours)** | 24 | Client Sign in with Microsoft |
+
+Use **0** for "never" (the old behaviour). Only Administrators can change it and every change is written to the audit log.
+
+What it does:
+
+- **At sign-in**: {company} asks Microsoft to prompt for credentials (SAML `ForceAuthn`, OpenID `prompt=login` and `max_age`) when the person's last Microsoft sign-in is older than the limit, was never recorded, or their session just ended. A staff connection's **Always ask for Microsoft sign-in** still forces a prompt every time.
+- **A real, recent sign-in is required**: {company} reads **when Microsoft authenticated the person** (the SAML `AuthnInstant`, the OpenID `auth_time`) from the signed response. If it is older than the limit, or in the future, the sign-in is refused as `reauth_stale`, even if Microsoft ignored the request to prompt. The staff connection's **Last sign-in attempts** card shows the AuthnInstant and a hint.
+- **While signed in**: when the limit passes the person is signed out at their next click, taken to the login page with their email filled in and the message "For security, please sign in with Microsoft again." (apps using the API get a 401).
+- **Keep me logged in**: it cannot be used to skip Microsoft. People whose password is not allowed (Microsoft only) are sent to Microsoft sign-in when the cookie is used, and for single-sign-on users the cookie only works inside the limit (and never lasts longer than it). Normal password users are unaffected.
+
+> **Tip:** For the strongest enforcement also set an Entra **Conditional Access** policy for this application with **Session > Sign-in frequency**. {company} cannot make Microsoft prompt if Microsoft's own policy reuses an old sign-in. If sign-ins are refused as `reauth_stale` again and again, a longer Conditional Access sign-in frequency than the setting here is the usual cause.
+
 ## Troubleshooting
 
 Each failed sign-in shows a short message on the login page and the exact reason is recorded as `auth.microsoft.login.failed` (field `reason`) in **Admin > Audit Logs**.
 
 | `reason` | Meaning and fix |
 |---|---|
+| `reauth_stale` | Microsoft reused a sign-in older than the **Clients (hours)** limit, or did not say when the person signed in (`auth_time_missing`: add the optional claim `auth_time` to the ID token on the app registration). Ask the person to sign in again; check Conditional Access sign-in frequency if it repeats. |
 | `sso_not_enabled` | **Enable Microsoft sign-in** is off for that user. Switch it on at **Admin > Users > Edit**. |
 | `unknown_user` | No {company} user matches the sign-in name. Create the user first. A UPN is not always their mail address. |
 | `link_mismatch` | Already linked to a different Microsoft account. Unlink it on the user's edit page if genuine. |

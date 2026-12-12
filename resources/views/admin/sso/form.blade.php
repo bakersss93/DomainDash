@@ -211,7 +211,7 @@
                 <div class="ui-field">
                     <input type="hidden" name="force_authn" value="0">
                     <label class="flex items-start gap-2"><input type="checkbox" name="force_authn" value="1" @checked(old('force_authn', $c->force_authn))>
-                        <span>Always ask for Microsoft sign-in<small class="ui-help" style="display:block">Off (default): Microsoft may sign people in silently with their existing browser session. On: every sign-in asks Microsoft for credentials again (ForceAuthn). Useful on shared computers.</small></span></label>
+                        <span>Always ask for Microsoft sign-in<small class="ui-help" style="display:block">Off (default): Microsoft may sign people in silently with their existing browser session. On: every sign-in asks Microsoft for credentials again (ForceAuthn), whatever the re-authentication hours on the Single sign-on page say. Useful on shared computers.</small></span></label>
                 </div>
                 <x-slot name="footer">
                     <span class="ui-card__hint">Accounts are matched by Entra object ID after the first sign-in.</span>

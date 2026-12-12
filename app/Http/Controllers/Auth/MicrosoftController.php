@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Auth\ReauthPolicy;
 use App\Services\Microsoft\MicrosoftIdentity;
 use App\Services\Microsoft\MicrosoftOidcClient;
 use App\Services\Microsoft\MicrosoftOidcException;
@@ -31,7 +32,9 @@ class MicrosoftController extends Controller
             return redirect()->route('login')->withErrors(['email' => 'Microsoft sign-in is not available.']);
         }
 
-        return redirect()->away($this->oidc->begin($request->session(), str_contains($hint, '@') ? $hint : null));
+        $user = str_contains($hint, '@') ? User::query()->whereRaw('lower(email) = ?', [$hint])->first() : null;
+
+        return redirect()->away($this->oidc->begin($request->session(), str_contains($hint, '@') ? $hint : null, $user));
     }
 
     public function callback(Request $request)
@@ -66,6 +69,9 @@ class MicrosoftController extends Controller
     private function completeLogin(Request $request, User $user, MicrosoftIdentity $identity, bool $remember = false)
     {
         $first = $user->wasChanged('microsoft_oid');
+        // When Microsoft really authenticated the person (auth_time); the session ends once this is older than the window.
+        $ssoAt = $identity->authTime ?? time();
+        ReauthPolicy::record($user, $ssoAt);
         // Trust only when the setting is on AND this ID token states that MFA was performed.
         $trust = MicrosoftSettings::trustMfa() && $identity->mfaClaimed();
 
@@ -77,17 +83,22 @@ class MicrosoftController extends Controller
             $request->session()->regenerate();
             $request->session()->put(['login.id' => $user->getKey(), 'login.remember' => $remember, 'auth.via_pending' => [
                 'via' => 'microsoft', 'user_id' => $user->getKey(),
-                'keys' => ['auth.microsoft_oid' => $identity->objectId, 'auth.microsoft_tid' => $identity->tenantId],
+                'keys' => ['auth.microsoft_oid' => $identity->objectId, 'auth.microsoft_tid' => $identity->tenantId, ReauthPolicy::SESSION_KEY => $ssoAt],
             ]]);
             $this->audit('auth.microsoft.login.mfa_pending', "Microsoft identity accepted for {$user->email}; local MFA challenge required", $user, ['tid' => $identity->tenantId]);
 
             return redirect()->route('two-factor.login');
         }
 
+        if ($remember) {
+            ReauthPolicy::capRememberCookie($user);
+        }
         Auth::guard(config('fortify.guard', 'web'))->login($user, $remember);
         $request->session()->regenerate();
+        $request->session()->forget(ReauthPolicy::FORCE_FLAG);
         $request->session()->put([
             'auth.via' => 'microsoft',
+            ReauthPolicy::SESSION_KEY => $ssoAt,
             'auth.microsoft_oid' => $identity->objectId,
             'auth.microsoft_tid' => $identity->tenantId,
             'auth.mfa_satisfied' => $trust,
@@ -104,6 +115,10 @@ class MicrosoftController extends Controller
     {
         $this->audit('auth.microsoft.login.failed', "Microsoft sign-in refused ({$e->reason})", null, ['reason' => $e->reason] + $e->context, $identity?->upn);
         Log::info('Microsoft sign-in refused', ['reason' => $e->reason]);
+
+        if ($e->reason === 'reauth_stale') {
+            ReauthPolicy::flagFreshLogin(request()->session());
+        }
 
         return redirect()->route('login')->withErrors(['email' => $e->getMessage()]);
     }

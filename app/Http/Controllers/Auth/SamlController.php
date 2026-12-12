@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SamlConnection;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Auth\ReauthPolicy;
 use App\Services\Saml\SamlDiagnostics;
 use App\Services\Saml\SamlException;
 use App\Services\Saml\SamlIdentity;
@@ -38,7 +39,15 @@ class SamlController extends Controller
         // "Keep me logged in" was chosen on the login page; it rides with the pending request (the ACS has no session).
         $remember = (bool) $request->session()->pull('sso.remember', false);
 
-        return redirect()->away($this->saml->beginLogin($connection, $return, $remember));
+        // Re-authentication policy: make Microsoft prompt again when this person's last Microsoft sign-in is older than
+        // the window, was never recorded, or the session was just ended / refused for being stale.
+        $window = ReauthPolicy::staffSeconds();
+        $forced = (bool) $request->session()->pull(ReauthPolicy::FORCE_FLAG, false);
+        $email = strtolower(trim((string) $request->session()->get('login.email', '')));
+        $user = $email !== '' ? User::query()->whereRaw('lower(email) = ?', [$email])->first() : null;
+        $forceReauth = $window !== null && ($forced || ReauthPolicy::mustPrompt($user, $window));
+
+        return redirect()->away($this->saml->beginLogin($connection, $return, $remember, $forceReauth));
     }
 
     public function acs(Request $request, SamlConnection $connection)
@@ -69,11 +78,15 @@ class SamlController extends Controller
 
     private function completeLogin(Request $request, SamlConnection $c, User $user, SamlIdentity $identity, ?string $returnTo, bool $remember = false)
     {
+        // When Microsoft really authenticated the person (AuthnInstant); the session ends once this is older than the window.
+        $ssoAt = $identity->authnInstant ?? time();
+        ReauthPolicy::record($user, $ssoAt);
+
         // Entra enforced MFA/conditional access, or DomainDash must still challenge locally.
         if (! $c->skip_local_mfa && $user->hasConfiguredMfa()) {
             $request->session()->regenerate();
             $request->session()->put(['login.id' => $user->getKey(), 'login.remember' => $remember, 'auth.via_pending' => [
-                'via' => 'saml', 'user_id' => $user->getKey(), 'keys' => ['auth.saml_connection_id' => $c->id],
+                'via' => 'saml', 'user_id' => $user->getKey(), 'keys' => ['auth.saml_connection_id' => $c->id, ReauthPolicy::SESSION_KEY => $ssoAt],
             ]]);
             $this->audit('sso.login.mfa_pending', $c, $user->email, "SSO identity accepted for {$user->email}; local MFA challenge required", $user);
             $this->diagnose($c, 'success', 'mfa_pending', $identity, $user->email);
@@ -81,10 +94,15 @@ class SamlController extends Controller
             return redirect()->route('two-factor.login');
         }
 
+        if ($remember) {
+            ReauthPolicy::capRememberCookie($user);
+        }
         Auth::guard(config('fortify.guard', 'web'))->login($user, $remember);
         $request->session()->regenerate();
+        $request->session()->forget(ReauthPolicy::FORCE_FLAG);
         $request->session()->put([
             'auth.via' => 'saml',
+            ReauthPolicy::SESSION_KEY => $ssoAt,
             'auth.saml_connection_id' => $c->id,
             'auth.mfa_satisfied' => (bool) $c->skip_local_mfa,
         ]);
@@ -106,6 +124,11 @@ class SamlController extends Controller
 
         $this->audit('sso.login.failed', $c, $email, "SSO login refused ({$e->reason}) via {$c->name}", null, ['reason' => $e->reason] + $e->context);
         Log::info('SAML login refused', ['connection' => $c->uuid, 'reason' => $e->reason]);
+
+        // A stale Microsoft sign-in was reused: the next attempt must make Microsoft prompt.
+        if ($e->reason === 'reauth_stale') {
+            ReauthPolicy::flagFreshLogin(request()->session());
+        }
 
         return redirect()->route('login')->withErrors(['email' => $e->getMessage()]);
     }

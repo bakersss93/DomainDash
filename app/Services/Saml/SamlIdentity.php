@@ -16,6 +16,8 @@ final class SamlIdentity
         public readonly string $assertionId,
         /** Claim summary for diagnostics, see SamlDiagnostics::claimsFrom(). */
         public readonly array $claims = [],
+        /** Unix time Microsoft authenticated the person (AuthnInstant), null when the assertion did not say. */
+        public readonly ?int $authnInstant = null,
     ) {
     }
 

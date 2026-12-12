@@ -50,7 +50,7 @@ class SamlFixture
 
     /**
      * @param array $o inResponseTo, key, cert(unused), email, objectId, tenantId, groups, nameId, assertionId, sign,
-     *                 destination, recipient, audience, notBefore(int offset s), notOnOrAfter(int offset s), extraAttributes
+     *                 destination, recipient, audience, notBefore(int offset s), notOnOrAfter(int offset s), authnInstant(int offset s from now, default 0), extraAttributes
      */
     public static function response(SamlConnection $c, array $key, array $o = []): string
     {
@@ -98,7 +98,7 @@ class SamlFixture
             .'<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData InResponseTo="'.$irt.'" NotOnOrAfter="'.$noa.'" Recipient="'.htmlspecialchars($acs, ENT_XML1).'"/></saml:SubjectConfirmation></saml:Subject>'
             .'<saml:Conditions NotBefore="'.$nb.'" NotOnOrAfter="'.$noa.'"><saml:AudienceRestriction><saml:Audience>'.htmlspecialchars($aud, ENT_XML1).'</saml:Audience></saml:AudienceRestriction></saml:Conditions>'
             .'<saml:AttributeStatement>'.$attrs.'</saml:AttributeStatement>'
-            .'<saml:AuthnStatement AuthnInstant="'.$fmt($now).'" SessionIndex="'.$aid.'"><saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext></saml:AuthnStatement>'
+            .'<saml:AuthnStatement AuthnInstant="'.$fmt($now + ($o['authnInstant'] ?? 0)).'" SessionIndex="'.$aid.'"><saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext></saml:AuthnStatement>'
             .'</saml:Assertion></samlp:Response>';
 
         if ($o['sign'] ?? true) {

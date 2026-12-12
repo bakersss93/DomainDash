@@ -103,6 +103,19 @@
             </x-ui.card>
         </form>
 
+        <form method="POST" action="{{ route('admin.sso.reauth') }}">
+            @csrf
+            <x-ui.card title="Require Microsoft sign-in again" description="How long a Microsoft sign-in stays valid in DomainDash. After this many hours the person is signed out and must sign in with Microsoft again, and Microsoft is asked to prompt for credentials instead of silently reusing its browser session. 0 means never (the old behaviour).">
+                <x-slot name="actions"><x-ui.help-link article="security/staff-sso-saml" size="sm" /></x-slot>
+                <x-ui.field label="Staff (hours)" name="staff_reauth_hours" type="number" min="0" max="8760" :value="old('staff_reauth_hours', $reauth['staff_hours'])" help="Default 12. Applies to staff Microsoft Entra (SAML) sign-ins. A connection's Always ask for Microsoft sign-in still overrides this." />
+                <x-ui.field label="Clients (hours)" name="client_reauth_hours" type="number" min="0" max="8760" :value="old('client_reauth_hours', $reauth['client_hours'])" help="Default 24. Applies to client Sign in with Microsoft. For the strongest result also set a sign-in frequency in Microsoft Entra Conditional Access." />
+                <x-slot name="footer">
+                    <span class="ui-card__hint">Based on when Microsoft last authenticated the person, not when they last used DomainDash.</span>
+                    <x-ui.button type="submit" variant="primary">Save</x-ui.button>
+                </x-slot>
+            </x-ui.card>
+        </form>
+
         <form method="POST" action="{{ route('admin.sso.settings') }}">
             @csrf
             <x-ui.card title="Login method policy" description="Choose how each audience may sign in. Microsoft sign-in is never blocked; this controls the password.">

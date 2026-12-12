@@ -81,6 +81,7 @@ class SamlDiagnostics
             'reason' => mb_substr($reason, 0, 64),
             'email' => $email ? mb_substr($email, 0, 255) : null,
             'name_id' => ($identity?->nameId ?? $claims['name_id'] ?? null) ? mb_substr((string) ($identity?->nameId ?? $claims['name_id']), 0, 255) : null,
+            'authn_instant' => isset($claims['authn_instant']) && is_int($claims['authn_instant']) && $claims['authn_instant'] > 0 ? \Illuminate\Support\Carbon::createFromTimestamp($claims['authn_instant']) : null,
             'tenant_id' => ($identity?->tenantId ?? $claims['tenant'] ?? null) ? mb_substr((string) ($identity?->tenantId ?? $claims['tenant']), 0, 64) : null,
             'groups_claim_present' => (bool) ($claims['present'] ?? false),
             'groups_claim_source' => $claims['source'] ?? null,
@@ -116,7 +117,9 @@ class SamlDiagnostics
         $matched = collect($received)->where('matched', true)->pluck('value')->values()->all();
 
         $hint = null;
-        if ($d->groups_overage) {
+        if ($d->reason === 'reauth_stale') {
+            $hint = 'Microsoft reused an old sign-in. DomainDash asked Microsoft to prompt again; if this repeats check Conditional Access sign-in frequency.';
+        } elseif ($d->groups_overage) {
             $hint = 'Entra sent too many groups to fit in the sign-in token (groups overage). In the Entra enterprise application, assign the groups to the application and set the group claim to "Groups assigned to the application".';
         } elseif (! $d->isSuccess() && in_array($d->reason, ['no_group_match', 'no_groups_claim'], true)) {
             if (! $d->groups_claim_present) {

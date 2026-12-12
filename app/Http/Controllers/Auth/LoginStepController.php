@@ -97,6 +97,6 @@ class LoginStepController extends Controller
             return redirect()->route('saml.login', $step['route']['connection']->uuid);
         }
 
-        return redirect()->away($this->oidc->begin($request->session(), $email));
+        return redirect()->away($this->oidc->begin($request->session(), $email, $step['user']));
     }
 }

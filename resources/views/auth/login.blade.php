@@ -18,6 +18,10 @@
                 <x-ui.alert variant="success" class="mb-4">{{ $value }}</x-ui.alert>
             @endsession
 
+            @if (($reauth ?? false) && in_array($state, ['sso', 'sso-both', 'password-sso'], true) && ! session('status'))
+                <x-ui.alert variant="info" class="mb-4" id="reauthNote">{{ __('Your session expired, sign in with Microsoft again.') }}</x-ui.alert>
+            @endif
+
             {{--
                 One form, five server-rendered states (email, password, sso, sso-both, password-sso). CSS shows what belongs to the
                 state; without JavaScript every switch is a normal link/button that reloads the page. With JavaScript, typing

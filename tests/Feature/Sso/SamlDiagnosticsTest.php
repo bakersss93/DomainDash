@@ -138,7 +138,7 @@ class SamlDiagnosticsTest extends SsoTestCase
         $this->ssoLogin($c, ['groups' => [self::GROUP]]);
 
         $this->assertEqualsCanonicalizing(
-            ['id', 'saml_connection_id', 'occurred_at', 'outcome', 'reason', 'email', 'name_id', 'tenant_id', 'groups_claim_present', 'groups_claim_source', 'groups', 'groups_look_like_names', 'groups_overage', 'roles', 'created_at', 'updated_at'],
+            ['id', 'saml_connection_id', 'occurred_at', 'outcome', 'reason', 'email', 'name_id', 'tenant_id', 'groups_claim_present', 'groups_claim_source', 'groups', 'groups_look_like_names', 'groups_overage', 'roles', 'authn_instant', 'created_at', 'updated_at'],
             Schema::getColumnListing('saml_login_diagnostics')
         );
         $dump = json_encode(SamlLoginDiagnostic::query()->get()->toArray());
@@ -244,6 +244,8 @@ class SamlDiagnosticsTest extends SsoTestCase
 
     public function test_force_authn_is_off_by_default_and_set_when_enabled(): void
     {
+        // With the re-authentication window off (0 = never) only the connection's own switch decides.
+        \App\Models\Setting::put('sso', ['staff_reauth_hours' => 0, 'client_reauth_hours' => 0]);
         $c = $this->mapped();
         $this->assertStringNotContainsString('ForceAuthn', $this->authnRequestXml($c));
 

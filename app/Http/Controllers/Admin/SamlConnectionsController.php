@@ -38,6 +38,7 @@ class SamlConnectionsController extends Controller
         return view('admin.sso.index', [
             'connections' => $connections,
             'policy' => LoginPolicy::settings(),
+            'reauth' => \App\Services\Auth\ReauthPolicy::settings(),
             'ms' => $ms,
             'msRedirectUri' => MicrosoftSettings::redirectUri(),
             'passwordUsers' => User::query()->where('password_login_allowed', true)->orderBy('name')->get(['id', 'name', 'email', 'is_active']),

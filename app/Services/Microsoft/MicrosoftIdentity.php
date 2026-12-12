@@ -21,6 +21,8 @@ final class MicrosoftIdentity
         public readonly ?string $name,
         /** @var list<string> `amr` claim values (empty when the token carries none). */
         public readonly array $amr = [],
+        /** Unix time Microsoft authenticated the person (`auth_time`), null when the token did not say. */
+        public readonly ?int $authTime = null,
     ) {
     }
 }

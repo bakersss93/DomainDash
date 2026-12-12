@@ -14,6 +14,7 @@ class SamlLoginDiagnostic extends Model
     {
         return [
             'occurred_at' => 'datetime',
+            'authn_instant' => 'datetime',
             'groups_claim_present' => 'boolean',
             'groups_look_like_names' => 'boolean',
             'groups_overage' => 'boolean',

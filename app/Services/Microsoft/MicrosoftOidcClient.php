@@ -2,6 +2,8 @@
 
 namespace App\Services\Microsoft;
 
+use App\Models\User;
+use App\Services\Auth\ReauthPolicy;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Illuminate\Contracts\Session\Session;
@@ -27,7 +29,7 @@ class MicrosoftOidcClient
     private const SKEW = 60;
 
     /** Begin a sign-in. Returns the Microsoft authorize URL. */
-    public function begin(Session $session, ?string $loginHint = null): string
+    public function begin(Session $session, ?string $loginHint = null, ?User $user = null): string
     {
         $state = Str::random(48);
         $nonce = Str::random(48);
@@ -50,6 +52,18 @@ class MicrosoftOidcClient
         ];
         if ($loginHint !== null && $loginHint !== '') {
             $query['login_hint'] = $loginHint;
+        }
+
+        // Re-authentication policy: max_age makes Microsoft re-authenticate anyone whose sign-in is older than the
+        // window (and return auth_time, which complete() checks). prompt=login additionally forces the prompt when this
+        // person's last Microsoft sign-in is stale, unknown, or their session was just ended.
+        $window = ReauthPolicy::clientSeconds();
+        $forced = (bool) $session->pull(ReauthPolicy::FORCE_FLAG, false);
+        if ($window !== null) {
+            $query['max_age'] = $window;
+            if ($forced || ReauthPolicy::mustPrompt($user, $window)) {
+                $query['prompt'] = 'login';
+            }
         }
 
         return self::AUTHORITY.'/organizations/oauth2/v2.0/authorize?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
@@ -79,7 +93,7 @@ class MicrosoftOidcClient
 
         $idToken = $this->redeem($code, $flow['verifier']);
 
-        return $this->validateIdToken($idToken, $flow['nonce']);
+        return $this->validateIdToken($idToken, $flow['nonce'], ReauthPolicy::clientSeconds());
     }
 
     private function redeem(string $code, string $verifier): string
@@ -115,7 +129,7 @@ class MicrosoftOidcClient
     }
 
     /** @throws MicrosoftOidcException */
-    public function validateIdToken(string $jwt, string $expectedNonce): MicrosoftIdentity
+    public function validateIdToken(string $jwt, string $expectedNonce, ?int $maxAge = null): MicrosoftIdentity
     {
         $segments = explode('.', $jwt);
         if (count($segments) !== 3) {
@@ -175,6 +189,21 @@ class MicrosoftOidcClient
             throw new MicrosoftOidcException('The identity token has no user identifier.', 'oid_missing');
         }
 
+        // auth_time = when Microsoft authenticated the person. With a re-authentication window it is mandatory (it is
+        // returned whenever max_age was sent) and must be recent, so a reused old Microsoft session cannot get in.
+        $authTime = isset($c['auth_time']) && is_numeric($c['auth_time']) ? (int) $c['auth_time'] : null;
+        $verdict = ReauthPolicy::judge($authTime, $maxAge);
+        if ($verdict === 'missing') {
+            throw new MicrosoftOidcException('Microsoft did not say when you signed in, so DomainDash cannot confirm a recent sign-in. Please try again or contact your administrator.', 'auth_time_missing');
+        }
+        if ($verdict !== null) {
+            throw new MicrosoftOidcException(
+                'For security, DomainDash needs a fresh Microsoft sign-in. Please sign in with Microsoft again.',
+                'reauth_stale',
+                ['auth_time' => $authTime !== null ? gmdate('c', $authTime) : null, 'window_hours' => intdiv((int) $maxAge, 3600), 'problem' => $verdict]
+            );
+        }
+
         $upn = isset($c['preferred_username']) && is_string($c['preferred_username']) ? strtolower(trim($c['preferred_username'])) : null;
         $email = isset($c['email']) && is_string($c['email']) ? strtolower(trim($c['email'])) : null;
 
@@ -186,6 +215,7 @@ class MicrosoftOidcClient
             emailDomainOwnerVerified: filter_var($c['xms_edov'] ?? false, FILTER_VALIDATE_BOOLEAN),
             amr: isset($c['amr']) && is_array($c['amr']) ? array_values(array_filter(array_map(fn ($v) => is_string($v) ? strtolower($v) : null, $c['amr']))) : [],
             name: isset($c['name']) && is_string($c['name']) ? Str::limit($c['name'], 190, '') : null,
+            authTime: $authTime,
         );
     }
 

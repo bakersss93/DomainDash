@@ -118,6 +118,8 @@ class FortifyServiceProvider extends ServiceProvider
                 'email' => $valid ? $email : '',
                 'state' => $state,
                 'brand' => \App\Support\Branding::companyName(),
+                // Set when a session ended / a stale sign-in was refused: the next Microsoft sign-in will prompt again.
+                'reauth' => (bool) $request->session()->get(\App\Services\Auth\ReauthPolicy::FORCE_FLAG, false),
             ]);
         });
 

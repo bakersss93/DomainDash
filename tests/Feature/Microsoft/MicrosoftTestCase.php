@@ -105,6 +105,7 @@ abstract class MicrosoftTestCase extends TestCase
             'preferred_username' => 'amy@acme.com',
             'name' => 'Amy Adams',
             'iat' => time() - 10,
+            'auth_time' => time() - 10,
             'nbf' => time() - 10,
             'exp' => time() + 3600,
         ], fn ($v) => $v !== null);

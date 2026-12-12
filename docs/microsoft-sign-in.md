@@ -261,6 +261,23 @@ Note: re-entering your password for sensitive actions (revealing an EPP code and
 
 To undo a policy in an emergency, sign in with the break-glass Administrator and change it, or run `php artisan tinker` and `App\Models\Setting::put('sso', ['staff_login' => 'both', 'client_login' => 'both']);`.
 
+## Re-authentication (Microsoft sign-in expires)
+
+Setting: **Settings > Single sign-on > Require Microsoft sign-in again**: *Staff (hours)* default 12, *Clients (hours)* default 24, `0` = never.
+Stored in the `sso` setting as `staff_reauth_hours` / `client_reauth_hours`, Administrator-only, audited as `settings.sso_reauth.updated`.
+The clock is when **Microsoft** last authenticated the person (`users.sso_authenticated_at`, from the SAML `AuthnInstant` or the OIDC `auth_time`), not when they last used DomainDash.
+
+| Where | Behaviour |
+|---|---|
+| Staff SAML login start | `ForceAuthn="true"` when the connection says *Always ask*, the last Microsoft authentication is older than the window, none is recorded, or the session just expired. |
+| Staff SAML ACS | The `AuthnInstant` of the signature-validated assertion must be no older than the window (+ the SAML clock skew, 60 s) and not in the future; otherwise the sign-in is refused as `reauth_stale` (`authn_instant_missing` if absent). This holds even if Entra ignored `ForceAuthn`. |
+| Client OIDC authorize | `max_age=<window in seconds>`; plus `prompt=login` when the last Microsoft authentication is stale/unknown or the session just expired. |
+| Client OIDC callback | `auth_time` is required when a window applies and must be recent (`reauth_stale`, `auth_time_missing`). Entra returns `auth_time` when `max_age` is sent; if your tenant omits it, add `auth_time` as an optional claim (ID token) on the app registration. |
+| Signed in | The session stores `auth.sso_at`. After the window the next request ends the session and redirects to the login page (email prefilled, "For security, please sign in with Microsoft again."); JSON/API requests get 401. The next sign-in prompts Microsoft. |
+| "Keep me logged in" | A remember-me login for a user whose password is not allowed, or for an SSO user outside the window, is refused (`auth.remember.refused`) and sent to the login page. Inside the window it is honoured and the SSO session rules are restored. The remember cookie of an SSO login lasts at most the window. Local password users: unchanged. |
+
+**Strongest enforcement:** also create an Entra **Conditional Access** policy for the DomainDash enterprise application (staff) and the client app registration with **Session > Sign-in frequency** (for example 12 hours, or "every time" for the most sensitive users). DomainDash can only ask Microsoft to prompt and reject old sign-ins; Conditional Access makes Microsoft itself enforce it. If DomainDash keeps refusing sign-ins as `reauth_stale`, Microsoft is reusing an old session: check the sign-in frequency and token lifetime policies.
+
 ## MFA with Microsoft sign-in
 
 * Staff (SAML): per connection, *Trust Microsoft for MFA* (default off).
@@ -300,6 +317,7 @@ Microsoft-side errors: `AADSTS50011` Redirect URI mismatch (re-copy it exactly, 
 
 | Reason in audit log / message | Meaning and fix |
 |---|---|
+| `reauth_stale` / `authn_instant_missing` | Microsoft's AuthnInstant is older than the staff window, in the future, or absent. The Last sign-in attempts card shows it. DomainDash asks Microsoft to prompt on the next attempt; if it repeats, check Conditional Access sign-in frequency and the server clock. |
 | `unknown_request` "attempt has expired or was not started here" | Took more than 10 minutes, used twice, or not started from DomainDash. Start from the login page or an app tile with the Sign-on URL. |
 | `no_in_response_to` | IdP-initiated sign-in. Set the Sign-on URL in Entra and launch from DomainDash. |
 | `invalid_response` | Signature, audience, destination, issuer or timing failed. Check the certificate (Check configuration), that Identifier and Reply URL match exactly, and the server clock. |
