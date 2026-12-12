@@ -15,13 +15,13 @@
     </form>
 
     @if ($results !== null)
-        <h2 class="help-section-title" style="margin-top:0;">{{ count($results) }} {{ \Illuminate\Support\Str::plural('result', count($results)) }} for "{{ $query }}"</h2>
+        <h2 class="help-section-title help-section-title--first">{{ count($results) }} {{ \Illuminate\Support\Str::plural('result', count($results)) }} for "{{ $query }}"</h2>
         @if (count($results) === 0)
             <x-ui.card>
                 <x-ui.empty-state title="No articles found" text="Try different words, or browse the categories below." icon="search" />
             </x-ui.card>
         @else
-            <div class="help-results" style="margin-bottom:1.5rem;">
+            <div class="help-results help-results--spaced">
                 @foreach ($results as $hit)
                     <div class="help-result">
                         <a href="{{ route('help.show', [$hit['article']->category, $hit['article']->slug]) }}">{{ $hit['article']->title }}</a>
@@ -62,7 +62,7 @@
     @endforelse
 
     @can('tickets.create')
-    <x-ui.card title="Still stuck?" description="If the guides don't answer your question, our team is happy to help." style="margin-top:1.5rem;">
+    <x-ui.card class="help-stuck" title="Still stuck?" description="If the guides don't answer your question, our team is happy to help.">
         <x-ui.button :href="route('tickets.create')" variant="primary"><x-ui.icon name="plus" :size="16" /> Raise a ticket</x-ui.button>
     </x-ui.card>
     @endcan

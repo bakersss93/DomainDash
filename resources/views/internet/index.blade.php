@@ -38,7 +38,7 @@
                     <td style="text-align:right;"><a href="{{ route('internet.show', $svc['id']) }}" class="ui-btn ui-btn--secondary ui-btn--sm">View</a></td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="ui-muted" style="text-align:center;padding:2rem;">No internet services found for your account.</td></tr>
+                <x-ui.table-empty :colspan="6">No internet services found for your account.</x-ui.table-empty>
             @endforelse
             </tbody>
         </x-ui.table>

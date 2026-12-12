@@ -82,7 +82,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="ui-muted" style="text-align:center;padding:2rem;">No clients have a Microsoft tenant mapped{{ $q !== '' || $onlyWarnings ? ' (or none match the filter)' : '' }}. Map tenants in Settings &rsaquo; Microsoft Partner &rsaquo; Customer tenants.</td></tr>
+                    <x-ui.table-empty :colspan="7">No clients have a Microsoft tenant mapped{{ $q !== '' || $onlyWarnings ? ' (or none match the filter)' : '' }}. Map tenants in Settings &rsaquo; Microsoft Partner &rsaquo; Customer tenants.</x-ui.table-empty>
                 @endforelse
             </tbody>
         </x-ui.table>

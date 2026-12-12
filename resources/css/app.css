@@ -773,6 +773,20 @@ html.dark {
         padding-bottom: 0.5rem;
     }
 
+    .ui-nowrap { white-space: nowrap; }
+    .ui-col-icon { width: 3rem; }
+    .ui-table tbody tr.ui-row-clickable { cursor: pointer; }
+
+    .ui-table .ui-table__empty td {
+        padding: 2rem 1rem;
+        text-align: center;
+        color: var(--dd-text-soft);
+    }
+
+    .ui-table tbody tr.ui-table__empty:hover td {
+        background: transparent;
+    }
+
     .ui-table .is-numeric {
         text-align: right;
         font-variant-numeric: tabular-nums;
@@ -1286,6 +1300,80 @@ html.dark {
 
     .ui-muted {
         color: var(--dd-text-soft);
+    }
+
+    .ui-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .ui-prewrap {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .ui-text-danger { color: var(--dd-danger-text); }
+    .ui-text-success { color: var(--dd-status-success-fg); }
+
+    /* Card whose body is a vertical run of paragraphs, alerts, lists and forms. */
+    .ui-card--stack > .ui-card__body > * + * {
+        margin-top: 0.75rem;
+    }
+
+    .ui-card--stack > .ui-card__body > p {
+        margin-bottom: 0;
+    }
+
+    .ui-modal__form {
+        display: grid;
+        gap: 0.75rem;
+        padding: 0 1.25rem 1.25rem;
+    }
+
+    .ui-modal__form .ui-modal__footer {
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    .ui-card__lead {
+        margin: 0 0 0.5rem;
+    }
+
+    /* A divided block inside a card (e.g. an inline picker under a key/value list). */
+    .ui-card__section {
+        border-top: 1px solid var(--dd-border);
+        padding-top: 0.75rem;
+    }
+
+    .ui-card__section > p {
+        margin: 0 0 0.5rem;
+    }
+
+    .ui-card__section > label {
+        display: block;
+        font-size: var(--dd-text-sm);
+        color: var(--dd-text-soft);
+        margin-bottom: 0.25rem;
+    }
+
+    /* Inset panel inside a card (e.g. one diagnostic run). */
+    .ui-subcard {
+        padding: 0.75rem 1rem;
+        background: var(--dd-surface-muted);
+        border: 1px solid var(--dd-border);
+        border-radius: var(--dd-radius);
+    }
+
+    .ui-field-msg {
+        min-height: 1.25em;
+        margin-top: 0.375rem;
+        font-size: var(--dd-text-sm);
+    }
+
+    .ui-back-link {
+        font-size: var(--dd-text-sm);
+        color: var(--dd-text-soft);
+        text-decoration: none;
     }
 
     .ui-code {
@@ -2941,3 +3029,29 @@ body.notif-lock { overflow: hidden; }
 .dd-login-bg__caption { font-size: var(--dd-text-sm); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dd-text-soft); }
 .dd-login-bg__card { padding: 0.5rem 2.5rem; border-radius: var(--dd-radius); background: #fff; color: #1b1d22; font-size: var(--dd-text-sm); box-shadow: var(--dd-shadow-xs); }
 .dd-login-bg__note { font-size: var(--dd-text-xs); color: var(--dd-text-soft); }
+
+/* ---- Small shared helpers (settings tabs, help, key/value pages) ---- */
+.dd-set-actions--start { justify-content: flex-start; }
+.dd-set-actions--mb { margin-bottom: 0.75rem; }
+.dd-set-actions--mt { margin-top: 0.75rem; }
+.dd-set-help--top { margin-top: 0.75rem; }
+.ui-help--flush { margin: 0; }
+.ui-help--list { padding-left: 1rem; list-style: disc; }
+.ui-stack { display: grid; gap: 1rem; }
+.ui-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.ui-cluster--nowrap { flex-wrap: nowrap; }
+.ui-input--grow { min-width: 11.25rem; }
+.ui-input--search { max-width: 16.25rem; }
+.ui-input--select { max-width: 10rem; }
+.ui-text-xs { font-size: 0.75rem; }
+.ui-pagination { margin-top: 0.75rem; }
+.ui-toast {
+    display: none;
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 60;
+    max-width: 26rem;
+}
+
+.ui-btn[hidden], .dd-input[hidden] { display: none; }

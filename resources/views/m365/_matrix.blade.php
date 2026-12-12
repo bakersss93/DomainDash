@@ -36,7 +36,7 @@
                 @if ($unknown->isNotEmpty())<td class="ui-muted" style="font-size:12px;">{{ collect((array) $u->sku_ids)->intersect($unknown)->count() ?: '' }}</td>@endif
             </tr>
         @empty
-            <tr><td colspan="{{ 2 + $columns->count() + ($unknown->isNotEmpty() ? 1 : 0) }}" class="ui-muted" style="text-align:center;padding:2rem;">No users match.</td></tr>
+            <x-ui.table-empty :colspan="2 + $columns->count() + ($unknown->isNotEmpty() ? 1 : 0)">No users match.</x-ui.table-empty>
         @endforelse
     </tbody>
 </x-ui.table>

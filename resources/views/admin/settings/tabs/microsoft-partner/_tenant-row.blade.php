@@ -8,7 +8,7 @@
         <td>
             <strong>{{ $t->display_name ?? 'Unnamed tenant' }}</strong>
             @if ($t->relationship_status === 'not_seen') <x-ui.badge variant="warning">Not in last sync</x-ui.badge> @endif
-            <div class="dd-set-help" style="font-family:monospace;">{{ $t->tenant_id }}</div>
+            <div class="dd-set-help ui-mono">{{ $t->tenant_id }}</div>
         </td>
         <td>{{ $t->default_domain ?? '-' }}</td>
         <td>
@@ -24,15 +24,15 @@
             @endif
         </td>
         <td>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <div class="ui-cluster">
                 @if ($suggestion)
                     <form data-partner-ajax method="POST" action="{{ route('admin.partner.map', $t) }}">@csrf
                         <input type="hidden" name="client" value="{{ $suggestion['client']->id }}">
                         <x-ui.button type="submit" size="sm">Confirm suggestion</x-ui.button>
                     </form>
                 @endif
-                <form data-partner-ajax method="POST" action="{{ route('admin.partner.map', $t) }}" style="display:flex;gap:6px;">@csrf
-                    <input type="text" name="client" list="partner-clients" class="ui-input" style="min-width:180px;" placeholder="{{ $mapped ? 'Change client' : 'Choose client' }}" aria-label="Client for {{ $t->display_name }}" autocomplete="off">
+                <form data-partner-ajax method="POST" action="{{ route('admin.partner.map', $t) }}" class="ui-cluster ui-cluster--nowrap">@csrf
+                    <input type="text" name="client" list="partner-clients" class="ui-input ui-input--grow" placeholder="{{ $mapped ? 'Change client' : 'Choose client' }}" aria-label="Client for {{ $t->display_name }}" autocomplete="off">
                     <x-ui.button type="submit" variant="secondary" size="sm">{{ $mapped ? 'Change' : 'Map' }}</x-ui.button>
                 </form>
                 @if ($mapped)

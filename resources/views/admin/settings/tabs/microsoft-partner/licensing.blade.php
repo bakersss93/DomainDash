@@ -12,7 +12,7 @@
     <x-ui.alert variant="danger" title="Microsoft 365 licensing">{{ session('partner_error') }} <x-ui.error-help /></x-ui.alert>
 @endif
 
-<div class="dd-set-actions" style="justify-content:flex-start;margin-bottom:12px;">
+<div class="dd-set-actions dd-set-actions--start dd-set-actions--mb">
     <x-ui.help-link article="integrations/microsoft-365-licensing" variant="primary" />
 </div>
 
@@ -29,16 +29,16 @@
 @include('admin.sso.partials.https-warning')
 
 <x-ui.card title="Values for Microsoft Entra" description="Enter these in the same app registration. Licensing needs delegated Microsoft Graph permissions, never ReadWrite.">
-    <div style="display:grid;gap:1rem;">
+    <div class="ui-stack">
         <div class="ui-field">
             <span class="ui-label">Supported account types</span>
-            <p class="ui-help" style="margin:0;"><strong>Multiple Entra ID tenants</strong> and <strong>Allow all tenants</strong>. <em>Allow only certain tenants (Preview)</em> also works, but every client tenant must then be added to that list or its licences stop syncing.</p>
+            <p class="ui-help ui-help--flush"><strong>Multiple Entra ID tenants</strong> and <strong>Allow all tenants</strong>. <em>Allow only certain tenants (Preview)</em> also works, but every client tenant must then be added to that list or its licences stop syncing.</p>
         </div>
         <x-ui.copy-field id="m365-redirect" label="Redirect URI (platform: Web)" :value="$redirectUri" hint="Authentication > Add a platform > Web. Built from the platform address; it must match exactly." />
         <x-ui.permission-list heading="Required Microsoft Graph API permissions" type="Delegated" :items="['LicenseAssignment.Read.All', 'User.Read.All', 'offline_access', 'openid', 'profile']" note="API permissions > Add a permission > Microsoft Graph > Delegated permissions, then Grant admin consent. Read-only: never ReadWrite." />
         <div class="ui-field">
             <span class="dd-cf__label">Also needed</span>
-            <ul class="ui-help" style="margin:0;padding-left:1rem;list-style:disc;">
+            <ul class="ui-help ui-help--flush ui-help--list">
                 <li><strong>GDAP role:</strong> <strong>Global Reader</strong>, assigned to the security group of the account you authorise with, in each customer's GDAP relationship.</li>
                 <li><strong>Per-customer consent:</strong> <strong>Cloud Application Administrator</strong> or <strong>Application Administrator</strong> in that customer's GDAP relationship, or the customer's own administrator.</li>
             </ul>
@@ -56,7 +56,7 @@
     @else
         <p><x-ui.badge variant="warning">Not authorised</x-ui.badge> {{ $configured ? 'Click Authorise and sign in with a partner administrator account.' : 'Save the connection (tenant ID, application ID, secret) first.' }}</p>
     @endif
-    <div class="dd-set-actions" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:12px;">
+    <div class="dd-set-actions dd-set-actions--start dd-set-actions--mt">
         <form method="POST" action="{{ route('admin.partner.authorise') }}">@csrf
             <x-ui.button type="submit" :disabled="! $configured">{{ $auth['authorised'] ? 'Re-authorise' : 'Authorise' }}</x-ui.button>
         </form>
@@ -66,11 +66,11 @@
             </form>
         @endif
     </div>
-    <p class="dd-set-help" style="margin-top:12px;">Save the connection before authorising. Sign in with a partner account that completes MFA, because Microsoft requires it for access to customer tenants.</p>
+    <p class="dd-set-help dd-set-help--top">Save the connection before authorising. Sign in with a partner account that completes MFA, because Microsoft requires it for access to customer tenants.</p>
 </x-ui.card>
 
 <x-ui.card title="Consent per customer tenant" description="Each customer tenant must consent to the app once. Consent needs the Cloud Application Administrator or Application Administrator role in that customer's GDAP relationship, or the customer's own administrator. Consent is shown as Missing when Microsoft answers a consent error (AADSTS65001) during a sync.">
-    <div class="dd-set-actions" style="justify-content:flex-start;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+    <div class="dd-set-actions dd-set-actions--start dd-set-actions--mb">
         <form method="POST" action="{{ route('admin.m365.sync') }}">@csrf<input type="hidden" name="return" value="settings">
             <x-ui.button type="submit" variant="secondary" :disabled="! $auth['authorised']">Sync all now</x-ui.button>
         </form>
@@ -90,19 +90,19 @@
                     @php $st = $c->m365State; @endphp
                     <tr>
                         <td><a href="{{ route('admin.m365.show', $c) }}">{{ $c->business_name }}</a></td>
-                        <td style="font-family:monospace;font-size:12px;">{{ $c->microsoft_tenant_id }}</td>
+                        <td class="ui-mono ui-text-xs">{{ $c->microsoft_tenant_id }}</td>
                         <td>
                             @if ($st?->consent_status === 'granted') <x-ui.badge variant="success">Granted</x-ui.badge>
                             @elseif ($st?->consent_status === 'missing') <x-ui.badge variant="danger">Missing</x-ui.badge>
                             @else <x-ui.badge variant="neutral">Unknown</x-ui.badge> @endif
                         </td>
                         <td>
-                            @if ($st?->last_error_reason) <span style="font-size:12px;">{{ \App\Support\Help\HelpHint::strip($st->last_error) }}</span> <x-ui.error-help :article="\App\Support\Help\HelpHint::LICENSING" />
+                            @if ($st?->last_error_reason) <span class="ui-text-xs">{{ \App\Support\Help\HelpHint::strip($st->last_error) }}</span> <x-ui.error-help :article="\App\Support\Help\HelpHint::LICENSING" />
                             @elseif ($st?->last_success_at) {{ $st->last_success_at->diffForHumans() }}
                             @else <span class="dd-set-help">Never</span> @endif
                         </td>
                         <td>
-                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <div class="ui-cluster">
                                 <form method="POST" action="{{ route('admin.partner.consent', $c) }}"
                                       onsubmit="return confirm('This opens Microsoft to grant tenant-wide admin consent for {{ e(addslashes($c->business_name)) }}. Sign in with an account that has the Cloud Application Administrator or Application Administrator role for this customer. Continue?');">@csrf
                                     <x-ui.button type="submit" size="sm" variant="secondary" :disabled="! $configured">Grant consent</x-ui.button>

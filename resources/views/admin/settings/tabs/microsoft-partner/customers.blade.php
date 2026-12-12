@@ -24,7 +24,7 @@
     <x-ui.alert variant="danger" title="Microsoft Partner">{{ session('partner_error') }} <x-ui.error-help /></x-ui.alert>
 @endif
 
-<div class="dd-set-actions" style="justify-content:flex-start;margin-bottom:12px;">
+<div class="dd-set-actions dd-set-actions--start dd-set-actions--mb">
     <x-ui.help-link article="integrations/microsoft-partner-connection" variant="primary" />
 </div>
 
@@ -43,10 +43,10 @@
             <x-ui.button type="submit" :disabled="! \App\Services\Microsoft\Partner\PartnerSettings::configured()">Sync now</x-ui.button>
         </form>
     </x-slot>
-    <form method="GET" action="{{ route('admin.settings.area', 'microsoft-partner') }}" class="dd-set-actions" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+    <form method="GET" action="{{ route('admin.settings.area', 'microsoft-partner') }}" class="dd-set-actions dd-set-actions--start dd-set-actions--mb">
         <input type="hidden" name="tab" value="customers">
-        <input type="search" name="q" value="{{ $q }}" class="ui-input" style="max-width:260px;" placeholder="Search name, domain or tenant ID" aria-label="Search customer tenants">
-        <select name="filter" class="ui-input" style="max-width:160px;" aria-label="Filter">
+        <input type="search" name="q" value="{{ $q }}" class="ui-input ui-input--search" placeholder="Search name, domain or tenant ID" aria-label="Search customer tenants">
+        <select name="filter" class="ui-input ui-input--select" aria-label="Filter">
             @foreach (['all' => 'All tenants', 'unmapped' => 'Not mapped', 'mapped' => 'Mapped'] as $v => $l)
                 <option value="{{ $v }}" @selected($filter === $v)>{{ $l }}</option>
             @endforeach
@@ -75,11 +75,11 @@
                 @endforelse
             </tbody>
         </x-ui.table>
-        <div style="margin-top:12px;">{{ $tenants->links() }}</div>
+        <div class="ui-pagination">{{ $tenants->links() }}</div>
     @endif
 </x-ui.card>
 
-<div id="partner-toast" role="status" aria-live="polite" style="position:fixed;bottom:20px;right:20px;z-index:60;display:none;max-width:420px;" class="ui-alert"></div>
+<div id="partner-toast" role="status" aria-live="polite" class="ui-alert ui-toast"></div>
 <script>
 (function () {
     const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -87,7 +87,7 @@
     let timer = null;
     function say(text, ok) {
         toast.textContent = text;
-        toast.className = 'ui-alert ' + (ok ? 'ui-alert--success' : 'ui-alert--danger');
+        toast.className = 'ui-alert ui-toast ' + (ok ? 'ui-alert--success' : 'ui-alert--danger');
         toast.style.display = 'block';
         clearTimeout(timer);
         timer = setTimeout(function () { toast.style.display = 'none'; }, 5000);

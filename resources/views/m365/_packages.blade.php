@@ -80,7 +80,7 @@
                 @endif
             </tr>
         @empty
-            <tr><td colspan="{{ $showBilling ? 7 : 5 }}" class="ui-muted" style="text-align:center;padding:2rem;">No licence packages have been read yet.</td></tr>
+            <x-ui.table-empty :colspan="$showBilling ? 7 : 5">No licence packages have been read yet.</x-ui.table-empty>
         @endforelse
     </tbody>
 </x-ui.table>

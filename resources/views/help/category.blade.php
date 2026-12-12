@@ -23,7 +23,7 @@
     </div>
 
     @can('tickets.create')
-    <x-ui.card title="Still stuck?" description="If the guides don't answer your question, our team is happy to help." style="margin-top:1.5rem;">
+    <x-ui.card class="help-stuck" title="Still stuck?" description="If the guides don't answer your question, our team is happy to help.">
         <x-ui.button :href="route('tickets.create')" variant="primary"><x-ui.icon name="plus" :size="16" /> Raise a ticket</x-ui.button>
     </x-ui.card>
     @endcan

@@ -17,6 +17,9 @@
     .help-cat li a { color: var(--dd-accent-text); text-decoration: none; font-size: var(--dd-text-sm); }
     .help-cat li a:hover { text-decoration: underline; }
     .help-results { display: grid; gap: 0.75rem; }
+    .help-section-title.help-section-title--first { margin-top: 0; }
+    .help-results.help-results--spaced { margin-bottom: 1.5rem; }
+    .help-stuck { margin-top: 1.5rem; }
     .help-result { padding: 0.9rem 1.1rem; background: var(--dd-surface); border: 1px solid var(--dd-border); border-radius: var(--dd-radius-lg); }
     .help-result a { color: var(--dd-accent-text); font-weight: 600; text-decoration: none; }
     .help-result a:hover { text-decoration: underline; }

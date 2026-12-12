@@ -97,7 +97,7 @@
         </tr>
         </thead>
         <tbody>
-        @foreach($domains as $domain)
+        @forelse($domains as $domain)
             @php
                 $rowId = 'domain-'.$domain->id;
 
@@ -193,7 +193,9 @@
                     @endif
                 </x-ui.action-grid>
             </x-ui.row-detail>
-        @endforeach
+        @empty
+            <x-ui.table-empty :colspan="6">No domains found.</x-ui.table-empty>
+        @endforelse
         </tbody>
     </x-ui.table>
 

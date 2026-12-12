@@ -4,7 +4,7 @@
 <div class="ui-page">
     <x-ui.page-header title="Internet Services" subtitle="Vocus services, plans, pricing and billing sync.">
         <x-slot name="actions">
-            <x-ui.button variant="secondary" onclick="var p=document.getElementById('import-ids-panel');p.style.display=p.style.display==='none'?'block':'none';">Import service IDs</x-ui.button>
+            <x-ui.button variant="secondary" data-modal-open="import-ids-modal">Import service IDs</x-ui.button>
             <x-ui.button :href="route('admin.services.internet.qualify')" variant="primary">
                 <x-ui.icon name="plus" :size="16" /> New order
             </x-ui.button>
@@ -15,7 +15,7 @@
     @include('admin.sync._worker-banner')
 
     @if(!empty($vocusProblem))
-        <x-ui.alert variant="danger" title="Vocus is not ready" style="margin-bottom:1rem;">{{ $vocusProblem }}
+        <x-ui.alert variant="danger" title="Vocus is not ready">{{ $vocusProblem }}
             <a href="{{ route('admin.settings.area', 'vocus') }}">Open settings</a>
         </x-ui.alert>
     @endif
@@ -69,23 +69,21 @@
         </div>
     </div>
 
-    {{-- Import by Service ID panel --}}
-    <x-ui.card id="import-ids-panel" style="display:none;" title="Import by service ID" description="Enter one or more Vocus Service IDs (comma, space, or newline separated). Each ID will be imported and its details fetched from Vocus.">
-        <form method="POST" action="{{ route('admin.services.internet.import') }}" data-vocus-queue>
+    {{-- Import by Service ID --}}
+    <x-ui.modal id="import-ids-modal" title="Import by service ID">
+        <form method="POST" action="{{ route('admin.services.internet.import') }}" data-vocus-queue class="ui-modal__form">
             @csrf
+            <p class="ui-muted">Enter one or more Vocus Service IDs (comma, space, or newline separated). Each ID will be imported and its details fetched from Vocus.</p>
             <label for="import-service-ids" class="sr-only">Vocus service IDs</label>
-            <textarea id="import-service-ids" name="service_ids" rows="3" class="dd-input"
-                      placeholder="e.g. NBN-12345, NBN-67890"
-                      style="width:100%;font-family:monospace;resize:vertical;box-sizing:border-box;"></textarea>
-            <div style="margin-top:var(--dd-space-3);display:flex;gap:var(--dd-space-2);">
-                <button type="submit" class="ui-btn ui-btn--primary">Import &amp; fetch from Vocus</button>
-                <button type="button" class="ui-btn ui-btn--secondary"
-                        onclick="document.getElementById('import-ids-panel').style.display='none';">Cancel</button>
+            <textarea id="import-service-ids" name="service_ids" rows="3" class="dd-input ui-mono w-full" placeholder="e.g. NBN-12345, NBN-67890"></textarea>
+            <div class="ui-modal__footer">
+                <x-ui.button variant="secondary" data-modal-close>Cancel</x-ui.button>
+                <x-ui.button type="submit">Import &amp; fetch from Vocus</x-ui.button>
             </div>
         </form>
-    </x-ui.card>
+    </x-ui.modal>
 
-    <div id="vocus-sync-msg" role="status" style="font-size:var(--dd-text-sm);margin-bottom:var(--dd-space-2);"></div>
+    <div id="vocus-sync-msg" role="status" class="ui-field-msg"></div>
     <div id="vocus-sync-runs" aria-live="polite"></div>
 
     {{-- Table --}}
@@ -103,7 +101,7 @@
                 <th>Client</th>
                 <th>Status</th>
                 <th>Halo</th>
-                <th style="width:3rem;"></th>
+                <th class="ui-col-icon"><span class="sr-only">Details</span></th>
             </tr>
             </thead>
             <tbody>
@@ -117,16 +115,16 @@
                     $hs = $service->haloSyncState();
                     $addressLabel = $service->address_long ?? ($service->location_reference ? 'PC: '.$service->location_reference : '-');
                 @endphp
-                <tr data-row-toggle="{{ $rowId }}" style="cursor:pointer;">
-                    <td style="font-family:monospace;">{{ $service->vocus_service_id ?? '-' }}</td>
+                <tr data-row-toggle="{{ $rowId }}" class="ui-row-clickable">
+                    <td class="ui-mono">{{ $service->vocus_service_id ?? '-' }}</td>
                     <td>{{ $addressLabel }}</td>
                     <td>@if($service->service_type)<x-ui.badge variant="info" :dot="false">{{ $service->service_type }}</x-ui.badge>@else - @endif</td>
                     <td>{{ $service->plan_id ?? '-' }}</td>
-                    <td class="is-numeric" style="white-space:nowrap;">{{ $service->cost_price !== null ? '$'.number_format((float) $service->cost_price, 2) : '-' }}</td>
-                    <td class="is-numeric" style="white-space:nowrap;">{{ $service->sell_price !== null ? '$'.number_format((float) $service->sell_price, 2) : '-' }}</td>
-                    <td class="is-numeric" style="white-space:nowrap;">
+                    <td class="is-numeric ui-nowrap">{{ $service->cost_price !== null ? '$'.number_format((float) $service->cost_price, 2) : '-' }}</td>
+                    <td class="is-numeric ui-nowrap">{{ $service->sell_price !== null ? '$'.number_format((float) $service->sell_price, 2) : '-' }}</td>
+                    <td class="is-numeric ui-nowrap">
                         @if($service->margin !== null)
-                            <span style="color:{{ (float) $service->margin < 0 ? 'var(--dd-danger-text)' : 'var(--dd-text)' }};">${{ number_format((float) $service->margin, 2) }}</span>
+                            <span @class(['ui-text-danger' => (float) $service->margin < 0])>${{ number_format((float) $service->margin, 2) }}</span>
                         @else
                             -
                         @endif
@@ -142,7 +140,7 @@
                             <span class="ui-muted">-</span>
                         @endif
                     </td>
-                    <td style="text-align:right;"><span class="ui-muted" title="Toggle details"><x-ui.icon name="chevron-down" :size="16" /></span></td>
+                    <td class="is-numeric"><span class="ui-muted" title="Toggle details"><x-ui.icon name="chevron-down" :size="16" /></span></td>
                 </tr>
 
                 <x-ui.row-detail data-row-panel="{{ $rowId }}" :title="$service->vocus_service_id ?? 'Internet service'" :colspan="11">
@@ -160,11 +158,9 @@
                     </x-ui.action-grid>
                 </x-ui.row-detail>
             @empty
-                <tr>
-                    <td colspan="11" class="ui-muted" style="text-align:center;padding:2rem;">
-                        No internet services found. <a href="{{ route('admin.services.internet.qualify') }}" style="color:var(--dd-accent-text);">Qualify an address</a> to get started.
-                    </td>
-                </tr>
+                <x-ui.table-empty :colspan="11">
+                        No internet services found. <a href="{{ route('admin.services.internet.qualify') }}" class="ui-link">Qualify an address</a> to get started.
+                    </x-ui.table-empty>
             @endforelse
             </tbody>
         </x-ui.table>
@@ -189,6 +185,8 @@ document.querySelectorAll('[data-row-toggle]').forEach(function (row) {
 document.querySelectorAll('form[data-vocus-queue]').forEach(function (form) {
     form.addEventListener('submit', function (event) {
         event.preventDefault();
+        const dialog = form.closest('[data-ui-modal]');
+        if (dialog) dialog.style.display = 'none';
         const msg = document.getElementById('vocus-sync-msg');
         const mount = document.getElementById('vocus-sync-runs');
         const buttons = form.querySelectorAll('button[type="submit"]');

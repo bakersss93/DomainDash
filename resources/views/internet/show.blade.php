@@ -31,18 +31,18 @@
     @endif
 
     <x-ui.card title="Service details">
-        <dl style="display:grid;grid-template-columns:max-content 1fr;gap:.5rem 1.5rem;margin:0;">
+        <dl class="ui-kv">
             @foreach ($rows as $label => $value)
                 @if ($value)
-                    <dt class="ui-muted">{{ $label }}</dt>
-                    <dd style="margin:0;">{{ $value }}</dd>
+                    <dt>{{ $label }}</dt>
+                    <dd>{{ $value }}</dd>
                 @endif
             @endforeach
         </dl>
     </x-ui.card>
 
     @if ($canDiagnose)
-        <x-ui.card title="Connection test" description="Checks the recent sign-in attempts of your connection. It is read-only and does not interrupt your service." style="margin-top:1rem;">
+        <x-ui.card class="ui-card--stack" title="Connection test" description="Checks the recent sign-in attempts of your connection. It is read-only and does not interrupt your service.">
             <form method="POST" action="{{ route('internet.diagnostic', $serviceId) }}">
                 @csrf
                 <input type="hidden" name="type" value="AUTH-LOG">
@@ -50,8 +50,8 @@
             </form>
 
             @foreach ($history as $h)
-                <div style="margin-top:1rem;">
-                    <p style="margin:0 0 .5rem;"><strong>{{ $h['ran_at']?->diffForHumans() }}</strong>:
+                <div>
+                    <p class="ui-card__lead"><strong>{{ $h['ran_at']?->diffForHumans() }}</strong>:
                         @if ($h['total'] === 0)
                             no recent sign-in attempts were recorded.
                         @elseif ($h['failed'] === 0)
@@ -76,12 +76,12 @@
     @endif
 
     @if ($canRequestCancellation)
-        <x-ui.card title="Request cancellation" description="This logs a request with our support team. Your service stays active until we confirm the cancellation with you." style="margin-top:1rem;">
+        <x-ui.card class="ui-card--stack" title="Request cancellation" description="This logs a request with our support team. Your service stays active until we confirm the cancellation with you.">
             <form method="POST" action="{{ route('internet.request-cancellation', $serviceId) }}"
                   onsubmit="return confirm('Log a cancellation request for this service?');">
                 @csrf
                 <label for="reason">Reason (optional)</label>
-                <textarea id="reason" name="reason" class="dd-input" rows="3" maxlength="2000" style="margin-bottom:.75rem;"></textarea>
+                <textarea id="reason" name="reason" class="dd-input" rows="3" maxlength="2000"></textarea>
                 <button type="submit" class="ui-btn ui-btn--danger">Request cancellation</button>
             </form>
         </x-ui.card>

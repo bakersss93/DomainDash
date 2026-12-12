@@ -12,7 +12,7 @@
     <x-ui.alert variant="danger" title="Microsoft Partner">{{ session('partner_error') }} <x-ui.error-help /></x-ui.alert>
 @endif
 
-<div class="dd-set-actions" style="justify-content:flex-start;margin-bottom:12px;">
+<div class="dd-set-actions dd-set-actions--start dd-set-actions--mb">
     <x-ui.help-link article="integrations/microsoft-partner-connection" variant="primary" />
 </div>
 
@@ -27,16 +27,16 @@
 </x-ui.setup-steps>
 
 <x-ui.card title="Values for Microsoft Entra" description="Enter these in the app registration in your partner tenant. Both are Microsoft Graph application permissions (not delegated), and read-only.">
-    <div style="display:grid;gap:1rem;">
+    <div class="ui-stack">
         <div class="ui-field">
             <span class="ui-label">App registration type</span>
-            <p class="ui-help" style="margin:0;">Supported account types: <strong>Multiple Entra ID tenants</strong> and <strong>Allow all tenants</strong>. (<em>Allow only certain tenants (Preview)</em> also works for this connection, but every customer tenant used for licensing must then be added to its list.)</p>
+            <p class="ui-help ui-help--flush">Supported account types: <strong>Multiple Entra ID tenants</strong> and <strong>Allow all tenants</strong>. (<em>Allow only certain tenants (Preview)</em> also works for this connection, but every customer tenant used for licensing must then be added to its list.)</p>
         </div>
         @php $contractsHidden = ! in_array($p['source'], [\App\Services\Microsoft\Partner\PartnerSettings::SOURCE_CONTRACTS, \App\Services\Microsoft\Partner\PartnerSettings::SOURCE_BOTH], true); @endphp
         <x-ui.permission-list heading="Required Microsoft Graph API permissions" type="Application" :items="['DelegatedAdminRelationship.Read.All']"
             note="When using the Contracts or Both source also add: Directory.Read.All (a broad directory permission, only needed to read each customer's default domain through the legacy Contracts list)."
             :note-when="\App\Services\Microsoft\Partner\PartnerSettings::SOURCE_CONTRACTS.' '.\App\Services\Microsoft\Partner\PartnerSettings::SOURCE_BOTH" :note-hidden="$contractsHidden" />
-        <p class="ui-help" style="margin:0;"><strong>Grant admin consent</strong> on the API permissions page after adding them.</p>
+        <p class="ui-help ui-help--flush"><strong>Grant admin consent</strong> on the API permissions page after adding them.</p>
     </div>
 </x-ui.card>
 <script>
@@ -67,7 +67,7 @@
 </form>
 
 <x-ui.card title="Test and sync" description="Test checks the secret and permission. Sync now reads your customer tenants into the Customer tenants tab.">
-    <div class="dd-set-actions" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;">
+    <div class="dd-set-actions dd-set-actions--start">
         <form method="POST" action="{{ route('admin.partner.test') }}">@csrf
             <x-ui.button type="submit" variant="secondary" :disabled="! $configured">Test connection</x-ui.button>
         </form>
@@ -75,7 +75,7 @@
             <x-ui.button type="submit" :disabled="! $configured">Sync now</x-ui.button>
         </form>
     </div>
-    <p class="dd-set-help" style="margin-top:12px;">
+    <p class="dd-set-help dd-set-help--top">
         @if (! $configured)
             Save the connection first.
         @elseif ($lastRun)
