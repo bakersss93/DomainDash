@@ -13,6 +13,8 @@ use App\Services\Halo\HaloBillingSettings;
 use App\Services\Halo\HaloLineTemplate;
 use App\Services\Sync\SyncItemFailed;
 use App\Services\Halo\HaloPsaClient;
+use App\Services\Vocus\VocusPlanHaloLink;
+use App\Support\Help\HelpHint;
 use App\Services\Sync\QueueHealth;
 use App\Services\Sync\SyncDispatcher;
 use App\Support\SyncErrorSanitizer;
@@ -56,25 +58,28 @@ class HaloBillingController extends Controller
         });
     }
 
-    /** PUT {halo_item_id: int|null}. The name is read from Halo, never trusted from the browser. */
+    /**
+     * PUT {halo_item_id: int|null, halo_item_hint?: string}. The name, code and prices are read from Halo (the list the
+     * picker uses first, never trusted from the browser). A linked plan takes its cost and sell price from the item.
+     */
     public function linkItem(Request $request, VocusPlan $plan, SyncDispatcher $dispatcher): JsonResponse
     {
-        $data = $request->validate(['halo_item_id' => 'present|nullable|integer|min:1']);
+        $data = $request->validate(['halo_item_id' => 'present|nullable|integer|min:1', 'halo_item_hint' => 'nullable|string|max:255']);
         $old = $plan->toFormArray();
 
         if ($data['halo_item_id'] === null) {
-            $plan->update(['halo_item_id' => null, 'halo_item_name' => null]);
+            $plan->update(['halo_item_id' => null, 'halo_item_name' => null, 'halo_item_code' => null, 'halo_prices_synced_at' => null]);
             $action = 'unlinked';
         } else {
             $result = $this->guard(function () use ($data, $plan) {
                 if ($problem = HaloPsaClient::configurationProblem()) {
                     return $this->fail($problem);
                 }
-                $item = app(HaloPsaClient::class)->getItem((int) $data['halo_item_id']);
+                $item = app(VocusPlanHaloLink::class)->resolve((int) $data['halo_item_id'], $data['halo_item_hint'] ?? null);
                 if (! $item) {
                     return $this->fail('That HaloPSA item was not found.');
                 }
-                $plan->update(['halo_item_id' => $item['id'], 'halo_item_name' => mb_substr($item['name'], 0, 255)]);
+                $plan->update(VocusPlanHaloLink::attributesFor($item));
 
                 return response()->json([]);
             });
@@ -85,13 +90,38 @@ class HaloBillingController extends Controller
         }
 
         AuditLogger::logSystem("vocus.plan.halo_item_{$action}", "Vocus plan {$plan->plan_id} {$action} to a HaloPSA item.", ['service' => 'halo', 'function' => 'settings-plan-item'], [
-            'old_values' => ['halo_item_id' => $old['halo_item_id'], 'halo_item_name' => $old['halo_item_name']],
-            'new_values' => ['halo_item_id' => $plan->halo_item_id, 'halo_item_name' => $plan->halo_item_name],
+            'old_values' => ['halo_item_id' => $old['halo_item_id'], 'halo_item_name' => $old['halo_item_name'], 'cost_price' => $old['cost_price'], 'sell_price' => $old['sell_price']],
+            'new_values' => ['halo_item_id' => $plan->halo_item_id, 'halo_item_name' => $plan->halo_item_name, 'cost_price' => (string) $plan->cost_price, 'sell_price' => (string) $plan->sell_price],
         ]);
 
         $queued = $this->requeueServices(InternetService::where('vocus_plan_id', $plan->id)->whereNotNull('client_id')->limit(500)->get(), $dispatcher);
 
         return response()->json(['plan' => $plan->fresh()->toFormArray(), 'queued_services' => $queued]);
+    }
+
+    /** POST: re-read the linked item and refresh this plan's cost and sell price from it. */
+    public function refreshPrices(VocusPlan $plan): JsonResponse
+    {
+        if (! $plan->halo_item_id) {
+            return $this->fail('This plan is not linked to a HaloPSA item.');
+        }
+
+        return $this->guard(function () use ($plan) {
+            if ($problem = HaloPsaClient::configurationProblem()) {
+                return $this->fail($problem);
+            }
+            $r = app(VocusPlanHaloLink::class)->refresh(collect([$plan]));
+            if ($r['missing']) {
+                return $this->fail('That HaloPSA item no longer exists. Link a different item.');
+            }
+            if ($r['changes']) {
+                AuditLogger::logSystem('vocus.plan.halo_prices', "Vocus plan {$plan->plan_id} prices refreshed from HaloPSA.", ['service' => 'halo', 'function' => 'settings-plan-item'], [
+                    'old_values' => $r['changes'][$plan->plan_id]['old'], 'new_values' => $r['changes'][$plan->plan_id]['new'],
+                ]);
+            }
+
+            return response()->json(['plan' => $plan->fresh()->toFormArray(), 'updated' => $r['updated']]);
+        });
     }
 
     // ----- client recurring invoice --------------------------------------------------------
@@ -390,6 +420,11 @@ class HaloBillingController extends Controller
 
     private function fail(string $message): JsonResponse
     {
-        return response()->json(['error' => SyncErrorSanitizer::clean($message, 500)], 422);
+        $body = ['error' => SyncErrorSanitizer::clean($message, 500)];
+        if ($message === HaloPsaClient::ITEM_FORBIDDEN_MESSAGE) {
+            $body['help_url'] = HelpHint::url(HelpHint::HALO);
+        }
+
+        return response()->json($body, 422);
     }
 }

@@ -57,9 +57,9 @@
         <ul id="hi-list" role="listbox" aria-label="HaloPSA items" style="list-style:none;margin:0;padding:0;max-height:320px;overflow:auto;border:1px solid var(--dd-border);border-radius:8px;"></ul>
         <div style="margin-top:8px;"><button type="button" id="hi-more" class="ui-btn ui-btn--ghost ui-btn--sm" hidden>Load more</button></div>
         <p id="hi-msg" role="alert" style="font-size:12px;margin:10px 0 0;min-height:1em;"></p>
+        <p id="hi-help" hidden style="font-size:12px;margin:4px 0 0;"><a id="hi-help-link" href="#" target="_blank" rel="noopener">Open the HaloPSA connection guide</a></p>
     </div>
     <x-slot:footer>
-        <button type="button" id="hi-unlink" class="ui-btn ui-btn--ghost" style="margin-right:auto;" hidden>Unlink item</button>
         <button type="button" class="ui-btn ui-btn--ghost" data-modal-close>Cancel</button>
     </x-slot:footer>
 </x-ui.modal>
@@ -263,19 +263,42 @@
     $('vo-bulk-clear').addEventListener('click', function () { selected = {}; drawPlans(); });
 
     // edit / add dialog
+    var pendingItem = null; // item chosen while adding a plan (linked once the plan is saved)
+    function itemPrices(it) {
+        var rec = !!it.recurring;
+        var sell = rec && it.recurring_price ? it.recurring_price : it.price;
+        var cost = rec && it.recurring_cost ? it.recurring_cost : it.cost;
+        return { sell: sell === null || sell === undefined ? null : Number(sell).toFixed(2), cost: cost === null || cost === undefined ? null : Number(cost).toFixed(2) };
+    }
+    function showHelp(link, wrap, j) {
+        if (wrap) { wrap.hidden = !(j && j.help_url); }
+        if (link && j && j.help_url) { link.href = j.help_url; }
+    }
     function resetForm() {
-        editing = null;
+        editing = null; pendingItem = null;
         ['vo-p-id', 'vo-p-name', 'vo-p-speed', 'vo-p-dl', 'vo-p-ul', 'vo-p-cost', 'vo-p-sell'].forEach(function (id) { $(id).value = ''; });
         $('vo-p-tech').value = ''; $('vo-p-map').value = '';
         $('vo-p-active').checked = true;
         Array.prototype.forEach.call(scopeBox.querySelectorAll('input'), function (c) { c.checked = false; });
-        $('vo-plan-delete').hidden = true; $('vo-p-halo-btn').hidden = true; $('vo-p-halo').textContent = 'Save the plan first, then link a HaloPSA item.';
-        say(formMsg, '');
+        $('vo-plan-delete').hidden = true;
+        renderBilling(null);
+        say(formMsg, ''); $('vo-plan-form-help').hidden = true;
     }
-    function haloLine(p) {
-        $('vo-p-halo').textContent = p.halo_item_id ? (p.halo_item_name || ('Item #' + p.halo_item_id)) : 'Not linked';
-        $('vo-p-halo-btn').textContent = p.halo_item_id ? 'Change' : 'Link item'; $('vo-p-halo-btn').hidden = false;
+    /** Billing block: the item (saved link or pending choice) and whether the prices are Halo's or manual. */
+    function renderBilling(p) {
+        var item = p && p.halo_item_id ? { id: p.halo_item_id, name: p.halo_item_name || ('Item #' + p.halo_item_id), code: p.halo_item_code || '' } : (pendingItem ? { id: pendingItem.id, name: pendingItem.name, code: pendingItem.code || '' } : null);
+        $('vo-p-halo-name').textContent = item ? item.name : 'Not linked';
+        $('vo-p-halo-code').textContent = item ? (item.code ? 'Code ' + item.code : 'Item #' + item.id) : 'Prices are entered by hand below.';
+        $('vo-p-halo-btn').textContent = item ? 'Change item' : 'Choose item';
+        $('vo-p-halo-unlink').hidden = !item;
+        var ro = !!item;
+        $('vo-p-cost').readOnly = ro; $('vo-p-sell').readOnly = ro;
+        $('vo-p-refresh').hidden = !(p && p.halo_item_id);
+        $('vo-p-price-help').textContent = ro
+            ? ('From HaloPSA' + (p && p.halo_prices_at_human ? ', updated ' + p.halo_prices_at_human : (pendingItem ? ' (copied when you save)' : '')) + '. Change them in HaloPSA, then refresh. Stored here so ordering and billing keep working offline.')
+            : 'Copied onto each service when it is ordered. Clients only see the sell price.';
     }
+    function haloLine(p) { renderBilling(p); }
     $('vo-add-plan').addEventListener('click', function (e) {
         resetForm(); $('vocus-plan-modal-title').textContent = 'Add plan'; $('vo-plan-save').textContent = 'Add plan';
         openModal('vocus-plan-modal', e.currentTarget); $('vo-p-id').focus();
@@ -308,50 +331,68 @@
             cost_price: $('vo-p-cost').value.trim(), sell_price: $('vo-p-sell').value.trim(), active: $('vo-p-active').checked,
             scopes: Array.prototype.map.call(scopeBox.querySelectorAll('input:checked'), function (c) { return c.value; }),
         };
+        say(formMsg, ''); $('vo-plan-form-help').hidden = true;
         var req = editing === null ? api('POST', data.urls.plans, body) : api('PUT', data.urls.plan + '/' + editing, body);
         req.then(function (r) {
             if (!r.ok) { say(formMsg, firstError(r.json, r.status)); return; }
             var saved = r.json.plan;
             plans = plans.filter(function (x) { return x.id !== saved.id; }).concat([saved]);
-            closeModal('vocus-plan-modal'); drawPlans(); say(planMsg, 'Plan ' + saved.plan_id + ' saved.', true);
+            var item = editing === null ? pendingItem : null;
+            if (!item) { closeModal('vocus-plan-modal'); drawPlans(); say(planMsg, 'Plan ' + saved.plan_id + ' saved.', true); return; }
+            editing = saved.id; drawPlans();
+            return api('PUT', data.urls.plan + '/' + saved.id + '/halo-item', { halo_item_id: item.id, halo_item_hint: item.name }).then(function (r2) {
+                if (!r2.ok) { pendingItem = null; renderBilling(saved); say(formMsg, 'The plan was saved but linking the HaloPSA item failed: ' + firstError(r2.json, r2.status)); showHelp($('vo-plan-form-help-link'), $('vo-plan-form-help'), r2.json); return; }
+                plans = plans.map(function (x) { return x.id === r2.json.plan.id ? r2.json.plan : x; });
+                closeModal('vocus-plan-modal'); drawPlans(); say(planMsg, 'Plan ' + saved.plan_id + ' saved and linked to ' + item.name + '.', true);
+            });
         }).catch(function () { say(formMsg, 'Could not reach the server.'); });
     });
 
     // bulk actions
     var bulk = { action: null };
-    var bulkText = { activate: 'Activate', deactivate: 'Deactivate', set_technology: 'Set the technology of', set_mapping: 'Set the mapping of' };
+    var bulkItem = null;
+    var bulkText = { activate: 'Activate', deactivate: 'Deactivate', set_technology: 'Set the technology of', set_mapping: 'Set the mapping of', set_halo_item: 'Link a HaloPSA item to', unlink_halo_item: 'Unlink the HaloPSA item from', refresh_halo_prices: 'Refresh cost and sell prices from HaloPSA for' };
     Array.prototype.forEach.call(document.querySelectorAll('#vo-bulk [data-bulk]'), function (b) {
         b.addEventListener('click', function () {
             var ids = selIds(); if (!ids.length) { return; }
             bulk.action = b.getAttribute('data-bulk');
             var wrap = $('vo-bulk-value-wrap'), sel = $('vo-bulk-value');
-            wrap.hidden = bulk.action.indexOf('set_') !== 0;
+            wrap.hidden = bulk.action !== 'set_technology' && bulk.action !== 'set_mapping';
+            bulkItem = null; $('vo-bulk-halo-wrap').hidden = bulk.action !== 'set_halo_item'; $('vo-bulk-help').hidden = true;
+            $('vo-bulk-halo-name').textContent = 'No item chosen'; $('vo-bulk-halo-code').textContent = ''; $('vo-bulk-halo-btn').textContent = 'Choose item';
             if (bulk.action === 'set_technology') { fillSelect(sel, techItems, 'Any technology (clear)'); $('vo-bulk-value-label').textContent = 'Technology'; }
             if (bulk.action === 'set_mapping') { fillSelect(sel, mapItems, 'Any mapping (clear)'); $('vo-bulk-value-label').textContent = 'Mapping'; }
             $('vo-bulk-text').textContent = bulkText[bulk.action] + ' ' + ids.length + ' selected plan' + (ids.length === 1 ? '' : 's') + '?'
-                + (bulk.action === 'deactivate' ? ' Deactivated plans are no longer offered on order forms; existing services keep their plan.' : '');
-            $('vo-bulk-confirm').textContent = bulk.action === 'activate' ? 'Activate' : bulk.action === 'deactivate' ? 'Deactivate' : 'Apply';
+                + (bulk.action === 'deactivate' ? ' Deactivated plans are no longer offered on order forms; existing services keep their plan.' : '')
+                + (bulk.action === 'unlink_halo_item' ? ' Their prices stay as they are and become editable.' : '')
+                + (bulk.action === 'refresh_halo_prices' ? ' Plans that are not linked are skipped.' : '');
+            $('vo-bulk-confirm').textContent = { activate: 'Activate', deactivate: 'Deactivate', unlink_halo_item: 'Unlink', refresh_halo_prices: 'Refresh prices' }[bulk.action] || 'Apply';
             say($('vo-bulk-msg'), '');
             openModal('vocus-bulk-modal', b); $('vo-bulk-confirm').focus();
         });
     });
+    $('vo-bulk-halo-btn').addEventListener('click', function () { openItemPicker('bulk', null, this); });
     $('vo-bulk-confirm').addEventListener('click', function () {
         var btn = this; btn.disabled = true;
         var body = { ids: selIds(), action: bulk.action };
-        if (bulk.action.indexOf('set_') === 0) { body.value = $('vo-bulk-value').value; }
+        if (bulk.action === 'set_technology' || bulk.action === 'set_mapping') { body.value = $('vo-bulk-value').value; }
+        if (bulk.action === 'set_halo_item') {
+            if (!bulkItem) { btn.disabled = false; say($('vo-bulk-msg'), 'Choose a HaloPSA item first.'); return; }
+            body.halo_item_id = bulkItem.id; body.halo_item_hint = bulkItem.name;
+        }
         api('POST', data.urls.bulk, body).then(function (r) {
             btn.disabled = false;
-            if (!r.ok) { say($('vo-bulk-msg'), firstError(r.json, r.status)); return; }
+            if (!r.ok) { say($('vo-bulk-msg'), firstError(r.json, r.status)); showHelp($('vo-bulk-help-link'), $('vo-bulk-help'), r.json); return; }
             var byId = {}; r.json.plans.forEach(function (p) { byId[p.id] = p; });
             plans = plans.map(function (p) { return byId[p.id] || p; });
             closeModal('vocus-bulk-modal'); selected = {}; drawPlans();
-            say(planMsg, r.json.changed + ' of ' + r.json.plans.length + ' selected plan(s) updated.', true);
+            say(planMsg, r.json.changed + ' of ' + r.json.plans.length + ' selected plan(s) updated.' + (r.json.missing ? ' ' + r.json.missing + ' linked item(s) no longer exist in HaloPSA.' : '') + (bulk.action === 'set_halo_item' ? ' Billing for their services is being re-queued in the background.' : ''), true);
         }).catch(function () { btn.disabled = false; say($('vo-bulk-msg'), 'Could not reach the server.'); });
     });
     drawPlans();
 
     // ---- Halo item picker (debounced server-side search, one item may serve many plans)
-    var hi = { plan: null, page: 1, seq: 0, timer: null, ctrl: null, rows: [], active: -1, more: false };
+    var hi = { mode: 'plan', plan: null, page: 1, seq: 0, timer: null, ctrl: null, rows: [], active: -1, more: false };
     var hiList = $('hi-list'), hiStatus = $('hi-status'), hiMsg = $('hi-msg');
     function hiMoney(v) { return v === null || v === undefined ? '-' : '$' + Number(v).toFixed(2); }
     function hiDraw(append) {
@@ -409,28 +450,56 @@
             })
             .catch(function (e) { if (e && e.name === 'AbortError') { return; } if (seq === hi.seq) { hiStatus.textContent = ''; say(hiMsg, 'Could not reach the server.'); } });
     }
-    function openItemPicker(plan) {
-        hi.plan = plan; hi.rows = []; hiList.textContent = ''; $('hi-q').value = ''; say(hiMsg, '');
-        $('hi-plan').textContent = 'Plan ' + plan.plan_id + ' - ' + plan.name + '. Several plans (and technologies) can use the same item.';
-        $('hi-current').textContent = plan.halo_item_id ? 'Currently linked: ' + (plan.halo_item_name || ('Item #' + plan.halo_item_id)) : 'Not linked yet.';
-        $('hi-unlink').hidden = !plan.halo_item_id;
+    function openItemPicker(mode, plan, opener) {
+        hi.mode = mode; hi.plan = plan; hi.rows = []; hiList.textContent = ''; $('hi-q').value = ''; say(hiMsg, ''); $('hi-help').hidden = true;
+        var cur = mode === 'plan' ? plan : null;
+        $('hi-plan').textContent = mode === 'bulk' ? 'Choose the item every selected plan will bill as.' : (plan ? 'Plan ' + plan.plan_id + ' - ' + plan.name + '. ' : '') + 'Several plans (and technologies) can use the same item.';
+        $('hi-current').textContent = cur && cur.halo_item_id ? 'Currently linked: ' + (cur.halo_item_name || ('Item #' + cur.halo_item_id)) : '';
+        openModal('halo-item-modal', opener || null);
         hiLoad(false);
         setTimeout(function () { $('hi-q').focus(); }, 0);
     }
-    function hiSave(id, doneText) {
-        api('PUT', data.urls.plan + '/' + hi.plan.id + '/halo-item', { halo_item_id: id }).then(function (r) {
-            if (!r.ok) { say(hiMsg, firstError(r.json, r.status)); return; }
-            var saved = r.json.plan;
-            plans = plans.map(function (x) { return x.id === saved.id ? saved : x; });
-            drawPlans();
-            if (editing === saved.id) { haloLine(saved); }
-            $('halo-item-modal').style.display = 'none';
+    function applyPlan(saved) {
+        plans = plans.map(function (x) { return x.id === saved.id ? saved : x; });
+        drawPlans();
+        if (editing === saved.id) { renderBilling(saved); $('vo-p-cost').value = saved.cost_price; $('vo-p-sell').value = saved.sell_price; }
+    }
+    function hiSave(id, hint, doneText) {
+        api('PUT', data.urls.plan + '/' + hi.plan.id + '/halo-item', { halo_item_id: id, halo_item_hint: hint || null }).then(function (r) {
+            if (!r.ok) { say(hiMsg, firstError(r.json, r.status)); showHelp($('hi-help-link'), $('hi-help'), r.json); return; }
+            applyPlan(r.json.plan);
+            closeModal('halo-item-modal');
             say(planMsg, doneText + (r.json.queued_services ? ' ' + r.json.queued_services + ' service(s) queued for a Halo update.' : ''), true);
         }).catch(function () { say(hiMsg, 'Could not reach the server.'); });
     }
-    $('vo-p-halo-btn').addEventListener('click', function () { var p = plans.filter(function (x) { return x.id === editing; })[0]; if (p) { openItemPicker(p); } });
-    function hiPick(it) { hiSave(it.id, 'Plan linked to Halo item "' + it.name + '".'); }
-    $('hi-unlink').addEventListener('click', function () { hiSave(null, 'Halo item unlinked.'); });
+    $('vo-p-halo-btn').addEventListener('click', function () {
+        var p = plans.filter(function (x) { return x.id === editing; })[0];
+        openItemPicker(p ? 'plan' : 'pending', p || null, this);
+    });
+    $('vo-p-halo-unlink').addEventListener('click', function () {
+        var p = plans.filter(function (x) { return x.id === editing; })[0];
+        if (!p) { pendingItem = null; $('vo-p-cost').value = ''; $('vo-p-sell').value = ''; renderBilling(null); return; }
+        api('PUT', data.urls.plan + '/' + p.id + '/halo-item', { halo_item_id: null }).then(function (r) {
+            if (!r.ok) { say(formMsg, firstError(r.json, r.status)); return; }
+            applyPlan(r.json.plan); say(planMsg, 'Halo item unlinked. Prices are now edited by hand.', true);
+        }).catch(function () { say(formMsg, 'Could not reach the server.'); });
+    });
+    $('vo-p-refresh').addEventListener('click', function () {
+        var btn = this, p = plans.filter(function (x) { return x.id === editing; })[0]; if (!p) { return; }
+        btn.disabled = true; say(formMsg, '');
+        api('POST', data.urls.plan + '/' + p.id + '/halo-prices').then(function (r) {
+            btn.disabled = false;
+            if (!r.ok) { say(formMsg, firstError(r.json, r.status)); showHelp($('vo-plan-form-help-link'), $('vo-plan-form-help'), r.json); return; }
+            applyPlan(r.json.plan); say(formMsg, r.json.updated ? 'Prices refreshed from HaloPSA.' : 'Prices are already up to date.', true);
+        }).catch(function () { btn.disabled = false; say(formMsg, 'Could not reach the server.'); });
+    });
+    function hiPick(it) {
+        if (hi.mode === 'plan') { hiSave(it.id, it.name, 'Plan linked to Halo item "' + it.name + '". Cost and sell price copied from HaloPSA.'); return; }
+        if (hi.mode === 'bulk') { bulkItem = it; $('vo-bulk-halo-name').textContent = it.name; $('vo-bulk-halo-code').textContent = it.code ? 'Code ' + it.code : 'Item #' + it.id; $('vo-bulk-halo-btn').textContent = 'Change item'; closeModal('halo-item-modal'); return; }
+        pendingItem = it; var pr = itemPrices(it);
+        if (pr.cost !== null) { $('vo-p-cost').value = pr.cost; } if (pr.sell !== null) { $('vo-p-sell').value = pr.sell; }
+        renderBilling(null); closeModal('halo-item-modal');
+    }
     $('hi-q').addEventListener('input', function () { clearTimeout(hi.timer); hi.timer = setTimeout(function () { hiLoad(false); }, 250); });
     $('hi-inactive').addEventListener('change', function () { hiLoad(false); });
     $('hi-more').addEventListener('click', function () { hi.page += 1; hiLoad(true); });

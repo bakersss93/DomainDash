@@ -21,12 +21,16 @@ Tick the box at the start of each row (the box in the heading selects every row 
 
 - **Activate** / **Deactivate**: inactive plans are no longer offered on order, transfer and qualification forms. Existing services keep their plan.
 - **Set technology...** / **Set mapping...**: set (or clear) the value on every selected plan.
+- **Set HaloPSA item...**: pick one item and every selected plan bills as it (the same item can serve several technologies). Each plan takes the item's cost and sell price, and billing for their services is re-queued in the background.
+- **Unlink HaloPSA item**: removes the link. The prices stay and become editable.
+- **Refresh prices from HaloPSA**: re-reads the linked items and updates cost and sell on the selected plans.
 
 Each action asks for confirmation, makes one change for all selected plans and is recorded as one audit entry listing the plans.
 
 - **Account mapping**: order and transfer forms offer only plans on this mapping. Plans with no mapping are always offered.
 - **Import Vocus plan sheet**: upload the Vocus "RC Bundles PlanID" sheet (.xlsx or .csv, up to 2 MB), **Preview** the changes, then **Apply import**. Existing plans only get technology, mapping and speed updated.
 - **Named tier speeds**: set the speeds for tiers Vocus names rather than numbers (for example Home Fast).
+- **Prices from HaloPSA**: in the Edit window, the **Billing** section shows the linked item (name and code) with **Change item** and **Unlink**. While linked, Cost and Sell are read-only ("From HaloPSA, updated ...") and are copied when you link, refreshed with **Refresh prices from HaloPSA**, and refreshed automatically when services are synced to HaloPSA. Unlinked plans keep manual prices. The values are stored on the plan, so ordering and billing keep working if HaloPSA is unreachable.
 - **Halo item**: in the Edit window, use **Link item** to link each plan to a HaloPSA item (needed for [billing](/support/help/integrations/halopsa-billing)). One item may serve many plans.
 
 Download and upload speeds are used to hide plans a copper line cannot support.

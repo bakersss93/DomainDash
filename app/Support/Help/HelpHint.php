@@ -10,6 +10,7 @@ final class HelpHint
 {
     public const PARTNER = 'integrations/microsoft-partner-connection';
     public const LICENSING = 'integrations/microsoft-365-licensing';
+    public const HALO = 'integrations/halopsa-connection';
     public const BARRACUDA = 'integrations/barracuda-connection';
     public const CLIENT_SIGN_IN = 'security/client-microsoft-sign-in';
     public const STAFF_SAML = 'security/staff-sso-saml';

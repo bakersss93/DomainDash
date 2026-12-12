@@ -75,6 +75,15 @@ class PushInternetServicesToHaloJob implements ShouldQueue
         }
 
 
+        // Keep the plans' cost / sell price in step with their HaloPSA items (best effort, at most every 15 minutes).
+        try {
+            if (\App\Services\Halo\HaloPsaClient::isConfigured() && \Illuminate\Support\Facades\Cache::add('vocus-plan-halo-prices', 1, 900)) {
+                app(\App\Services\Vocus\VocusPlanHaloLink::class)->refresh(\App\Models\VocusPlan::whereNotNull('halo_item_id')->get());
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::info('Vocus plan price refresh from HaloPSA skipped: ' . $e->getMessage());
+        }
+
         $ids = $this->serviceIds ?? InternetService::query()->whereNotNull('client_id')->orderBy('id')->pluck('id')->all();
         $ids = array_values(array_unique(array_map('intval', $ids)));
 

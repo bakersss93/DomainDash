@@ -242,6 +242,7 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::middleware(['integration:halo', 'throttle:60,1'])->group(function () {
             Route::get('/settings/halo/items', [\App\Http\Controllers\Admin\HaloBillingController::class, 'items'])->name('admin.settings.halo.items');
             Route::put('/settings/vocus/plans/{plan}/halo-item', [\App\Http\Controllers\Admin\HaloBillingController::class, 'linkItem'])->name('admin.settings.vocus.plans.halo-item');
+            Route::post('/settings/vocus/plans/{plan}/halo-prices', [\App\Http\Controllers\Admin\HaloBillingController::class, 'refreshPrices'])->name('admin.settings.vocus.plans.halo-prices');
         });
         // Billing used to be its own settings tile; its only home is HaloPSA -> Billing.
         Route::get('/settings/halo-billing', fn () => redirect('/admin/settings/halopsa?tab=billing', 301))->name('admin.settings.halo-billing');

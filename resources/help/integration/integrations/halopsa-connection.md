@@ -59,3 +59,8 @@ If the lists show "Save the HaloPSA connection first" or fail to load, re-check 
 1. [Map clients, assets and tickets](/support/help/integrations/halopsa-sync-and-mappings).
 2. If you bill through Halo, set up [billing](/support/help/integrations/halopsa-billing).
 3. Customers can only raise tickets for clients that are linked to HaloPSA (**Admin > Clients > Edit > HaloPSA Reference**, or the Clients mapping tab).
+
+
+## Permission to read Items (linking Vocus plans)
+
+Linking a plan to a HaloPSA item uses the item list. If HaloPSA answers "refused to read this item (HTTP 403)", the agent that the DomainDash API application runs as cannot view Items. In HaloPSA, give that agent permission to view Items (Config > Items), then link the plan again. Item names, codes and prices are taken from the list HaloPSA returns, so linking does not need access to individual items when the list is readable.

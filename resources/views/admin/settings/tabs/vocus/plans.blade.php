@@ -51,6 +51,9 @@
         <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="deactivate">Deactivate</button>
         <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="set_technology">Set technology...</button>
         <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="set_mapping">Set mapping...</button>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="set_halo_item">Set HaloPSA item...</button>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="unlink_halo_item">Unlink HaloPSA item</button>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="refresh_halo_prices">Refresh prices from HaloPSA</button>
         <button type="button" id="vo-bulk-all" class="ui-btn ui-btn--ghost ui-btn--sm" hidden></button>
         <button type="button" id="vo-bulk-clear" class="ui-btn ui-btn--ghost ui-btn--sm" style="margin-left:auto;">Clear selection</button>
     </div>
@@ -80,27 +83,68 @@
 
 {{-- Edit / add plan dialog --}}
 <x-ui.modal id="vocus-plan-modal" title="Edit plan" size="lg">
-    <form id="vo-plan-form" novalidate style="padding:16px 20px;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
-            <div><label for="vo-p-id" style="{{ $__lbl }}">Plan ID</label><input id="vo-p-id" class="dd-input" style="width:100%;font-family:monospace;" maxlength="30" required></div>
-            <div><label for="vo-p-name" style="{{ $__lbl }}">Display name</label><input id="vo-p-name" class="dd-input" style="width:100%;" maxlength="100" required></div>
-            <div><label for="vo-p-tech" style="{{ $__lbl }}">Technology</label><select id="vo-p-tech" class="dd-input" style="width:100%;"></select></div>
-            <div><label for="vo-p-map" style="{{ $__lbl }}">Mapping</label><select id="vo-p-map" class="dd-input" style="width:100%;"></select></div>
-            <div><label for="vo-p-speed" style="{{ $__lbl }}">Speed tier</label><input id="vo-p-speed" class="dd-input" style="width:100%;" maxlength="40" placeholder="e.g. 100/20 or Home Fast"></div>
-            <div><label for="vo-p-dl" style="{{ $__lbl }}">Download Mbps</label><input id="vo-p-dl" class="dd-input" style="width:100%;" inputmode="numeric" placeholder="e.g. 100" aria-describedby="vo-p-speed-hint"></div>
-            <div><label for="vo-p-ul" style="{{ $__lbl }}">Upload Mbps</label><input id="vo-p-ul" class="dd-input" style="width:100%;" inputmode="numeric" placeholder="e.g. 20"></div>
-            <div><label for="vo-p-cost" style="{{ $__lbl }}">Cost (AUD / month)</label><input id="vo-p-cost" class="dd-input" style="width:100%;" inputmode="decimal" placeholder="0.00" required></div>
-            <div><label for="vo-p-sell" style="{{ $__lbl }}">Sell (AUD / month)</label><input id="vo-p-sell" class="dd-input" style="width:100%;" inputmode="decimal" placeholder="0.00" required></div>
-        </div>
-        <p id="vo-p-speed-hint" style="font-size:12px;color:var(--dd-text-soft);margin:8px 0 0;">Technology and mapping filter which plans the order forms offer (blank = offered for every technology / mapping). Download and upload Mbps (1 to 10000) are used to hide and refuse plans a copper line (FTTN, FTTB, FTTC) cannot carry. Left blank they are filled from a speed tier like "100/20" or a named tier; a plan with no speed is never restricted.</p>
-        <div style="margin-top:12px;"><span style="{{ $__lbl }}">HaloPSA item</span>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span id="vo-p-halo" style="font-size:13px;"></span><button type="button" id="vo-p-halo-btn" class="ui-btn ui-btn--ghost ui-btn--sm" data-modal-open="halo-item-modal"></button></div></div>
-        <fieldset style="border:0;margin:12px 0 0;padding:0;">
-            <legend style="{{ $__lbl }}">Applies to scopes (none ticked = all scopes)</legend>
-            <div id="vo-p-scopes" style="display:flex;gap:16px;flex-wrap:wrap;"></div>
+    <form id="vo-plan-form" novalidate class="vo-plan-form">
+        <fieldset class="vo-section">
+            <legend class="vo-section__title">Plan</legend>
+            <div class="ui-form-grid">
+                <x-ui.field label="Plan ID" id="vo-p-id" required help="The PlanID sent to Vocus. Letters, digits, dot, dash, underscore." maxlength="30" class="vo-mono" />
+                <x-ui.field label="Display name" id="vo-p-name" required help="Shown on order forms and invoices." maxlength="100" />
+                <div class="ui-field is-full">
+                    <label class="vo-check"><input id="vo-p-active" type="checkbox" checked> <span>Active (offered on order forms)</span></label>
+                    <p class="ui-help">Inactive plans are hidden from new orders. Existing services keep their plan.</p>
+                </div>
+            </div>
         </fieldset>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;"><input id="vo-p-active" type="checkbox" checked> Active (offered on order forms)</label>
-        <p id="vo-plan-form-msg" role="alert" style="font-size:12px;margin:10px 0 0;min-height:1em;"></p>
+
+        <fieldset class="vo-section">
+            <legend class="vo-section__title">Network</legend>
+            <div class="ui-form-grid">
+                <x-ui.field label="Technology" as="select" id="vo-p-tech" help="Blank = offered for every technology."></x-ui.field>
+                <x-ui.field label="Mapping" as="select" id="vo-p-map" help="Blank = offered for every account mapping."></x-ui.field>
+                <x-ui.field label="Speed tier" id="vo-p-speed" maxlength="40" placeholder="e.g. 100/20 or Home Fast" help="Fills a blank download / upload from the text or a named tier." />
+                <div class="ui-field">
+                    <span class="ui-label" id="vo-p-mbps-label">Download / upload Mbps</span>
+                    <div class="vo-pair" role="group" aria-labelledby="vo-p-mbps-label">
+                        <input id="vo-p-dl" class="ui-input" inputmode="numeric" placeholder="Down" aria-label="Download Mbps">
+                        <input id="vo-p-ul" class="ui-input" inputmode="numeric" placeholder="Up" aria-label="Upload Mbps">
+                    </div>
+                    <p class="ui-help">1 to 10000. Used to hide plans a copper line cannot carry.</p>
+                </div>
+                <fieldset class="ui-field is-full vo-scopes">
+                    <legend class="ui-label">Applies to scopes</legend>
+                    <div id="vo-p-scopes" class="vo-scope-list"></div>
+                    <p class="ui-help">None ticked = all scopes.</p>
+                </fieldset>
+            </div>
+        </fieldset>
+
+        <fieldset class="vo-section">
+            <legend class="vo-section__title">Billing</legend>
+            <div class="ui-field">
+                <span class="ui-label" id="vo-p-halo-label">HaloPSA item</span>
+                <div class="vo-halo" aria-labelledby="vo-p-halo-label">
+                    <div class="vo-halo__item">
+                        <strong id="vo-p-halo-name">Not linked</strong>
+                        <span id="vo-p-halo-code" class="vo-halo__code"></span>
+                    </div>
+                    <div class="vo-halo__actions">
+                        <button type="button" id="vo-p-halo-btn" class="ui-btn ui-btn--secondary ui-btn--sm">Choose item</button>
+                        <button type="button" id="vo-p-halo-unlink" class="ui-btn ui-btn--ghost ui-btn--sm" hidden>Unlink</button>
+                    </div>
+                </div>
+                <p class="ui-help" id="vo-p-halo-help">The item this plan bills as. One item can serve many plans and technologies. Linking copies the item's cost and sell price.</p>
+            </div>
+            <div class="ui-form-grid" style="margin-top:1rem;">
+                <x-ui.field label="Cost (AUD / month)" id="vo-p-cost" inputmode="decimal" placeholder="0.00" required />
+                <x-ui.field label="Sell (AUD / month)" id="vo-p-sell" inputmode="decimal" placeholder="0.00" required />
+                <div class="is-full vo-priceline">
+                    <p id="vo-p-price-help" class="ui-help">Copied onto each service when it is ordered. Clients only see the sell price.</p>
+                    <button type="button" id="vo-p-refresh" class="ui-btn ui-btn--ghost ui-btn--sm" hidden>Refresh prices from HaloPSA</button>
+                </div>
+            </div>
+        </fieldset>
+        <p id="vo-plan-form-msg" role="alert" class="vo-msg"></p>
+        <p id="vo-plan-form-help" class="vo-msg" hidden><a id="vo-plan-form-help-link" href="#" target="_blank" rel="noopener">Open the HaloPSA connection guide</a></p>
     </form>
     <x-slot:footer>
         <button type="button" id="vo-plan-delete" class="ui-btn ui-btn--ghost" style="margin-right:auto;" hidden>Delete</button>
@@ -113,6 +157,13 @@
 <x-ui.modal id="vocus-bulk-modal" title="Update selected plans">
     <div style="padding:16px 20px;">
         <p id="vo-bulk-text" style="font-size:13px;margin:0 0 10px;"></p>
+        <div id="vo-bulk-halo-wrap" hidden>
+            <span class="ui-label">HaloPSA item</span>
+            <div class="vo-halo"><div class="vo-halo__item"><strong id="vo-bulk-halo-name">No item chosen</strong><span id="vo-bulk-halo-code" class="vo-halo__code"></span></div>
+                <div class="vo-halo__actions"><button type="button" id="vo-bulk-halo-btn" class="ui-btn ui-btn--secondary ui-btn--sm">Choose item</button></div></div>
+            <p class="ui-help">Applied to every selected plan, whatever its technology. Each plan takes the item's cost and sell price; billing for their services is re-queued in the background.</p>
+        </div>
+        <p id="vo-bulk-help" hidden style="font-size:12px;margin:8px 0 0;"><a id="vo-bulk-help-link" href="#" target="_blank" rel="noopener">Open the HaloPSA connection guide</a></p>
         <div id="vo-bulk-value-wrap" hidden><label for="vo-bulk-value" style="{{ $__lbl }}" id="vo-bulk-value-label">Value</label><select id="vo-bulk-value" class="dd-input" style="width:100%;"></select></div>
         <p id="vo-bulk-msg" role="alert" style="font-size:12px;margin:10px 0 0;min-height:1em;"></p>
     </div>
