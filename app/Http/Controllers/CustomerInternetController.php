@@ -36,6 +36,10 @@ class CustomerInternetController extends Controller
         }
         $this->authorize('viewAny', InternetService::class);
 
+        if (! \App\Support\CustomerServices::owns($user, 'internet')) {
+            return redirect()->route('dashboard');
+        }
+
         $services = InternetService::query()
             ->with(['client:id,business_name', 'vocusPlan'])
             ->whereIn('client_id', $user->clients()->pluck('clients.id'))

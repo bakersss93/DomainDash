@@ -17,12 +17,16 @@
 
     @if(! $domains->isEmpty() || ! $hostingServices->isEmpty() || ! $sslCertificates->isEmpty() || ! $internetServices->isEmpty() || $m365Clients > 0)
         <div class="ui-stat-grid" style="margin-bottom:1.5rem;">
-            @if($synergy)
+            @if($synergy && $tiles['domains'])
             <x-ui.stat label="Domains" :value="$domains->count()" :hint="$expiringDomains.' expiring soon'" :variant="$expiringDomains ? 'warning' : null" />
+            @endif
+            @if($synergy && $tiles['hosting'])
             <x-ui.stat label="Hosting services" :value="$hostingServices->count()" />
+            @endif
+            @if($synergy && $tiles['ssl'])
             <x-ui.stat label="SSL certificates" :value="$sslCertificates->count()" :hint="$expiringSsl.' expiring soon'" :variant="$expiringSsl ? 'warning' : null" />
             @endif
-            @if($vocus)
+            @if($vocus && $tiles['internet'])
             <x-ui.stat label="Internet services" :value="$internetServices->count()" />
             @endif
             @if($m365Clients > 0)

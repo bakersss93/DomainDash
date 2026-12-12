@@ -16,6 +16,11 @@ class DomainController extends Controller
     {
         $this->authorize('viewAny', Domain::class);
 
+        // A customer whose clients have no domains is not offered the page: back to the dashboard, quietly.
+        if (! auth()->user()->isStaff() && ! \App\Support\CustomerServices::owns(auth()->user(), 'domains')) {
+            return redirect()->route('dashboard');
+        }
+
         $sort   = $request->get('sort', 'name');
         $dir    = $request->get('dir',  'asc');
         $search = $request->get('q');
