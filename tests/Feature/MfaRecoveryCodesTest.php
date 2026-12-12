@@ -73,7 +73,11 @@ class MfaRecoveryCodesTest extends TestCase
         $this->actingAs($u)->postJson(route('me.account.mfa-recovery-codes'), ['mfa_code' => $old[0]])->assertStatus(422);
         $this->assertSame($old, json_decode(decrypt($u->fresh()->two_factor_recovery_codes), true));
 
-        $res = $this->actingAs($u)->postJson(route('me.account.mfa-recovery-codes'), ['mfa_code' => $this->otp($secret)])->assertOk();
+        // Fortify rejects codes older than the last accepted one (replay protection), so prove possession with the
+        // next time-step's code, which is still inside the verification window.
+        $g = new Google2FA();
+        $next = $g->oathTotp($secret, $g->getTimestamp() + 1);
+        $res = $this->actingAs($u)->postJson(route('me.account.mfa-recovery-codes'), ['mfa_code' => $next])->assertOk();
         $new = $res->json('recovery_codes');
         $this->assertCount(8, $new);
         $this->assertSame([], array_intersect($old, $new));
