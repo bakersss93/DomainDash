@@ -53,6 +53,11 @@ class Client extends Model
         return $this->hasMany(M365UserLicense::class);
     }
 
+    public function barracudaAccount()
+    {
+        return $this->hasOne(BarracudaAccount::class);
+    }
+
     public function m365State()
     {
         return $this->hasOne(M365TenantState::class);

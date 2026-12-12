@@ -23,7 +23,7 @@ final class SettingsAreas
         return [
             'general' => ['title' => 'General', 'areas' => ['branding', 'email', 'backups']],
             'security' => ['title' => 'Security', 'areas' => ['https', 'mfa', 'sso']],
-            'integrations' => ['title' => 'Integrations', 'areas' => ['halopsa', 'itglue', 'synergy', 'vocus', 'ip2whois', 'microsoft-partner']],
+            'integrations' => ['title' => 'Integrations', 'areas' => ['halopsa', 'itglue', 'synergy', 'vocus', 'ip2whois', 'microsoft-partner', 'barracuda']],
             'operations' => ['title' => 'Sync and queue', 'areas' => ['sync']],
         ];
     }
@@ -46,6 +46,7 @@ final class SettingsAreas
             'vocus' => ['title' => 'Vocus Wholesale', 'description' => 'NBN service API, realms, plans, service records and sandbox.', 'icon' => 'globe', 'tabs' => ['connection' => 'Connection', 'ordering' => 'Ordering', 'plans' => 'Plans', 'records' => 'Service records', 'sandbox' => 'Sandbox'], 'help' => 'integrations/vocus-wsm-setup', 'setting' => 'vocus'],
             'ip2whois' => ['title' => 'IP2WHOIS', 'description' => 'WHOIS lookups for domains DomainDash cannot read from the registrar.', 'icon' => 'search', 'tabs' => ['connection' => 'Connection'], 'help' => 'integrations/ip2whois', 'setting' => 'ip2whois'],
             'microsoft-partner' => ['title' => 'Microsoft Partner', 'description' => 'Partner (CSP / GDAP) connection, customer tenants and mapping to clients.', 'icon' => 'globe', 'tabs' => ['connection' => 'Connection', 'licensing' => 'Licensing', 'customers' => 'Customer tenants'], 'setting' => 'microsoft_partner'],
+            'barracuda' => ['title' => 'Barracuda', 'description' => 'Barracuda partner connection, account mapping to clients, customer requests and HaloPSA billing.', 'icon' => 'shield', 'tabs' => ['connection' => 'Connection', 'accounts' => 'Accounts', 'requests' => 'Requests', 'billing' => 'Billing'], 'help' => 'integrations/barracuda-connection', 'setting' => 'barracuda'],
             'sync' => ['title' => 'Sync scheduler', 'description' => 'Scheduled syncs, worker health and recent runs.', 'icon' => 'refresh', 'tabs' => ['schedule' => 'Schedule'], 'help' => 'platform/sync-scheduler', 'setting' => 'sync_schedule'],
         ];
     }

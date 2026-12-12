@@ -18,6 +18,8 @@ class StaffPermissions
         'help.integrations.view',
         // HaloPSA billing comparison for Microsoft 365 licences. Staff only: it shows what clients are billed.
         'm365.billing',
+        // Barracuda settings / mapping and the HaloPSA billing comparison. Staff only.
+        'barracuda.manage', 'barracuda.billing',
     ];
 
     /** Role names that are internal staff roles. */

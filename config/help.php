@@ -21,7 +21,7 @@ return [
         'domains-dns' => ['title' => 'Domains and DNS', 'summary' => 'Your domains and how to manage their DNS records.'],
         'services' => ['title' => 'Hosting, SSL and internet', 'summary' => 'See the services you have with us and test your connection.'],
         'support' => ['title' => 'Support and notifications', 'summary' => 'Raise tickets and keep track of alerts.'],
-        'integrations' => ['title' => 'Integrations', 'summary' => 'Connect Synergy Wholesale, HaloPSA, IT Glue, Vocus and IP2WHOIS.'],
+        'integrations' => ['title' => 'Integrations', 'summary' => 'Connect Synergy Wholesale, HaloPSA, IT Glue, Vocus, Barracuda and IP2WHOIS.'],
         'security' => ['title' => 'Security and access', 'summary' => 'Single sign-on, users, roles, API keys, audit logs and MFA.'],
         'platform' => ['title' => 'Platform and operations', 'summary' => 'Email, backups, HTTPS and scheduled syncs.'],
     ],

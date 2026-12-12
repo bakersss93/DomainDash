@@ -68,6 +68,10 @@ class ScheduleRegistrar
             self::scheduleSyncTask($schedule, $syncSchedule['sync_microsoft_365'] ?? [], 'sync-microsoft-365', 'sync-microsoft-365', $timezone);
         }
 
+        if ($on[Integrations::BARRACUDA]) {
+            self::scheduleSyncTask($schedule, $syncSchedule['sync_barracuda'] ?? [], 'sync-barracuda', 'sync-barracuda', $timezone);
+        }
+
         // Halo / IT Glue local mirrors (queued; no-ops when the integration is not configured).
         // Pushes to Halo / IT Glue stay on the admin-configured sync_halo_assets / sync_itglue tasks above.
         if ($on[Integrations::HALO]) {

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class RunSyncTaskCommand extends Command
 {
-    protected $signature = 'domaindash:sync-task {task : sync-domains|sync-hosting-services|sync-halo-assets|sync-itglue|sync-microsoft-partner|sync-microsoft-365}';
+    protected $signature = 'domaindash:sync-task {task : sync-domains|sync-hosting-services|sync-halo-assets|sync-itglue|sync-microsoft-partner|sync-microsoft-365|sync-barracuda}';
 
     protected $description = 'Runs a configured DomainDash sync task for scheduler automation';
 
@@ -28,6 +28,7 @@ class RunSyncTaskCommand extends Command
             'sync-halo-assets' => Integrations::HALO,
             'sync-itglue' => Integrations::ITGLUE,
             'sync-microsoft-partner', 'sync-microsoft-365' => Integrations::MICROSOFT_PARTNER,
+            'sync-barracuda' => Integrations::BARRACUDA,
             default => null,
         };
         if ($needs !== null && Integrations::skipIfDisabled($needs, null, $task)) {
@@ -43,6 +44,7 @@ class RunSyncTaskCommand extends Command
             'sync-itglue' => $this->runItGlueSync(),
             'sync-microsoft-partner' => $this->runPartnerSync(),
             'sync-microsoft-365' => $this->runM365Sync(),
+            'sync-barracuda' => $this->runBarracudaSync(),
             default => self::INVALID,
         };
     }
@@ -170,6 +172,15 @@ class RunSyncTaskCommand extends Command
     {
         app(SyncDispatcher::class)->refreshPartnerTenants(null, true);
         $this->info('Microsoft partner tenant sync queued (SyncPartnerTenantsJob). Run a queue worker to process it.');
+
+        return self::SUCCESS;
+    }
+
+    /** Queue the Barracuda sync (accounts, products, alerts, reports of every mapped client). */
+    private function runBarracudaSync(): int
+    {
+        app(SyncDispatcher::class)->refreshBarracuda(null, null, true);
+        $this->info('Barracuda sync queued (SyncBarracudaJob). Run a queue worker to process it.');
 
         return self::SUCCESS;
     }

@@ -10,6 +10,7 @@ final class HelpHint
 {
     public const PARTNER = 'integrations/microsoft-partner-connection';
     public const LICENSING = 'integrations/microsoft-365-licensing';
+    public const BARRACUDA = 'integrations/barracuda-connection';
     public const CLIENT_SIGN_IN = 'security/client-microsoft-sign-in';
     public const STAFF_SAML = 'security/staff-sso-saml';
     public const QUEUE = 'platform/sync-scheduler';
@@ -19,6 +20,7 @@ final class HelpHint
     private const BY_PROVIDER = [
         'microsoft_partner' => self::PARTNER,
         'microsoft_365' => self::LICENSING,
+        'barracuda' => self::BARRACUDA,
     ];
 
     /** Removes legacy "(see docs/....md)" and "See README → …" fragments that older runs stored inside their messages. */

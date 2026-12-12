@@ -17,7 +17,7 @@ use App\Services\Microsoft\Licensing\M365Overview;
  */
 final class CustomerServices
 {
-    public const KEYS = ['domains', 'ssl', 'hosting', 'internet', 'm365'];
+    public const KEYS = ['domains', 'ssl', 'hosting', 'internet', 'm365', 'barracuda'];
 
     public static function has(?User $user, string $service): bool
     {
@@ -50,6 +50,7 @@ final class CustomerServices
             'hosting' => HostingService::query()->whereIn('client_id', $clientIds)->exists(),
             'internet' => InternetService::query()->whereIn('client_id', $clientIds)->exists(),
             'm365' => M365Overview::customerClientIds($user)->isNotEmpty(),
+            'barracuda' => \App\Services\Barracuda\BarracudaOverview::customerClientIds($user)->isNotEmpty(),
         };
         $bag->set($key, $has);
 

@@ -96,6 +96,23 @@ class SyncDispatcher
         return $run;
     }
 
+    /** Barracuda accounts, product state, alerts and reports for every mapped client, or one client. A live identical run is returned instead. */
+    public function refreshBarracuda(?int $clientId = null, ?int $userId = null, bool $automated = false): \App\Models\SyncRun
+    {
+        if (! Integrations::enabled(Integrations::BARRACUDA)) {
+            return $this->skipped(Integrations::BARRACUDA, \App\Jobs\SyncBarracudaJob::PROVIDER, \App\Jobs\SyncBarracudaJob::SCOPE, $clientId, $userId);
+        }
+
+        if ($run = SyncRun::active(\App\Jobs\SyncBarracudaJob::PROVIDER, \App\Jobs\SyncBarracudaJob::SCOPE, $clientId)) {
+            return $run;
+        }
+
+        $run = SyncRun::queue(\App\Jobs\SyncBarracudaJob::PROVIDER, \App\Jobs\SyncBarracudaJob::SCOPE, $clientId, $userId);
+        \App\Jobs\SyncBarracudaJob::dispatch($run->id, $clientId, $automated);
+
+        return $run;
+    }
+
     public function refreshHaloClient(Client $client, ?int $userId = null): SyncRun
     {
         if (! Integrations::enabled('halo')) {

@@ -4,6 +4,7 @@ namespace App\Support\Integrations;
 
 use App\Models\Setting;
 use App\Services\Backup\BackupService;
+use App\Services\Barracuda\BarracudaSettings;
 use App\Services\Halo\HaloPsaClient;
 use App\Services\ItGlue\ItGlueClient;
 use App\Services\Microsoft\Partner\PartnerSettings;
@@ -34,6 +35,7 @@ final class Integrations
     public const IP2WHOIS = 'ip2whois';
     public const MICROSOFT_PARTNER = 'microsoft_partner';
     public const BACKUPS = 'backups';
+    public const BARRACUDA = 'barracuda';
 
     /**
      * name: label in the UI; area: Settings area slug (SettingsAreas); product: what disappears when it is off.
@@ -47,6 +49,7 @@ final class Integrations
         self::VOCUS => ['name' => 'Vocus Wholesale', 'area' => 'vocus', 'product' => 'Internet services, ordering, Vocus syncs and polling'],
         self::IP2WHOIS => ['name' => 'IP2WHOIS', 'area' => 'ip2whois', 'product' => 'WHOIS lookups for domains the registrar cannot describe'],
         self::MICROSOFT_PARTNER => ['name' => 'Microsoft Partner', 'area' => 'microsoft-partner', 'product' => 'Microsoft 365 licensing, customer tenant mapping and partner syncs'],
+        self::BARRACUDA => ['name' => 'Barracuda', 'area' => 'barracuda', 'product' => 'Barracuda email security and product health pages, Barracuda syncs and customer email-security requests'],
         self::BACKUPS => ['name' => 'Backups', 'area' => 'backups', 'product' => 'The scheduled backup run'],
     ];
 
@@ -145,6 +148,7 @@ final class Integrations
             self::IP2WHOIS => self::filled('ip2whois', 'api_key'),
             self::MICROSOFT_PARTNER => PartnerSettings::configured(),
             self::BACKUPS => self::filled('backup', 'host'),
+            self::BARRACUDA => self::filled('barracuda', 'client_id'),
             default => throw new \InvalidArgumentException("Unknown integration [{$key}]."),
         };
     }
@@ -160,6 +164,7 @@ final class Integrations
             self::IP2WHOIS => self::filled('ip2whois', 'api_key'),
             self::MICROSOFT_PARTNER => PartnerSettings::configured(),
             self::BACKUPS => BackupService::isConfigured(),
+            self::BARRACUDA => BarracudaSettings::configured(),
             default => throw new \InvalidArgumentException("Unknown integration [{$key}]."),
         };
     }
