@@ -98,4 +98,22 @@ Users enrol themselves: see the customer article [Setting up and using MFA](/sup
 - A user who lost their phone: an administrator can reset their MFA from the **Admin > Users** list with the **Reset MFA** icon, then the user enrols again.
 - A locked-out administrator: on the server run `php artisan domaindash:mfa-reset admin@example.com`. As a last resort set `MFA_ENFORCE=false` in `.env`, run `php artisan config:clear`, fix the problem, then set it back.
 
+## Sign-in session timeouts
+
+**Admin > Settings > MFA and audit > Sessions** (Administrators only) controls how long a signed-in session lasts for **everyone**, whether they sign in with a password, with Microsoft or with a "Keep me logged in" cookie. Staff and clients have separate values. Changes are audited as `settings.session_timeouts.updated` and apply to sessions that are already open.
+
+| Setting | Staff default | Clients default | Meaning |
+| --- | --- | --- | --- |
+| **Idle timeout (minutes)**, 5 to 1440 | 60 | 120 | Signed out after this long with no activity. |
+| **Maximum session length (hours)**, 0 = no limit | 12 | 24 | Signed out this long after signing in, even if the person is busy. |
+| **Allow Keep me logged in** | on | on | Off: the checkbox does nothing and any remembered sign-in stops working. |
+| **Keep me logged in for up to (days)**, 1 to 90 | 7 | 30 | How long a remembered sign-in is honoured after the browser was closed. |
+
+- **What counts as activity:** page visits and actions. Pages that poll in the background (the notification centre, the sync progress and worker status, the MFA setup check) never count, so a forgotten open tab does not keep you signed in. Activity is recorded at most once a minute, so the idle timeout can be up to a minute early.
+- **Warning:** two minutes before the idle timeout a notice appears ("You'll be signed out soon"). **Stay signed in** counts as activity; ignoring it signs you out. A warning about the maximum session length has no Stay button, because that limit cannot be extended.
+- **Signed out:** the person lands on the sign-in page with their email filled in and a message ("You were signed out after a period of inactivity." or "Your session reached its maximum length. Please sign in again."). Background and API-style requests get a 401 with the same message.
+- **Keep me logged in:** a remembered sign-in only restores a session after the browser was closed and only for the configured number of days. It then counts as a new sign-in (idle timeout and maximum length start again), but the days do not restart. A newer "Keep me logged in" sign-in on another device restarts the days. A session ended by a timeout also ends the remembered sign-in. The checkbox is shown to everyone unless remembering is off for both staff and clients, because the sign-in page does not know who is typing; where it is off for the person's group the choice is simply ignored.
+- **Impersonation:** an administrator who impersonates someone is timed with the administrator's own staff limits, never the person's.
+- **Microsoft re-sign-in window:** this is separate from **Admin > Single sign-on > Require Microsoft sign-in again** (default 12 hours for staff, 24 for clients), which is about when Microsoft last authenticated the person. Both apply to Microsoft sessions and whichever limit is reached first ends the session; a remembered Microsoft sign-in never outlives either. Password sessions use the settings here only.
+
 Every sign-in, MFA event, impersonation and permission change is written to [Audit Logs](/support/help/security/audit-logs-and-retention).

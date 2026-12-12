@@ -59,6 +59,9 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         Route::post('/impersonation/stop', [UsersController::class, 'stopImpersonate'])->name('admin.users.stop-impersonate');
 
         Route::get('/notifications/summary', [UserNotificationController::class, 'summary'])->name('notifications.summary');
+        // Idle warning: status is a background route (never counts as activity); keep-alive only runs on a click.
+        Route::get('/session/status', [\App\Http\Controllers\SessionActivityController::class, 'status'])->middleware('throttle:60,1')->name('session.status');
+        Route::post('/session/keep-alive', [\App\Http\Controllers\SessionActivityController::class, 'keepAlive'])->middleware('throttle:30,1')->name('session.keep-alive');
         Route::post('/notifications/read-all', [UserNotificationController::class, 'markAllRead'])->name('notifications.read-all');
         Route::post('/notifications/{notification}/read', [UserNotificationController::class, 'markRead'])->name('notifications.read');
 
@@ -209,6 +212,7 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
         // Enable / disable switch of an integration (registry: App\Support\Integrations\Integrations).
         Route::post('/integrations/{integration}', [\App\Http\Controllers\Admin\IntegrationSwitchController::class, 'update'])->where('integration', '[a-z0-9_]+')->name('admin.integrations.update');
         Route::post('/settings', [SettingsController::class,'update'])->name('admin.settings.update');
+        Route::post('/settings/sessions', [\App\Http\Controllers\Admin\SessionSettingsController::class, 'update'])->name('admin.settings.sessions');
         // Option lists + mapping-table CRUD for the settings pages (Administrator area, JSON).
         Route::middleware('throttle:60,1')->group(function () {
             Route::get('/settings/options/{source}', [\App\Http\Controllers\Admin\SettingsOptionsController::class, 'show'])->where('source', '[a-z0-9.-]+')->name('admin.settings.options');
@@ -360,8 +364,8 @@ Route::middleware(['auth','verified','mfa.policy'])->group(function () {
             Route::post('/sync/clients/{client}/{provider}/refresh', [\App\Http\Controllers\Admin\SyncController::class, 'refreshClient'])
                 ->whereIn('provider', ['halo', 'itglue'])->middleware(['integration:{provider}', 'throttle:12,1']);
             Route::post('/sync/halo/domains/run-now', [\App\Http\Controllers\Admin\SyncController::class, 'runHaloDomainsNow'])->middleware(['integration:halo', 'throttle:3,1']);
-            Route::get('/sync/status', [\App\Http\Controllers\Admin\SyncController::class, 'syncStatus']);
-            Route::get('/sync/runs/{run}', [\App\Http\Controllers\Admin\SyncController::class, 'showRun']);
+            Route::get('/sync/status', [\App\Http\Controllers\Admin\SyncController::class, 'syncStatus'])->name('admin.sync.status');
+            Route::get('/sync/runs/{run}', [\App\Http\Controllers\Admin\SyncController::class, 'showRun'])->name('admin.sync.run');
             Route::get('/sync/runs/{run}/items', [\App\Http\Controllers\Admin\SyncController::class, 'runItems']);
         });
 

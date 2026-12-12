@@ -61,12 +61,15 @@
                     {{ __('Log in with Microsoft') }}
                 </button>
 
+                {{-- Offered to everyone unless NO audience allows it, so the page never reveals which audience an email belongs to; the server ignores it where it is switched off. --}}
+                @if (\App\Services\Auth\SessionPolicy::rememberOffered())
                 <div class="block mt-4" {!! $show('password sso sso-both password-sso') !!}>
                     <label for="remember_me" class="flex items-center">
                         <x-checkbox id="remember_me" name="remember" value="1" :disabled="$state === 'email'" data-v="password sso sso-both password-sso" />
                         <span class="ms-2 text-sm text-muted">{{ __('Keep me logged in') }}</span>
                     </label>
                 </div>
+                @endif
 
                 <button type="submit" id="btnLoginPw" class="ui-btn ui-btn--primary ui-btn--block mt-4" {!! $v('password password-sso') !!}>{{ __('Log in') }}</button>
 

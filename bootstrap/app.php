@@ -44,6 +44,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
+            // Idle timeout / maximum session length for every audience. Before impersonation so the admin's own limits apply.
+            \App\Http\Middleware\EnforceSessionTimeouts::class,
             \App\Http\Middleware\ApplyImpersonation::class,
             // MFA / is_active policy for EVERY authenticated web request (Jetstream, Fortify, Livewire too).
             \App\Http\Middleware\EnsureMfaPolicy::class,

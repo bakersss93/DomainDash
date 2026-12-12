@@ -3098,3 +3098,14 @@ body.notif-lock { overflow: hidden; }
 .vo-multi__panel { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 14rem; max-height: 18rem; overflow: auto; padding: 0.5rem; background: var(--dd-surface); border: 1px solid var(--dd-border-strong); border-radius: var(--dd-radius); box-shadow: var(--dd-shadow-overlay); }
 .vo-multi__list { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.5rem; }
 .vo-multi__list label { display: flex; align-items: center; gap: 0.5rem; font-size: var(--dd-text-sm); padding: 0.125rem 0.25rem; }
+
+/* ---- Idle session warning ("You'll be signed out soon") ---- */
+.dd-idle-warning {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 90; max-width: min(24rem, calc(100vw - 2rem));
+    padding: 0.875rem 1rem; border: 1px solid var(--dd-border-strong); border-left: 4px solid var(--dd-warning);
+    border-radius: var(--dd-radius); background: var(--dd-surface); color: var(--dd-text); box-shadow: var(--dd-shadow-lg);
+}
+.dd-idle-warning[hidden] { display: none; }
+.dd-idle-warning__title { margin: 0 0 0.25rem; font-weight: 600; font-size: 0.9375rem; }
+.dd-idle-warning__text { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--dd-text-soft); }
+.dd-idle-warning__actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }

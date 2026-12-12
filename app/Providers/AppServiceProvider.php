@@ -80,6 +80,10 @@ class AppServiceProvider extends ServiceProvider
 
         if (Schema::hasTable('settings')) {
             MailSettings::applyFromDatabase();
+
+            // Laravel's own session lifetime must never be shorter than the longest idle timeout, or it would end sessions
+            // earlier than the settings say. The idle timeout itself is enforced by EnforceSessionTimeouts.
+            config(['session.lifetime' => max((int) config('session.lifetime'), \App\Services\Auth\SessionPolicy::largestIdleMinutes())]);
         }
 
         // Never let reset / invitation links be written to the log mailer in production (B11).
@@ -88,6 +92,8 @@ class AppServiceProvider extends ServiceProvider
         // Monitoring: meaningful events only. See App\Support\Monitoring\SystemEventAuditor and docs/review/19-monitoring-logs.md.
         Event::listen(Login::class, \App\Listeners\PromotePendingSsoSession::class);
         Event::listen(Login::class, \App\Listeners\EnforceSsoOnRememberLogin::class);
+        Event::listen(Login::class, \App\Listeners\ApplySessionRememberPolicy::class);
+        Event::listen(\Illuminate\Auth\Events\Logout::class, [\App\Listeners\ApplySessionRememberPolicy::class, 'handleLogout']);
         Event::listen(Login::class, function (Login $event): void {
             SystemEventAuditor::auth('auth.login', 'Signed in: ' . $event->user->email, $event->user->email, [
                 'user_id' => $event->user->id,

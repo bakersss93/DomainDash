@@ -74,6 +74,8 @@ Mapped groups can point at the staff roles, **Administrator** and **Technician**
 
 ## Require Microsoft sign-in again (re-authentication)
 
+> **Note:** This window is separate from the idle timeout and maximum session length for all users under **Settings > MFA and audit > Sessions** (see [Users, roles, permissions and the MFA policy](/support/help/security/users-roles-permissions-mfa)). Both apply to Microsoft sessions and the shorter limit ends the session first.
+
 Microsoft quietly reuses its browser session, so without a limit a person could stay signed in to {company} for as long as their Microsoft session lasts, never seeing a password or MFA prompt. **Admin > Settings > Single sign-on > Require Microsoft sign-in again** sets how long a Microsoft sign-in stays valid:
 
 | Setting | Default | Meaning |

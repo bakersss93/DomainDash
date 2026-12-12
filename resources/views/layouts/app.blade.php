@@ -1111,5 +1111,9 @@
     })();
 </script>
 
+@auth
+    @include('layouts.partials.session-timeout')
+@endauth
+
 </body>
 </html>

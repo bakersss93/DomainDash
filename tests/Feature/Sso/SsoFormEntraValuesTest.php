@@ -200,6 +200,7 @@ class SsoFormEntraValuesTest extends SsoTestCase
         $info = CertificateInfo::describe($soon);
         $this->assertTrue($info['expired']);
         $this->assertFalse($info['expiring']);
+        $this->flushSession(); // 30 days later: a new browser session (the idle timeout would end the old one)
         $this->actingAs($this->admin())->get(route('admin.sso.edit', $c))->assertSee('Expired');
     }
 

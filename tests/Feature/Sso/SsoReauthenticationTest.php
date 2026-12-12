@@ -18,6 +18,14 @@ class SsoReauthenticationTest extends SsoTestCase
     {
         parent::setUp();
         $this->pw = \Tests\Support\FakeCredential::password();
+        $this->relaxSessionTimeouts();
+    }
+
+    /** These tests are about the Microsoft window: take the (shorter) generic idle timeout and maximum length out of the way. */
+    private function relaxSessionTimeouts(): void
+    {
+        $d = ['idle_minutes' => 1440, 'max_hours' => 0, 'remember_enabled' => true, 'remember_days' => 90];
+        Setting::put(\App\Services\Auth\SessionPolicy::KEY, ['staff' => $d, 'client' => $d]);
     }
 
     private function window(int $staff, int $client = 24): void
@@ -91,6 +99,7 @@ class SsoReauthenticationTest extends SsoTestCase
         $this->assertAuthenticated();
         $this->travel(10)->days();
         $this->app['auth']->forgetGuards();
+        $this->withSession([\App\Services\Auth\SessionPolicy::LAST_ACTIVITY_AT => now()->getTimestamp(), \App\Services\Auth\SessionPolicy::LOGIN_AT => now()->getTimestamp()]);
         $this->get('/dashboard')->assertSuccessful();
     }
 

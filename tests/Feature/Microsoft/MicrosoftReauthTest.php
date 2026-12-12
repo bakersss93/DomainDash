@@ -10,6 +10,14 @@ use App\Services\Auth\ReauthPolicy;
 /** Client Microsoft (OIDC) re-authentication policy, plus the admin setting for both audiences. */
 class MicrosoftReauthTest extends MicrosoftTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // About the Microsoft window: take the (shorter) generic idle timeout and maximum length out of the way.
+        $d = ['idle_minutes' => 1440, 'max_hours' => 0, 'remember_enabled' => true, 'remember_days' => 90];
+        Setting::put(\App\Services\Auth\SessionPolicy::KEY, ['staff' => $d, 'client' => $d]);
+    }
+
     private function window(int $staff, int $client): void
     {
         Setting::put('sso', ['staff_login' => 'both', 'client_login' => 'both', 'staff_reauth_hours' => $staff, 'client_reauth_hours' => $client]);
@@ -144,6 +152,7 @@ class MicrosoftReauthTest extends MicrosoftTestCase
         $this->signIn()->assertRedirect();
         $this->travel(25)->hours();
         $this->nextRequest();
+        $this->withSession([\App\Services\Auth\SessionPolicy::LAST_ACTIVITY_AT => now()->getTimestamp()]); // only the Microsoft window is under test
 
         $this->getJson('/dashboard')->assertStatus(401)->assertJson(['message' => ReauthPolicy::MESSAGE]);
         $this->assertGuest();
@@ -157,6 +166,7 @@ class MicrosoftReauthTest extends MicrosoftTestCase
 
         $this->travel(30)->days();
         $this->nextRequest();
+        $this->withSession([\App\Services\Auth\SessionPolicy::LAST_ACTIVITY_AT => now()->getTimestamp(), \App\Services\Auth\SessionPolicy::LOGIN_AT => now()->getTimestamp()]);
         $this->get('/dashboard')->assertSuccessful();
     }
 
