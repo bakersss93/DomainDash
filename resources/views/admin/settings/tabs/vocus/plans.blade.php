@@ -41,19 +41,23 @@
             <div><label for="vo-f-q" style="{{ $__lbl }}">Search</label><input id="vo-f-q" type="search" class="dd-input" style="min-width:12rem;" placeholder="Plan ID, name or Halo item" autocomplete="off"></div>
             <div><label for="vo-f-tech" style="{{ $__lbl }}">Technology</label><select id="vo-f-tech" class="dd-input"></select></div>
             <div><label for="vo-f-map" style="{{ $__lbl }}">Mapping</label><select id="vo-f-map" class="dd-input"></select></div>
+            <div class="vo-multi" id="vo-f-tier-wrap">
+                <span style="{{ $__lbl }}" id="vo-f-tier-label">Speed tier</span>
+                <details id="vo-f-tier" class="vo-multi__details">
+                    <summary class="dd-input vo-multi__summary" aria-labelledby="vo-f-tier-label vo-f-tier-sum"><span id="vo-f-tier-sum">Any</span></summary>
+                    <div class="vo-multi__panel" role="group" aria-label="Speed tiers">
+                        <div id="vo-f-tier-list" class="vo-multi__list"></div>
+                        <button type="button" id="vo-f-tier-clear" class="ui-btn ui-btn--ghost ui-btn--sm">Any speed (clear)</button>
+                    </div>
+                </details>
+            </div>
             <div><label for="vo-f-active" style="{{ $__lbl }}">Status</label><select id="vo-f-active" class="dd-input"><option value="">All</option><option value="1">Active</option><option value="0">Inactive</option></select></div>
         </div>
     </div>
 
     <div id="vo-bulk" role="region" aria-label="Bulk actions for selected plans" hidden style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;margin-bottom:8px;border:1px solid var(--dd-accent);background:var(--dd-accent-soft);border-radius:8px;">
         <strong id="vo-bulk-count" aria-live="polite" style="font-size:13px;"></strong>
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="activate">Activate</button>
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="deactivate">Deactivate</button>
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="set_technology">Set technology...</button>
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="set_mapping">Set mapping...</button>
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="set_halo_item">Set HaloPSA item...</button>
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="unlink_halo_item">Unlink HaloPSA item</button>
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-bulk="refresh_halo_prices">Refresh prices from HaloPSA</button>
+        <button type="button" id="vo-bulk-edit" class="ui-btn ui-btn--primary ui-btn--sm">Edit selected (0)</button>
         <button type="button" id="vo-bulk-all" class="ui-btn ui-btn--ghost ui-btn--sm" hidden></button>
         <button type="button" id="vo-bulk-clear" class="ui-btn ui-btn--ghost ui-btn--sm" style="margin-left:auto;">Clear selection</button>
     </div>
@@ -153,22 +157,70 @@
     </x-slot:footer>
 </x-ui.modal>
 
-{{-- Bulk confirmation --}}
-<x-ui.modal id="vocus-bulk-modal" title="Update selected plans">
-    <div style="padding:16px 20px;">
-        <p id="vo-bulk-text" style="font-size:13px;margin:0 0 10px;"></p>
-        <div id="vo-bulk-halo-wrap" hidden>
-            <span class="ui-label">HaloPSA item</span>
-            <div class="vo-halo"><div class="vo-halo__item"><strong id="vo-bulk-halo-name">No item chosen</strong><span id="vo-bulk-halo-code" class="vo-halo__code"></span></div>
-                <div class="vo-halo__actions"><button type="button" id="vo-bulk-halo-btn" class="ui-btn ui-btn--secondary ui-btn--sm">Choose item</button></div></div>
-            <p class="ui-help">Applied to every selected plan, whatever its technology. Each plan takes the item's cost and sell price; billing for their services is re-queued in the background.</p>
+{{-- Edit selected plans (Halo-style "edit multiple": only ticked fields are applied) --}}
+<x-ui.modal id="vocus-bulk-modal" title="Edit selected plans" size="lg">
+    <form id="vo-bulk-form" novalidate class="vo-plan-form">
+        <div id="vo-bulk-step1">
+            <p class="ui-help" id="vo-bulk-intro" style="margin-bottom:0.75rem;">Tick <strong>Change</strong> next to each field you want to set. Unticked fields are left as they are on every selected plan.</p>
+
+            <div class="vo-brow">
+                <label class="vo-brow__tick"><input type="checkbox" id="vo-b-name-on" data-bulk-tick="name"> <span>Change</span></label>
+                <div class="vo-brow__body">
+                    <x-ui.field label="Display name" id="vo-b-name" maxlength="100" disabled help="The same name is set on every selected plan." />
+                </div>
+            </div>
+            <div class="vo-brow">
+                <label class="vo-brow__tick"><input type="checkbox" id="vo-b-tech-on" data-bulk-tick="technology"> <span>Change</span></label>
+                <div class="vo-brow__body"><x-ui.field label="Technology" as="select" id="vo-b-tech" disabled help="Blank = offered for every technology."></x-ui.field></div>
+            </div>
+            <div class="vo-brow">
+                <label class="vo-brow__tick"><input type="checkbox" id="vo-b-map-on" data-bulk-tick="mapping"> <span>Change</span></label>
+                <div class="vo-brow__body"><x-ui.field label="Mapping" as="select" id="vo-b-map" disabled help="Blank = offered for every account mapping."></x-ui.field></div>
+            </div>
+            <div class="vo-brow">
+                <label class="vo-brow__tick"><input type="checkbox" id="vo-b-halo-on" data-bulk-tick="halo"> <span>Change</span></label>
+                <div class="vo-brow__body">
+                    <fieldset class="ui-field vo-bfield" disabled id="vo-b-halo-fs">
+                        <legend class="ui-label">HaloPSA item</legend>
+                        <label class="vo-check"><input type="radio" name="vo-b-halo-mode" value="link" checked> <span>Link to item</span></label>
+                        <div class="vo-halo" id="vo-b-halo-box">
+                            <div class="vo-halo__item"><strong id="vo-bulk-halo-name">No item chosen</strong><span id="vo-bulk-halo-code" class="vo-halo__code"></span></div>
+                            <div class="vo-halo__actions"><button type="button" id="vo-bulk-halo-btn" class="ui-btn ui-btn--secondary ui-btn--sm">Choose item</button></div>
+                        </div>
+                        <label class="vo-check"><input type="radio" name="vo-b-halo-mode" value="unlink"> <span>Unlink item (prices stay, become editable)</span></label>
+                        <p class="ui-help">Linking copies the item's cost and sell price onto each plan and re-queues billing for their services in the background.</p>
+                    </fieldset>
+                </div>
+            </div>
+            <div class="vo-brow">
+                <label class="vo-brow__tick"><input type="checkbox" id="vo-b-active-on" data-bulk-tick="active"> <span>Change</span></label>
+                <div class="vo-brow__body">
+                    <fieldset class="ui-field vo-bfield" disabled id="vo-b-active-fs">
+                        <legend class="ui-label">Status</legend>
+                        <label class="vo-check"><input type="radio" name="vo-b-active" value="1" checked> <span>Activate (offered on order forms)</span></label>
+                        <label class="vo-check"><input type="radio" name="vo-b-active" value="0"> <span>Deactivate (hidden from new orders; existing services keep their plan)</span></label>
+                    </fieldset>
+                </div>
+            </div>
+            <div class="vo-brow">
+                <label class="vo-brow__tick"><input type="checkbox" id="vo-b-refresh-on" data-bulk-tick="refresh_prices"> <span>Run</span></label>
+                <div class="vo-brow__body">
+                    <div class="ui-field"><span class="ui-label">Refresh prices from HaloPSA</span><p class="ui-help">Re-reads the linked item of each selected plan and updates cost and sell. Plans that are not linked are skipped.</p></div>
+                </div>
+            </div>
         </div>
-        <p id="vo-bulk-help" hidden style="font-size:12px;margin:8px 0 0;"><a id="vo-bulk-help-link" href="#" target="_blank" rel="noopener">Open the HaloPSA connection guide</a></p>
-        <div id="vo-bulk-value-wrap" hidden><label for="vo-bulk-value" style="{{ $__lbl }}" id="vo-bulk-value-label">Value</label><select id="vo-bulk-value" class="dd-input" style="width:100%;"></select></div>
-        <p id="vo-bulk-msg" role="alert" style="font-size:12px;margin:10px 0 0;min-height:1em;"></p>
-    </div>
+        <div id="vo-bulk-step2" hidden>
+            <p class="ui-label" id="vo-bulk-confirm-title">Confirm changes</p>
+            <ul id="vo-bulk-confirm-list" class="vo-confirm-list"></ul>
+        </div>
+        <p id="vo-bulk-msg" role="alert" class="vo-msg"></p>
+        <p id="vo-bulk-help" class="vo-msg" hidden><a id="vo-bulk-help-link" href="#" target="_blank" rel="noopener">Open the HaloPSA connection guide</a></p>
+    </form>
     <x-slot:footer>
-        <button type="button" class="ui-btn ui-btn--ghost" data-modal-close>Cancel</button>
-        <button type="button" id="vo-bulk-confirm" class="ui-btn ui-btn--primary">Apply</button>
+        <span id="vo-bulk-summary" class="vo-summary" aria-live="polite"></span>
+        <button type="button" class="ui-btn ui-btn--ghost" data-modal-close id="vo-bulk-cancel">Cancel</button>
+        <button type="button" class="ui-btn ui-btn--ghost" id="vo-bulk-back" hidden>Back</button>
+        <button type="button" id="vo-bulk-review" class="ui-btn ui-btn--primary" disabled>Review changes</button>
+        <button type="button" id="vo-bulk-confirm" class="ui-btn ui-btn--primary" hidden>Confirm and save</button>
     </x-slot:footer>
 </x-ui.modal>

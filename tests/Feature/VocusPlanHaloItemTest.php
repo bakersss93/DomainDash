@@ -204,7 +204,92 @@ class VocusPlanHaloItemTest extends TestCase
         $this->plans(1);
         $this->actingAs($this->admin())->get(route('admin.settings.area', 'vocus'))->assertOk()
             ->assertSeeInOrder(['vo-section__title">Plan<', 'vo-section__title">Network<', 'vo-section__title">Billing<'], false)
-            ->assertSee('id="vo-p-halo-btn"', false)->assertSee('Refresh prices from HaloPSA')->assertSee('data-bulk="set_halo_item"', false)
-            ->assertSee('data-bulk="unlink_halo_item"', false)->assertSee('data-bulk="refresh_halo_prices"', false);
+            ->assertSee('id="vo-p-halo-btn"', false)->assertSee('Refresh prices from HaloPSA')
+            ->assertSee('id="vo-bulk-edit"', false)->assertSee('Edit selected plans')->assertDontSee('data-bulk="activate"', false);
+    }
+
+    public function test_edit_selected_applies_only_ticked_fields_in_one_audited_request(): void
+    {
+        $this->fakeHalo();
+        [$a, $b, $c] = $this->plans(3);
+        $before = $a->fresh()->only(['technology', 'mapping']);
+
+        $this->actingAs($this->admin())->postJson(route('admin.settings.vocus.plans.bulk'), [
+            'ids' => [$a->id, $b->id],
+            'changes' => ['name' => 'Same name', 'active' => false, 'halo_mode' => 'link', 'halo_item_id' => 166, 'halo_item_hint' => 'NBN Fast'],
+        ])->assertOk()->assertJsonPath('changed', 2);
+
+        foreach ([$a, $b] as $p) {
+            $p->refresh();
+            $this->assertSame('Same name', $p->name);
+            $this->assertFalse($p->active);
+            $this->assertSame(166, (int) $p->halo_item_id);
+            $this->assertSame('80.00', $p->sell_price);
+        }
+        $this->assertSame($before, $a->fresh()->only(['technology', 'mapping'])); // not ticked: untouched
+        $this->assertSame('Plan 3', $c->fresh()->name);
+        $this->assertTrue($c->fresh()->active);
+
+        $this->assertSame(1, AuditLog::where('action', 'vocus.plan.bulk_update')->count());
+        $log = AuditLog::where('action', 'vocus.plan.bulk_update')->first();
+        $this->assertStringContainsString('HP-1', json_encode($log->new_values ?? $log->toArray()));
+        Queue::assertPushed(RequeueVocusPlanBillingJob::class, 1);
+    }
+
+    public function test_edit_selected_can_set_blank_technology_mapping_and_unlink_and_refresh(): void
+    {
+        $this->fakeHalo();
+        [$a, $b] = $this->plans(2);
+        $admin = $this->admin();
+        $url = route('admin.settings.vocus.plans.bulk');
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id, $b->id], 'changes' => ['halo_mode' => 'link', 'halo_item_id' => 166, 'halo_item_hint' => 'NBN Fast', 'mapping' => 'DEFAULT_MAP']])->assertOk();
+        $this->assertSame('DEFAULT_MAP', $a->fresh()->mapping);
+
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => ['technology' => '', 'mapping' => '']])->assertOk();
+        $this->assertNull($a->fresh()->technology);
+        $this->assertNull($a->fresh()->mapping);
+
+        $this->sell = 71.0;
+        $this->fakeHalo();
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id, $b->id], 'changes' => ['refresh_prices' => true]])->assertOk()->assertJsonPath('changed', 2);
+        $this->assertSame('71.00', $b->fresh()->sell_price);
+
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => ['halo_mode' => 'unlink']])->assertOk();
+        $this->assertNull($a->fresh()->halo_item_id);
+        $this->assertSame(166, (int) $b->fresh()->halo_item_id);
+    }
+
+    public function test_edit_selected_validation(): void
+    {
+        $this->fakeHalo();
+        [$a] = $this->plans(1);
+        $admin = $this->admin();
+        $url = route('admin.settings.vocus.plans.bulk');
+
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => []])->assertStatus(422);
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => ['refresh_prices' => false]])->assertStatus(422);
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => ['bogus' => 1]])->assertStatus(422);
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => ['name' => '']])->assertStatus(422)->assertJsonValidationErrors('changes.name');
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => ['name' => str_repeat('x', 101)]])->assertStatus(422)->assertJsonValidationErrors('changes.name');
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id, 9999], 'changes' => ['active' => true]])->assertStatus(422)->assertJsonValidationErrors('ids.1');
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => ['technology' => 'DIALUP']])->assertStatus(422);
+        $this->actingAs($admin)->postJson($url, ['ids' => [$a->id], 'changes' => ['halo_mode' => 'link']])->assertStatus(422);
+        $this->assertSame('Plan 1', $a->fresh()->name);
+        $this->assertSame(0, AuditLog::where('action', 'vocus.plan.bulk_update')->count());
+        $this->actingAs(User::factory()->create())->postJson($url, ['ids' => [$a->id], 'changes' => ['active' => true]])->assertForbidden();
+    }
+
+    public function test_speed_tier_filter_hooks_and_the_tiers_present_are_in_the_page(): void
+    {
+        foreach ([['A', '100/20', 100, 20], ['B', '12/1', 12, 1], ['C', 'Home Fast', 50, 20], ['D', null, null, null]] as [$id, $tier, $d, $u]) {
+            VocusPlan::create(['plan_id' => $id, 'name' => "P $id", 'cost_price' => '1', 'sell_price' => '2', 'speed_tier' => $tier, 'download_mbps' => $d, 'upload_mbps' => $u]);
+        }
+        $html = $this->actingAs($this->admin())->get(route('admin.settings.area', 'vocus'))->assertOk()
+            ->assertSee('id="vo-f-tier"', false)->assertSee('id="vo-f-tier-list"', false)->assertSee('id="vo-f-tier-clear"', false)
+            ->assertSee('tierOptions', false)->assertSee('No speed set')->getContent();
+        preg_match('/id="vocus-ordering-data">(.*?)<\/script>/s', $html, $m);
+        $tiers = array_values(array_unique(array_filter(array_column(json_decode($m[1], true)['plans'], 'speed_tier'))));
+        sort($tiers);
+        $this->assertSame(['100/20', '12/1', 'Home Fast'], $tiers);
     }
 }

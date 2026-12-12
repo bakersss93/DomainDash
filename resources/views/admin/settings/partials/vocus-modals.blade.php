@@ -188,10 +188,39 @@
         });
         head.appendChild(el('th', 'Actions', { scope: 'col', 'class': 'dd-mt__actions-col' }));
     }
+    // speed tier multi-select: options come from the plans themselves; empty selection = any
+    var tierSel = {}, tierSig = '';
+    function hasSpeed(p) { return !!(p.speed_tier || p.download_mbps || p.upload_mbps); }
+    function tierOptions() {
+        var m = {};
+        plans.forEach(function (p) { if (p.speed_tier) { var o = m[p.speed_tier] = m[p.speed_tier] || { v: p.speed_tier, d: Infinity, u: 0 }; if (p.download_mbps && p.download_mbps < o.d) { o.d = p.download_mbps; o.u = p.upload_mbps || 0; } } });
+        var list = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return (a.d - b.d) || (a.u - b.u) || a.v.localeCompare(b.v, undefined, { numeric: true }); });
+        return list.map(function (o) { return o.v; });
+    }
+    function drawTierFilter() {
+        var opts = tierOptions().concat(plans.some(function (p) { return !hasSpeed(p); }) ? ['\u0000none'] : []);
+        Object.keys(tierSel).forEach(function (k) { if (opts.indexOf(k) === -1) { delete tierSel[k]; } });
+        var sig = opts.join('|');
+        var chosen = Object.keys(tierSel);
+        $('vo-f-tier-sum').textContent = chosen.length ? (chosen.length <= 2 ? chosen.map(function (k) { return k === '\u0000none' ? 'No speed set' : k; }).join(', ') : chosen.length + ' tiers') : 'Any';
+        if (sig === tierSig) { return; }
+        tierSig = sig;
+        var box = $('vo-f-tier-list'); box.textContent = '';
+        opts.forEach(function (k) {
+            var lab = el('label'); var cb = el('input', null, { type: 'checkbox', value: k });
+            cb.checked = !!tierSel[k];
+            cb.addEventListener('change', function () { if (cb.checked) { tierSel[k] = true; } else { delete tierSel[k]; } page = 1; drawPlans(); });
+            lab.appendChild(cb); lab.appendChild(el('span', k === '\u0000none' ? 'No speed set' : k)); box.appendChild(lab);
+        });
+    }
+    $('vo-f-tier-clear').addEventListener('click', function () { tierSel = {}; tierSig = ''; page = 1; drawPlans(); });
+    document.addEventListener('click', function (e) { var d = $('vo-f-tier'); if (d.open && !d.contains(e.target)) { d.open = false; } });
+    $('vo-f-tier').addEventListener('keydown', function (e) { if (e.key === 'Escape' && this.open) { this.open = false; e.stopPropagation(); this.querySelector('summary').focus(); } });
     function filtered() {
+        var tiers = Object.keys(tierSel);
         var q = $('vo-f-q').value.trim().toLowerCase(), t = $('vo-f-tech').value, m = $('vo-f-map').value, a = $('vo-f-active').value;
         return plans.filter(function (p) {
-            return (!t || p.technology === t) && (!m || p.mapping === m) && (a === '' || (p.active ? '1' : '0') === a)
+            return (!t || p.technology === t) && (!m || p.mapping === m) && (!tiers.length || (p.speed_tier ? !!tierSel[p.speed_tier] : (!hasSpeed(p) && !!tierSel['\u0000none']))) && (a === '' || (p.active ? '1' : '0') === a)
                 && (!q || p.plan_id.toLowerCase().indexOf(q) !== -1 || p.name.toLowerCase().indexOf(q) !== -1 || (p.halo_item_name || '').toLowerCase().indexOf(q) !== -1);
         }).sort(function (a, b) {
             var x = sortValue(a, sort.key), y = sortValue(b, sort.key);
@@ -205,6 +234,7 @@
         bar.hidden = ids.length === 0;
         bar.style.display = ids.length ? 'flex' : 'none';
         var hidden = ids.filter(function (id) { return !list.some(function (p) { return p.id === id; }); }).length;
+        $('vo-bulk-edit').textContent = 'Edit selected (' + ids.length + ')';
         $('vo-bulk-count').textContent = ids.length + ' selected' + (hidden ? ' (' + hidden + ' hidden by filters)' : '');
         var all = $('vo-bulk-all');
         var notSel = list.filter(function (p) { return !selected[p.id]; }).length;
@@ -212,7 +242,7 @@
         all.textContent = 'Select all ' + list.length + ' matching';
     }
     function drawPlans() {
-        drawHead();
+        drawHead(); drawTierFilter();
         rows.textContent = '';
         var list = filtered();
         var pages = Math.max(1, Math.ceil(list.length / PER)); if (page > pages) { page = pages; }
@@ -348,45 +378,83 @@
         }).catch(function () { say(formMsg, 'Could not reach the server.'); });
     });
 
-    // bulk actions
-    var bulk = { action: null };
-    var bulkItem = null;
-    var bulkText = { activate: 'Activate', deactivate: 'Deactivate', set_technology: 'Set the technology of', set_mapping: 'Set the mapping of', set_halo_item: 'Link a HaloPSA item to', unlink_halo_item: 'Unlink the HaloPSA item from', refresh_halo_prices: 'Refresh cost and sell prices from HaloPSA for' };
-    Array.prototype.forEach.call(document.querySelectorAll('#vo-bulk [data-bulk]'), function (b) {
-        b.addEventListener('click', function () {
-            var ids = selIds(); if (!ids.length) { return; }
-            bulk.action = b.getAttribute('data-bulk');
-            var wrap = $('vo-bulk-value-wrap'), sel = $('vo-bulk-value');
-            wrap.hidden = bulk.action !== 'set_technology' && bulk.action !== 'set_mapping';
-            bulkItem = null; $('vo-bulk-halo-wrap').hidden = bulk.action !== 'set_halo_item'; $('vo-bulk-help').hidden = true;
-            $('vo-bulk-halo-name').textContent = 'No item chosen'; $('vo-bulk-halo-code').textContent = ''; $('vo-bulk-halo-btn').textContent = 'Choose item';
-            if (bulk.action === 'set_technology') { fillSelect(sel, techItems, 'Any technology (clear)'); $('vo-bulk-value-label').textContent = 'Technology'; }
-            if (bulk.action === 'set_mapping') { fillSelect(sel, mapItems, 'Any mapping (clear)'); $('vo-bulk-value-label').textContent = 'Mapping'; }
-            $('vo-bulk-text').textContent = bulkText[bulk.action] + ' ' + ids.length + ' selected plan' + (ids.length === 1 ? '' : 's') + '?'
-                + (bulk.action === 'deactivate' ? ' Deactivated plans are no longer offered on order forms; existing services keep their plan.' : '')
-                + (bulk.action === 'unlink_halo_item' ? ' Their prices stay as they are and become editable.' : '')
-                + (bulk.action === 'refresh_halo_prices' ? ' Plans that are not linked are skipped.' : '');
-            $('vo-bulk-confirm').textContent = { activate: 'Activate', deactivate: 'Deactivate', unlink_halo_item: 'Unlink', refresh_halo_prices: 'Refresh prices' }[bulk.action] || 'Apply';
-            say($('vo-bulk-msg'), '');
-            openModal('vocus-bulk-modal', b); $('vo-bulk-confirm').focus();
+    // "Edit selected": one dialog, only ticked fields are applied
+    var bulkItem = null, bstep = 1;
+    var tickIds = { name: 'vo-b-name-on', technology: 'vo-b-tech-on', mapping: 'vo-b-map-on', halo: 'vo-b-halo-on', active: 'vo-b-active-on', refresh_prices: 'vo-b-refresh-on' };
+    var tickLabel = { name: 'display name', technology: 'technology', mapping: 'mapping', halo: 'HaloPSA item', active: 'status', refresh_prices: 'prices from HaloPSA' };
+    function ticked() { return Object.keys(tickIds).filter(function (k) { return $(tickIds[k]).checked; }); }
+    function radio(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : null; }
+    function bulkSummaryParts() {
+        return ticked().map(function (k) {
+            if (k === 'name') { return 'display name: "' + $('vo-b-name').value.trim() + '"'; }
+            if (k === 'technology') { return 'technology: ' + ($('vo-b-tech').value || 'any'); }
+            if (k === 'mapping') { return 'mapping: ' + ($('vo-b-map').value ? mapLabel($('vo-b-map').value) : 'any'); }
+            if (k === 'halo') { return radio('vo-b-halo-mode') === 'unlink' ? 'unlink the HaloPSA item' : 'HaloPSA item: ' + (bulkItem ? bulkItem.name : '(none chosen)'); }
+            if (k === 'active') { return radio('vo-b-active') === '1' ? 'activate' : 'deactivate'; }
+            return 'refresh prices from HaloPSA';
         });
+    }
+    function bulkSync() {
+        var t = ticked(), n = selIds().length;
+        Object.keys(tickIds).forEach(function (k) {
+            var on = $(tickIds[k]).checked, row = $(tickIds[k]).closest('.vo-brow');
+            row.classList.toggle('is-on', on);
+            if (k === 'name') { $('vo-b-name').disabled = !on; }
+            if (k === 'technology') { $('vo-b-tech').disabled = !on; }
+            if (k === 'mapping') { $('vo-b-map').disabled = !on; }
+            if (k === 'halo') { $('vo-b-halo-fs').disabled = !on; }
+            if (k === 'active') { $('vo-b-active-fs').disabled = !on; }
+        });
+        $('vo-bulk-summary').textContent = t.length ? 'Will change: ' + t.map(function (k) { return tickLabel[k]; }).join(', ') + ' for ' + n + ' plan' + (n === 1 ? '' : 's') : 'Nothing ticked yet.';
+        $('vo-bulk-review').disabled = !t.length;
+    }
+    function bulkStep(n) {
+        bstep = n; $('vo-bulk-step1').hidden = n !== 1; $('vo-bulk-step2').hidden = n !== 2;
+        $('vo-bulk-review').hidden = n !== 1; $('vo-bulk-confirm').hidden = n !== 2; $('vo-bulk-back').hidden = n !== 2; $('vo-bulk-cancel').hidden = n !== 1;
+    }
+    $('vo-bulk-edit').addEventListener('click', function () {
+        var n = selIds().length; if (!n) { return; }
+        fillSelect($('vo-b-tech'), techItems, 'Any technology'); fillSelect($('vo-b-map'), mapItems, 'Any mapping');
+        $('vo-b-name').value = ''; bulkItem = null;
+        Object.keys(tickIds).forEach(function (k) { $(tickIds[k]).checked = false; });
+        document.querySelector('input[name="vo-b-halo-mode"][value="link"]').checked = true;
+        document.querySelector('input[name="vo-b-active"][value="1"]').checked = true;
+        $('vo-bulk-halo-name').textContent = 'No item chosen'; $('vo-bulk-halo-code').textContent = ''; $('vo-bulk-halo-btn').textContent = 'Choose item';
+        $('vo-bulk-intro').innerHTML = 'Editing <strong>' + n + ' selected plan' + (n === 1 ? '' : 's') + '</strong>. Tick <strong>Change</strong> next to each field you want to set; unticked fields are left as they are.';
+        say($('vo-bulk-msg'), ''); $('vo-bulk-help').hidden = true; bulkStep(1); bulkSync();
+        openModal('vocus-bulk-modal', this);
     });
+    Array.prototype.forEach.call(document.querySelectorAll('#vo-bulk-form input, #vo-bulk-form select'), function (c) { c.addEventListener('change', bulkSync); c.addEventListener('input', bulkSync); });
     $('vo-bulk-halo-btn').addEventListener('click', function () { openItemPicker('bulk', null, this); });
+    $('vo-bulk-review').addEventListener('click', function () {
+        var t = ticked(), n = selIds().length;
+        if (t.indexOf('name') !== -1 && !$('vo-b-name').value.trim()) { say($('vo-bulk-msg'), 'Enter a display name, or untick it.'); $('vo-b-name').focus(); return; }
+        if (t.indexOf('halo') !== -1 && radio('vo-b-halo-mode') === 'link' && !bulkItem) { say($('vo-bulk-msg'), 'Choose a HaloPSA item, or switch to Unlink.'); return; }
+        say($('vo-bulk-msg'), '');
+        var ul = $('vo-bulk-confirm-list'); ul.textContent = '';
+        bulkSummaryParts().forEach(function (x) { ul.appendChild(el('li', x)); });
+        $('vo-bulk-confirm-title').textContent = 'Apply to ' + n + ' plan' + (n === 1 ? '' : 's') + '? This saves immediately.';
+        bulkStep(2); $('vo-bulk-confirm').focus();
+    });
+    $('vo-bulk-back').addEventListener('click', function () { bulkStep(1); });
     $('vo-bulk-confirm').addEventListener('click', function () {
-        var btn = this; btn.disabled = true;
-        var body = { ids: selIds(), action: bulk.action };
-        if (bulk.action === 'set_technology' || bulk.action === 'set_mapping') { body.value = $('vo-bulk-value').value; }
-        if (bulk.action === 'set_halo_item') {
-            if (!bulkItem) { btn.disabled = false; say($('vo-bulk-msg'), 'Choose a HaloPSA item first.'); return; }
-            body.halo_item_id = bulkItem.id; body.halo_item_hint = bulkItem.name;
+        var btn = this; btn.disabled = true; var t = ticked(), ch = {};
+        if (t.indexOf('name') !== -1) { ch.name = $('vo-b-name').value.trim(); }
+        if (t.indexOf('technology') !== -1) { ch.technology = $('vo-b-tech').value; }
+        if (t.indexOf('mapping') !== -1) { ch.mapping = $('vo-b-map').value; }
+        if (t.indexOf('active') !== -1) { ch.active = radio('vo-b-active') === '1'; }
+        if (t.indexOf('refresh_prices') !== -1) { ch.refresh_prices = true; }
+        if (t.indexOf('halo') !== -1) {
+            ch.halo_mode = radio('vo-b-halo-mode');
+            if (ch.halo_mode === 'link') { ch.halo_item_id = bulkItem.id; ch.halo_item_hint = bulkItem.name; }
         }
-        api('POST', data.urls.bulk, body).then(function (r) {
+        api('POST', data.urls.bulk, { ids: selIds(), changes: ch }).then(function (r) {
             btn.disabled = false;
-            if (!r.ok) { say($('vo-bulk-msg'), firstError(r.json, r.status)); showHelp($('vo-bulk-help-link'), $('vo-bulk-help'), r.json); return; }
+            if (!r.ok) { bulkStep(1); say($('vo-bulk-msg'), firstError(r.json, r.status)); showHelp($('vo-bulk-help-link'), $('vo-bulk-help'), r.json); return; }
             var byId = {}; r.json.plans.forEach(function (p) { byId[p.id] = p; });
             plans = plans.map(function (p) { return byId[p.id] || p; });
             closeModal('vocus-bulk-modal'); selected = {}; drawPlans();
-            say(planMsg, r.json.changed + ' of ' + r.json.plans.length + ' selected plan(s) updated.' + (r.json.missing ? ' ' + r.json.missing + ' linked item(s) no longer exist in HaloPSA.' : '') + (bulk.action === 'set_halo_item' ? ' Billing for their services is being re-queued in the background.' : ''), true);
+            say(planMsg, r.json.changed + ' of ' + r.json.plans.length + ' selected plan(s) updated.' + (ch.halo_mode ? ' Billing for their services is being re-queued in the background.' : ''), true);
         }).catch(function () { btn.disabled = false; say($('vo-bulk-msg'), 'Could not reach the server.'); });
     });
     drawPlans();
@@ -495,7 +563,7 @@
     });
     function hiPick(it) {
         if (hi.mode === 'plan') { hiSave(it.id, it.name, 'Plan linked to Halo item "' + it.name + '". Cost and sell price copied from HaloPSA.'); return; }
-        if (hi.mode === 'bulk') { bulkItem = it; $('vo-bulk-halo-name').textContent = it.name; $('vo-bulk-halo-code').textContent = it.code ? 'Code ' + it.code : 'Item #' + it.id; $('vo-bulk-halo-btn').textContent = 'Change item'; closeModal('halo-item-modal'); return; }
+        if (hi.mode === 'bulk') { bulkItem = it; $('vo-bulk-halo-name').textContent = it.name; $('vo-bulk-halo-code').textContent = it.code ? 'Code ' + it.code : 'Item #' + it.id; $('vo-bulk-halo-btn').textContent = 'Change item'; bulkSync(); closeModal('halo-item-modal'); return; }
         pendingItem = it; var pr = itemPrices(it);
         if (pr.cost !== null) { $('vo-p-cost').value = pr.cost; } if (pr.sell !== null) { $('vo-p-sell').value = pr.sell; }
         renderBilling(null); closeModal('halo-item-modal');

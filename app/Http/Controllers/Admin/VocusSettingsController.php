@@ -127,6 +127,10 @@ class VocusSettingsController extends Controller
      */
     public function bulkPlans(Request $request): JsonResponse
     {
+        if ($request->has('changes')) {
+            return $this->bulkMulti($request);
+        }
+
         $data = $request->validate([
             'ids'      => 'required|array|min:1|max:500',
             'ids.*'    => ['integer', 'distinct', Rule::exists('vocus_plans', 'id')],
@@ -178,6 +182,124 @@ class VocusSettingsController extends Controller
         ]);
 
         return response()->json(['changed' => count($changed), 'plans' => $plans->map->toFormArray()->values()]);
+    }
+
+    /**
+     * "Edit selected": several fields at once. Only the keys present in `changes` are applied (ticked "Change" boxes):
+     * name, technology, mapping (blank = any), active, halo_mode (link|unlink, with halo_item_id) and refresh_prices.
+     * One transaction, one audit entry with old/new per plan per field; billing is re-queued when the item changes.
+     */
+    private function bulkMulti(Request $request): JsonResponse
+    {
+        $allowed = ['name', 'technology', 'mapping', 'active', 'halo_mode', 'halo_item_id', 'halo_item_hint', 'refresh_prices'];
+        $data = $request->validate([
+            'ids'      => 'required|array|min:1|max:500',
+            'ids.*'    => ['integer', 'distinct', Rule::exists('vocus_plans', 'id')],
+            'changes'  => 'required|array|min:1',
+            'changes.name'       => 'sometimes|required|string|max:100',
+            'changes.technology' => ['sometimes', 'nullable', Rule::in(VocusOptions::PLAN_TECHNOLOGIES)],
+            'changes.mapping'    => ['sometimes', 'nullable', Rule::in(array_keys(VocusOptions::PLAN_MAPPINGS))],
+            'changes.active'     => 'sometimes|boolean',
+            'changes.halo_mode'  => ['sometimes', Rule::in(['link', 'unlink'])],
+            'changes.halo_item_id'   => 'required_if:changes.halo_mode,link|nullable|integer|min:1',
+            'changes.halo_item_hint' => 'nullable|string|max:255',
+            'changes.refresh_prices' => 'sometimes|boolean',
+        ], ['ids.*.exists' => 'One or more selected plans no longer exist. Reload the page and try again.', 'changes.required' => 'Tick at least one field to change.', 'changes.min' => 'Tick at least one field to change.']);
+
+        $ch = $data['changes'] ?? [];
+        $unknown = array_diff(array_keys((array) $request->input('changes')), $allowed);
+        $ticked = array_intersect(['name', 'technology', 'mapping', 'active', 'halo_mode', 'refresh_prices'], array_keys($ch));
+        if ($unknown || ! $ticked || (array_key_exists('refresh_prices', $ch) && ! $request->boolean('changes.refresh_prices') && count($ticked) === 1)) {
+            return response()->json(['message' => 'Tick at least one field to change.', 'errors' => ['changes' => ['Tick at least one field to change.']]], 422);
+        }
+        if (isset($ch['name'])) {
+            $ch['name'] = trim($ch['name']);
+            if ($ch['name'] === '') {
+                return response()->json(['message' => 'Enter a display name.', 'errors' => ['changes.name' => ['Enter a display name.']]], 422);
+            }
+        }
+        if (($ch['halo_mode'] ?? null) !== null && ! \App\Support\Integrations\Integrations::enabled(\App\Support\Integrations\Integrations::HALO) && $ch['halo_mode'] === 'link') {
+            return response()->json(['message' => 'HaloPSA is not enabled.'], 422);
+        }
+
+        $ids = array_map('intval', $data['ids']);
+        $log = [];
+        $itemChanged = false;
+        try {
+            $item = null;
+            if (($ch['halo_mode'] ?? null) === 'link') {
+                if ($problem = \App\Services\Halo\HaloPsaClient::configurationProblem()) {
+                    return response()->json(['message' => $problem], 422);
+                }
+                $item = app(VocusPlanHaloLink::class)->resolve((int) $ch['halo_item_id'], $ch['halo_item_hint'] ?? null);
+                if (! $item) {
+                    return response()->json(['message' => 'That HaloPSA item was not found.'], 422);
+                }
+            }
+            $wantRefresh = $request->boolean('changes.refresh_prices');
+            if ($wantRefresh && ! $item && \App\Services\Halo\HaloPsaClient::configurationProblem()) {
+                return response()->json(['message' => \App\Services\Halo\HaloPsaClient::configurationProblem()], 422);
+            }
+
+            $plans = DB::transaction(function () use ($ids, $ch, $item, $wantRefresh, &$log, &$itemChanged) {
+                $plans = VocusPlan::whereIn('id', $ids)->orderBy('name')->get();
+                $before = $plans->mapWithKeys(fn ($p) => [$p->id => $p->toFormArray()])->all();
+                foreach ($plans as $plan) {
+                    $attrs = [];
+                    foreach (['name', 'technology', 'mapping'] as $f) {
+                        if (array_key_exists($f, $ch)) {
+                            $attrs[$f] = ($ch[$f] ?? '') !== '' ? $ch[$f] : null;
+                        }
+                    }
+                    if (array_key_exists('active', $ch)) {
+                        $attrs['active'] = filter_var($ch['active'], FILTER_VALIDATE_BOOLEAN);
+                    }
+                    if ($item) {
+                        $attrs += VocusPlanHaloLink::attributesFor($item);
+                    } elseif (($ch['halo_mode'] ?? null) === 'unlink') {
+                        $attrs += ['halo_item_id' => null, 'halo_item_name' => null, 'halo_item_code' => null, 'halo_prices_synced_at' => null];
+                    }
+                    if ($attrs) {
+                        $plan->update($attrs);
+                    }
+                }
+                if ($wantRefresh && ! $item) {
+                    app(VocusPlanHaloLink::class)->refresh($plans);
+                }
+                $fields = ['name', 'technology', 'mapping', 'active', 'halo_item_id', 'cost_price', 'sell_price'];
+                foreach ($plans as $plan) {
+                    $now = $plan->fresh()->toFormArray();
+                    $diff = [];
+                    foreach ($fields as $f) {
+                        if (($before[$plan->id][$f] ?? null) !== ($now[$f] ?? null)) {
+                            $diff[$f] = ['old' => $before[$plan->id][$f] ?? null, 'new' => $now[$f] ?? null];
+                        }
+                    }
+                    if ($diff) {
+                        $log[$plan->plan_id] = $diff;
+                        $itemChanged = $itemChanged || isset($diff['halo_item_id']);
+                    }
+                }
+
+                return $plans;
+            });
+        } catch (\App\Services\Integrations\IntegrationApiException $e) {
+            $msg = \App\Support\SyncErrorSanitizer::describe($e);
+
+            return response()->json(['message' => $msg, 'error' => $msg, 'help_url' => $msg === \App\Services\Halo\HaloPsaClient::ITEM_FORBIDDEN_MESSAGE ? \App\Support\Help\HelpHint::url(\App\Support\Help\HelpHint::HALO) : null], 422);
+        }
+
+        $fieldsTicked = array_values($ticked);
+        AuditLogger::logSystem('vocus.plan.bulk_update', 'Vocus plans bulk edit (' . implode(', ', $fieldsTicked) . '): ' . count($log) . ' of ' . $plans->count() . ' plan(s) changed.', ['service' => 'vocus', 'function' => 'settings-plans'], [
+            'old_values' => ['plans' => array_map(fn ($d) => array_map(fn ($x) => $x['old'], $d), $log)],
+            'new_values' => ['fields' => $fieldsTicked, 'plan_ids' => array_keys($log), 'selected_ids' => $ids, 'plans' => array_map(fn ($d) => array_map(fn ($x) => $x['new'], $d), $log)],
+        ]);
+
+        if ($itemChanged) {
+            \App\Jobs\RequeueVocusPlanBillingJob::dispatch($plans->filter(fn ($p) => isset($log[$p->plan_id]['halo_item_id']))->pluck('id')->all());
+        }
+
+        return response()->json(['changed' => count($log), 'plans' => $plans->fresh()->map->toFormArray()->values()]);
     }
 
     /** Bulk HaloPSA actions: link one item to every selected plan, unlink, or refresh prices from the linked items. */

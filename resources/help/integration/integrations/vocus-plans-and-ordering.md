@@ -13,19 +13,19 @@ All of these are under **Admin > Settings > Vocus Wholesale**.
 
 Every plan is listed directly on the Plans tab: one row per Vocus Plan ID (the PlanID sent to Vocus), with prices in AUD per month that can differ by technology. The cost and sell price are copied onto each service when it is ordered. Customers only ever see the sell price.
 
-Use **Search**, **Technology**, **Mapping** and **Status** to filter the list, and select a column heading to sort. Select **Edit** on a row to open the plan in a window with every field (Plan ID, Display name, Technology, Mapping, Speed tier, Download and Upload Mbps, Cost, Sell, the scopes it applies to, the HaloPSA item and **Active**). Select **Add plan** to create one, and **Delete** inside the edit window to remove one (existing services keep their recorded plan and prices).
+Use **Search**, **Technology**, **Speed tier** (tick one or more tiers, or "No speed set"; the list shows the tiers your plans use, slowest first), **Mapping** and **Status** to filter the list, and select a column heading to sort. Select **Edit** on a row to open the plan in a window with every field (Plan ID, Display name, Technology, Mapping, Speed tier, Download and Upload Mbps, Cost, Sell, the scopes it applies to, the HaloPSA item and **Active**). Select **Add plan** to create one, and **Delete** inside the edit window to remove one (existing services keep their recorded plan and prices).
 
 ### Changing several plans at once
 
-Tick the box at the start of each row (the box in the heading selects every row on the current page; **Select all N matching** selects every filtered row). A bar shows **N selected** with these actions:
+Tick the box at the start of each row (the box in the heading selects every row on the current page; **Select all N matching** selects every filtered row). A bar shows **N selected** with **Edit selected (N)** and **Clear selection**. **Edit selected** opens one window, like Halo's "edit multiple". Tick **Change** next to each field you want to set; fields you leave unticked are not touched on any selected plan:
 
-- **Activate** / **Deactivate**: inactive plans are no longer offered on order, transfer and qualification forms. Existing services keep their plan.
-- **Set technology...** / **Set mapping...**: set (or clear) the value on every selected plan.
-- **Set HaloPSA item...**: pick one item and every selected plan bills as it (the same item can serve several technologies). Each plan takes the item's cost and sell price, and billing for their services is re-queued in the background.
-- **Unlink HaloPSA item**: removes the link. The prices stay and become editable.
-- **Refresh prices from HaloPSA**: re-reads the linked items and updates cost and sell on the selected plans.
+- **Display name**: the same name is set on every selected plan.
+- **Technology** and **Mapping**: set a value, or leave the value blank to make the plan "any".
+- **HaloPSA item**: **Link to item** (pick one item for every selected plan, whatever its technology; each plan takes the item's cost and sell price and billing for its services is re-queued in the background) or **Unlink item** (prices stay and become editable).
+- **Status**: **Activate** or **Deactivate**. Inactive plans are no longer offered on order, transfer and qualification forms; existing services keep their plan.
+- **Refresh prices from HaloPSA**: re-reads the linked items and updates cost and sell (plans that are not linked are skipped).
 
-Each action asks for confirmation, makes one change for all selected plans and is recorded as one audit entry listing the plans.
+The footer shows what will change ("Will change: display name, HaloPSA item for 12 plans"). **Review changes** lists the changes for a last confirmation, then **Confirm and save** applies them in one step. The whole change is recorded as one audit entry with the old and new value of every field on every plan.
 
 - **Account mapping**: order and transfer forms offer only plans on this mapping. Plans with no mapping are always offered.
 - **Import Vocus plan sheet**: upload the Vocus "RC Bundles PlanID" sheet (.xlsx or .csv, up to 2 MB), **Preview** the changes, then **Apply import**. Existing plans only get technology, mapping and speed updated.
