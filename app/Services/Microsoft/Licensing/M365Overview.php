@@ -14,6 +14,25 @@ use Illuminate\Support\Collection;
  */
 class M365Overview
 {
+    /**
+     * Ids of the user's assigned clients that have a mapped tenant AND at least one real (non-pool) synced package.
+     * Free/trial pool SKUs and a tenant that was never read do not count. Drives the customer nav, the dashboard
+     * tile and the customer page, so a customer only ever sees Microsoft 365 when there is something to show.
+     *
+     * @return Collection<int,int>
+     */
+    public static function customerClientIds(?\App\Models\User $user): Collection
+    {
+        if (! $user || $user->isStaff()) {
+            return collect();
+        }
+
+        return $user->clients()
+            ->whereNotNull('clients.microsoft_tenant_id')->where('clients.microsoft_tenant_id', '!=', '')
+            ->whereIn('clients.id', M365Subscription::query()->where('prepaid_enabled', '<', 10000)->select('client_id'))
+            ->pluck('clients.id');
+    }
+
     /** Clients that have a Microsoft tenant mapped, with their licence summary (staff list). */
     public static function rows(string $search = '', bool $onlyWarnings = false): Collection
     {

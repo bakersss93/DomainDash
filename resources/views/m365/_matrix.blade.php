@@ -4,7 +4,7 @@
     $columns = $subscriptions->filter(fn ($s) => $held->contains($s->sku_id))->values();
     $unknown = $held->diff($subscriptions->pluck('sku_id'))->values();
 @endphp
-<form method="GET" action="{{ $searchUrl }}" class="ui-toolbar" style="margin-bottom:12px;">
+<form method="GET" action="{{ $searchUrl }}" class="ui-toolbar">
     @foreach ($extraQuery ?? [] as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
     <label for="m365-q" class="sr-only">Search users</label>
     <input id="m365-q" type="search" name="q" value="{{ $q }}" class="dd-input" style="flex:0 1 18rem;" placeholder="Search name or sign-in name" maxlength="100">
@@ -14,7 +14,7 @@
         <option value="disabled" @selected($filter === 'disabled')>Disabled accounts still licensed</option>
         <option value="multiple" @selected($filter === 'multiple')>More than one licence</option>
     </select>
-    <x-ui.button type="submit" variant="secondary">Filter</x-ui.button>
+    <x-ui.button type="submit" variant="primary">Filter</x-ui.button>
 </form>
 <x-ui.table :compact="true">
     <thead>

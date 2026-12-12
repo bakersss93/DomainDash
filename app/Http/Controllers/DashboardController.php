@@ -85,6 +85,10 @@ class DashboardController extends Controller
         $sslCertificates = $synergy ? $sslQuery->limit(50)->get() : new Collection();
         $internetServices = $vocus ? $internetQuery->limit(50)->get() : new Collection();
 
-        return view('dashboard', compact('search', 'domains', 'hostingServices', 'sslCertificates', 'internetServices', 'synergy', 'vocus'));
+        // Customers only: a Microsoft 365 tile when one of their clients has real synced packages (staff use the admin pages).
+        $m365Clients = Integrations::enabled(Integrations::MICROSOFT_PARTNER) && $user && $user->can('m365.view')
+            ? \App\Services\Microsoft\Licensing\M365Overview::customerClientIds($user)->count() : 0;
+
+        return view('dashboard', compact('search', 'domains', 'hostingServices', 'sslCertificates', 'internetServices', 'synergy', 'vocus', 'm365Clients'));
     }
 }

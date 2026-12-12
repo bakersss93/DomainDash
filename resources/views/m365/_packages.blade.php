@@ -8,11 +8,11 @@
         <tr>
             <th>Package</th>
             <th>Status</th>
-            <th style="text-align:right;">Purchased</th>
-            <th style="text-align:right;">Assigned</th>
-            <th style="text-align:right;">Available</th>
+            <th class="is-numeric">Purchased</th>
+            <th class="is-numeric">Assigned</th>
+            <th class="is-numeric">Available</th>
             @if ($showBilling)
-                <th style="text-align:right;">Billed in HaloPSA</th>
+                <th class="is-numeric">Billed in HaloPSA</th>
                 <th>Billing</th>
             @endif
         </tr>
@@ -35,14 +35,14 @@
                     @if ($s->prepaid_warning > 0)<div class="ui-muted" style="font-size:12px;">{{ $s->prepaid_warning }} in warning (expiring)</div>@endif
                 </td>
                 @if ($s->isPool())
-                    <td style="text-align:right;" colspan="3" class="ui-muted">Free or trial pool ({{ number_format($s->total()) }} seats), {{ number_format($s->assigned()) }} assigned</td>
+                    <td colspan="3" class="is-numeric ui-muted">Free or trial pool ({{ number_format($s->total()) }} seats), {{ number_format($s->assigned()) }} assigned</td>
                 @else
-                    <td style="text-align:right;">{{ number_format($s->total()) }}</td>
-                    <td style="text-align:right;">{{ number_format($s->assigned()) }}@if ($s->assigned() > $s->total()) <x-ui.badge variant="danger" :dot="false">over</x-ui.badge>@endif</td>
-                    <td style="text-align:right;">{{ number_format($s->available()) }}</td>
+                    <td class="is-numeric">{{ number_format($s->total()) }}</td>
+                    <td class="is-numeric">{{ number_format($s->assigned()) }}@if ($s->assigned() > $s->total()) <x-ui.badge variant="danger" :dot="false">over</x-ui.badge>@endif</td>
+                    <td class="is-numeric">{{ number_format($s->available()) }}</td>
                 @endif
                 @if ($showBilling)
-                    <td style="text-align:right;">
+                    <td class="is-numeric">
                         @if ($cmp && $cmp['billed'] !== null) {{ number_format($cmp['billed']) }} @else <span class="ui-muted">-</span> @endif
                     </td>
                     <td style="min-width:16rem;">
@@ -56,8 +56,8 @@
                             @endswitch
                             @if (($cmp['assigned_over_billed'] ?? false)) <x-ui.badge variant="warning">Assigned {{ $cmp['assigned'] }} is above billed</x-ui.badge>@endif
                             <div class="ui-muted" style="font-size:12px;">{{ $link->halo_recurring_invoice_name }}: {{ $link->halo_line_label }}</div>
-                            @if ($link->billing_error)<div style="font-size:12px;color:var(--ui-danger, #b42318);">{{ $link->billing_error }}</div>@endif
-                            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                            @if ($link->billing_error)<div style="font-size:12px;color:var(--dd-danger-text);">{{ $link->billing_error }}</div>@endif
+                            <div class="flex flex-wrap items-center gap-2" style="margin-top:0.375rem;">
                                 @if ($cmp['status'] === 'mismatch')
                                     <form method="POST" action="{{ route('admin.m365.billing.push', [$client, $s->sku_id]) }}"
                                           onsubmit="return confirm('Update the HaloPSA recurring invoice line to {{ (int) $s->total() }} licences? This changes what the client is billed on its next invoice.');">

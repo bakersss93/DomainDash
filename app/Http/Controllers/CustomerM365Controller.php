@@ -22,7 +22,12 @@ class CustomerM365Controller extends Controller
         }
         $this->authorize('viewAny', M365Subscription::class);
 
-        $clients = $user->clients()->whereNotNull('clients.microsoft_tenant_id')->where('clients.microsoft_tenant_id', '!=', '')
+        // Only clients with real synced packages; with none the page is not offered, so send them home quietly.
+        $ids = M365Overview::customerClientIds($user);
+        if ($ids->isEmpty()) {
+            return redirect()->route('dashboard');
+        }
+        $clients = $user->clients()->whereIn('clients.id', $ids)
             ->orderBy('business_name')->get(['clients.id', 'clients.business_name', 'clients.microsoft_tenant_id']);
 
         $requested = (int) $request->query('client', 0);

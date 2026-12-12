@@ -1,4 +1,4 @@
-<div class="ui-stats" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));margin-bottom:1rem;">
+<div class="ui-stat-grid" style="margin-bottom:1.5rem;">
     <x-ui.stat label="Packages" :value="$summary['packages']" />
     <x-ui.stat label="Licences purchased" :value="number_format($summary['total'])" />
     <x-ui.stat label="Assigned" :value="number_format($summary['assigned'])" />

@@ -22,7 +22,7 @@
     @elseif ($state?->last_error_reason)
         <x-ui.alert variant="danger" title="Last sync failed">{{ \App\Support\Help\HelpHint::strip($state->last_error) }}@if ($state->retry_after) (Microsoft asked to retry after {{ $state->retry_after }} seconds.)@endif <x-ui.error-help :article="\App\Support\Help\HelpHint::LICENSING" /></x-ui.alert>
     @endif
-    <p class="ui-muted" style="font-size:13px;margin-bottom:1rem;">
+    <p class="ui-muted" style="font-size:var(--dd-text-sm);margin-bottom:1rem;">
         Tenant <span style="font-family:monospace;">{{ $client->microsoft_tenant_id }}</span>
         @if ($state?->last_success_at) &middot; last successful sync {{ $state->last_success_at->diffForHumans() }} @else &middot; not read yet @endif
         &middot; {{ $data['licensed_users'] }} licensed {{ \Illuminate\Support\Str::plural('user', $data['licensed_users']) }}
@@ -42,7 +42,7 @@
         @include('m365._packages', ['subscriptions' => $data['subscriptions'], 'billing' => $data['billing'], 'links' => $data['links']])
     </x-ui.card>
     @if ($canBilling && $haloProblem)
-        <p class="ui-muted" style="font-size:13px;margin-top:6px;">HaloPSA billing comparison unavailable: {{ $haloProblem }}</p>
+        <p class="ui-muted" style="font-size:var(--dd-text-sm);margin-top:0.5rem;">HaloPSA billing comparison unavailable: {{ $haloProblem }}</p>
     @endif
 
     <x-ui.card title="Users and licences" description="Users that hold at least one licence." style="margin-top:1rem;">
@@ -51,21 +51,20 @@
 </div>
 
 @if ($canBilling && ! $haloProblem)
-<div id="m365-link-modal" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;align-items:center;justify-content:center;padding:1rem;" role="dialog" aria-modal="true" aria-labelledby="m365-link-title">
-    <div class="ui-card" style="max-width:34rem;width:100%;padding:1.25rem;">
-        <h2 class="ui-card__title" id="m365-link-title">Link to a HaloPSA recurring invoice line</h2>
-        <p class="ui-muted" id="m365-link-sku" style="font-size:13px;"></p>
-        <p id="m365-link-msg" class="ui-muted" style="font-size:13px;">Loading this client's recurring invoices...</p>
+<x-ui.modal id="m365-link-modal" title="Link to a HaloPSA recurring invoice line">
+    <div style="padding:0 1.25rem 1.25rem;">
+        <p class="ui-muted" id="m365-link-sku" style="font-size:var(--dd-text-sm);"></p>
+        <p id="m365-link-msg" class="ui-muted" style="font-size:var(--dd-text-sm);">Loading this client's recurring invoices...</p>
         <label for="m365-inv">Recurring invoice</label>
         <select id="m365-inv" class="dd-input" style="width:100%;"></select>
-        <label for="m365-line" style="margin-top:8px;display:block;">Line</label>
+        <label for="m365-line" style="margin-top:0.5rem;display:block;">Line</label>
         <select id="m365-line" class="dd-input" style="width:100%;"></select>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;">
-            <x-ui.button variant="secondary" id="m365-link-cancel">Cancel</x-ui.button>
-            <x-ui.button id="m365-link-save">Save link</x-ui.button>
-        </div>
     </div>
-</div>
+    <x-slot name="footer">
+        <x-ui.button variant="secondary" data-modal-close>Cancel</x-ui.button>
+        <x-ui.button id="m365-link-save">Save link</x-ui.button>
+    </x-slot>
+</x-ui.modal>
 <script>
 (function () {
     var modal = document.getElementById('m365-link-modal'), inv = document.getElementById('m365-inv'), line = document.getElementById('m365-line');
@@ -83,7 +82,7 @@
     function open(btn) {
         sku = btn.getAttribute('data-m365-link');
         document.getElementById('m365-link-sku').textContent = btn.getAttribute('data-name');
-        modal.hidden = false; modal.style.display = 'flex'; msg.textContent = "Loading this client's recurring invoices...";
+        modal.style.display = 'flex'; msg.textContent = "Loading this client's recurring invoices...";
         fetch(@json(route('admin.m365.halo.lines', $client)), {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
             .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
             .then(function (res) {
@@ -94,11 +93,8 @@
                 lines();
             }).catch(function () { msg.textContent = 'Could not load HaloPSA data.'; });
     }
-    function close() { modal.hidden = true; modal.style.display = 'none'; }
-    document.querySelectorAll('[data-m365-link]').forEach(function (b) { b.addEventListener('click', function () { open(b); }); });
+        document.querySelectorAll('[data-m365-link]').forEach(function (b) { b.addEventListener('click', function () { open(b); }); });
     inv.addEventListener('change', lines);
-    document.getElementById('m365-link-cancel').addEventListener('click', close);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     document.getElementById('m365-link-save').addEventListener('click', function () {
         if (!inv.value || !line.value) { msg.textContent = 'Choose an invoice and a line.'; return; }
         fetch(@json(url('admin/services/microsoft-365/'.$client->id.'/billing')) + '/' + encodeURIComponent(sku), {

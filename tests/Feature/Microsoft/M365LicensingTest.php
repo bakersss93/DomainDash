@@ -670,12 +670,64 @@ class M365LicensingTest extends TestCase
         $this->assertTrue($this->tech()->can('viewClient', [M365Subscription::class, $b]));
     }
 
+    private function navCustomerSees(Client $c): bool
+    {
+        $html = $this->actingAs($this->customer($c))->get(route('dashboard'))->assertOk()->getContent();
+
+        return str_contains($html, 'href="'.route('m365.index').'"');
+    }
+
     public function test_navigation_item_depends_on_permission_and_tenant(): void
     {
         $a = $this->client('Alpha', self::T1);
-        $this->actingAs($this->customer($a))->get(route('dashboard'))->assertOk()->assertSee(route('m365.index'), false);
+        $this->seedData($a);
+        $this->assertTrue($this->navCustomerSees($a));
         $plain = $this->client('Plain', null);
-        $this->actingAs($this->customer($plain))->get(route('dashboard'))->assertOk()->assertDontSee(route('m365.index'), false);
+        $this->assertFalse($this->navCustomerSees($plain));
+        $noPerm = $this->customer($a, false);
+        $this->actingAs($noPerm)->get(route('dashboard'))->assertOk()->assertDontSee(route('m365.index'), false);
+    }
+
+    public function test_nav_hidden_when_tenant_mapped_but_nothing_synced(): void
+    {
+        $a = $this->client('Alpha', self::T1);
+        $this->assertFalse($this->navCustomerSees($a));
+        $this->actingAs($this->customer($a))->get(route('m365.index'))->assertRedirect(route('dashboard'));
+    }
+
+    public function test_nav_hidden_when_only_pool_skus_are_synced(): void
+    {
+        $a = $this->client('Alpha', self::T1);
+        M365Subscription::create(['client_id' => $a->id, 'tenant_id' => self::T1, 'sku_id' => self::SKU_E3, 'sku_part_number' => 'FLOW_FREE',
+            'capability_status' => 'Enabled', 'prepaid_enabled' => 10000, 'consumed_units' => 3, 'synced_at' => now()]);
+        $this->assertFalse($this->navCustomerSees($a));
+        $this->actingAs($this->customer($a))->get(route('m365.index'))->assertRedirect(route('dashboard'));
+    }
+
+    public function test_nav_and_dashboard_tile_shown_for_a_real_subscription(): void
+    {
+        $a = $this->client('Alpha', self::T1);
+        $this->seedData($a);
+        $user = $this->customer($a);
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('Microsoft 365')->assertSee('href="'.route('m365.index').'"', false);
+        $this->actingAs($user)->get(route('m365.index'))->assertOk();
+    }
+
+    public function test_another_clients_subscriptions_do_not_count(): void
+    {
+        $mine = $this->client('Mine', self::T1);
+        $other = $this->client('Other', self::T2);
+        M365Subscription::create(['client_id' => $other->id, 'tenant_id' => self::T2, 'sku_id' => self::SKU_BP, 'sku_part_number' => 'SPB',
+            'capability_status' => 'Enabled', 'prepaid_enabled' => 10, 'consumed_units' => 2, 'synced_at' => now()]);
+        $this->assertFalse($this->navCustomerSees($mine));
+        $this->actingAs($this->customer($mine))->get(route('m365.index'))->assertRedirect(route('dashboard'));
+    }
+
+    public function test_staff_are_unaffected_by_the_customer_rule(): void
+    {
+        $a = $this->client('Alpha', self::T1);
+        $this->actingAs($this->admin())->get(route('admin.m365.index'))->assertOk();
+        $this->actingAs($this->customer($a))->get(route('admin.m365.index'))->assertForbidden();
     }
 
     // ---- permissions and migration -------------------------------------------------------------------------

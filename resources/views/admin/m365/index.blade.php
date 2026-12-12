@@ -2,15 +2,7 @@
 
 @section('content')
 <div class="ui-page">
-    <x-ui.page-header title="Microsoft 365" subtitle="Licence packages and assignments for every client with a mapped Microsoft tenant.">
-        <x-slot name="actions">
-            @can('sync.run')
-                <form method="POST" action="{{ route('admin.m365.sync') }}">@csrf
-                    <x-ui.button type="submit" :disabled="! $authorised">Sync all now</x-ui.button>
-                </form>
-            @endcan
-        </x-slot>
-    </x-ui.page-header>
+    <x-ui.page-header title="Microsoft 365" subtitle="Licence packages and assignments for every client with a mapped Microsoft tenant." />
 
     @if (! $authorised)
         <x-ui.alert variant="warning" title="Licensing is not authorised yet">
@@ -30,27 +22,35 @@
         </x-ui.alert>
     @endif
 
-    <form method="GET" action="{{ route('admin.m365.index') }}" class="ui-toolbar" style="margin-bottom:1rem;">
-        <label for="m365-q" class="sr-only">Search clients</label>
-        <input id="m365-q" type="search" name="q" value="{{ $q }}" class="dd-input" style="flex:0 1 18rem;" placeholder="Search client or tenant ID" maxlength="100">
-        <label for="m365-f" class="sr-only">Filter</label>
-        <select id="m365-f" name="filter" class="dd-input" style="flex:0 1 14rem;">
-            <option value="">All clients</option>
-            <option value="warnings" @selected($onlyWarnings)>With warnings</option>
-        </select>
-        <x-ui.button type="submit" variant="secondary">Filter</x-ui.button>
-        @if ($lastRun)<span class="ui-muted" style="font-size:13px;">Last full sync: <x-ui.badge :status="$lastRun->status" /> {{ ($lastRun->finished_at ?? $lastRun->created_at)?->diffForHumans() }}</span>@endif
-    </form>
+    <div class="ui-toolbar">
+        <form method="GET" action="{{ route('admin.m365.index') }}" class="flex flex-1 flex-wrap items-center gap-2">
+            <label for="m365-q" class="sr-only">Search clients</label>
+            <input id="m365-q" type="search" name="q" value="{{ $q }}" class="dd-input" style="flex:0 1 18rem;" placeholder="Search client or tenant ID" maxlength="100">
+            <label for="m365-f" class="sr-only">Filter</label>
+            <select id="m365-f" name="filter" class="dd-input" style="flex:0 1 14rem;">
+                <option value="">All clients</option>
+                <option value="warnings" @selected($onlyWarnings)>With warnings</option>
+            </select>
+            <x-ui.button type="submit" variant="primary">Filter</x-ui.button>
+            @if ($lastRun)<span class="ui-muted" style="font-size:var(--dd-text-sm);">Last full sync: <x-ui.badge :status="$lastRun->status" /> {{ ($lastRun->finished_at ?? $lastRun->created_at)?->diffForHumans() }}</span>@endif
+        </form>
+
+        @can('sync.run')
+            <form method="POST" action="{{ route('admin.m365.sync') }}">@csrf
+                <x-ui.button type="submit" variant="secondary" :disabled="! $authorised"><x-ui.icon name="refresh" :size="16" /> Sync all now</x-ui.button>
+            </form>
+        @endcan
+    </div>
 
     <x-ui.card :flush="true">
         <x-ui.table>
             <thead>
                 <tr>
                     <th>Client</th><th>Tenant</th>
-                    <th style="text-align:right;">Packages</th>
-                    <th style="text-align:right;">Purchased</th>
-                    <th style="text-align:right;">Assigned</th>
-                    <th style="text-align:right;">Available</th>
+                    <th class="is-numeric">Packages</th>
+                    <th class="is-numeric">Purchased</th>
+                    <th class="is-numeric">Assigned</th>
+                    <th class="is-numeric">Available</th>
                     <th>Warnings</th>
                 </tr>
             </thead>
@@ -61,15 +61,15 @@
                         <td><a href="{{ route('admin.m365.show', $c) }}"><strong>{{ $c->business_name }}</strong></a></td>
                         <td style="font-family:monospace;font-size:12px;">{{ $c->microsoft_tenant_id }}</td>
                         @if ($r['synced'])
-                            <td style="text-align:right;">{{ $s['packages'] }}</td>
-                            <td style="text-align:right;">{{ number_format($s['total']) }}</td>
-                            <td style="text-align:right;">{{ number_format($s['assigned']) }}</td>
-                            <td style="text-align:right;">{{ number_format($s['available']) }}</td>
+                            <td class="is-numeric">{{ $s['packages'] }}</td>
+                            <td class="is-numeric">{{ number_format($s['total']) }}</td>
+                            <td class="is-numeric">{{ number_format($s['assigned']) }}</td>
+                            <td class="is-numeric">{{ number_format($s['available']) }}</td>
                         @else
                             <td colspan="4" class="ui-muted">Not read yet</td>
                         @endif
                         <td>
-                            <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                            <div class="flex flex-wrap items-center gap-1">
                                 @if ($st?->consent_status === 'missing')<x-ui.badge variant="danger">Consent missing</x-ui.badge>@endif
                                 @if ($st?->last_error_reason && $st->consent_status !== 'missing')<x-ui.badge variant="danger" title="{{ \App\Support\Help\HelpHint::strip($st->last_error) }}">Sync error: {{ str_replace('_', ' ', $st->last_error_reason) }}</x-ui.badge><x-ui.error-help :article="\App\Support\Help\HelpHint::LICENSING" />@endif
                                 @if ($s['suspended'] > 0)<x-ui.badge variant="warning">{{ $s['suspended'] }} suspended/warning</x-ui.badge>@endif

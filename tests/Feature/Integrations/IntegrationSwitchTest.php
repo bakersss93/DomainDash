@@ -356,6 +356,9 @@ class IntegrationSwitchTest extends TestCase
         $admin = $this->admin();
         $tech = $this->technician();
         $customer = $this->customer();
+        $this->client->forceFill(['microsoft_tenant_id' => '11111111-0000-4000-8000-000000000001'])->save();
+        \App\Models\M365Subscription::create(['client_id' => $this->client->id, 'tenant_id' => '11111111-0000-4000-8000-000000000001', 'sku_id' => 'sku-1',
+            'sku_part_number' => 'SPB', 'capability_status' => 'Enabled', 'prepaid_enabled' => 5, 'consumed_units' => 1, 'synced_at' => now()]);
 
         $this->assertStringContainsString(route('admin.m365.index'), $this->sidebar($admin));
         $this->assertStringContainsString(route('m365.index'), $this->sidebar($customer));
