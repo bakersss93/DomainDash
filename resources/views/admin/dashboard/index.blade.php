@@ -355,7 +355,7 @@
         <div class="status-cards">
             @foreach($statusCards as $card)
                 <div class="status-card {{ $card['tone'] === 'balance' ? 'is-balance' : '' }} {{ $card['label'] === 'Users (MFA)' ? 'is-action' : '' }}"
-                     @if($card['label'] === 'Users (MFA)') onclick="openMfaUsersModal()" @endif>
+                     @if($card['label'] === 'Users (MFA)') data-click="openMfaUsersModal" @endif>
                     <div class="status-card-label">{{ $card['label'] }}</div>
                     <div class="status-card-value">{{ $card['value'] }}</div>
                     <div class="status-card-sub">{{ $card['sub'] }}</div>
@@ -468,14 +468,14 @@
         </div>
 
 
-        <div id="mfaUsersModal" class="status-modal" onclick="closeMfaUsersModal(event)">
+        <div id="mfaUsersModal" class="status-modal" data-click="closeMfaUsersModal" data-args='["$event"]'>
             <div class="status-modal-content">
                 <div class="status-modal-head">
                     <div>
                         <h2 style="margin:0;font-size:1.1rem;">Users Missing MFA Setup</h2>
                         <p style="margin:4px 0 0;color:var(--status-soft);font-size:0.9rem;">Users without confirmed MFA enrollment.</p>
                     </div>
-                    <button type="button" class="status-modal-close" onclick="closeMfaUsersModal()">Close</button>
+                    <button type="button" class="status-modal-close" data-click="closeMfaUsersModal">Close</button>
                 </div>
 
                 <table class="status-table">
@@ -504,7 +504,7 @@
         </div>
     </div>
 
-    <script>
+    <script @nonce>
         function openMfaUsersModal() {
             const modal = document.getElementById('mfaUsersModal');
             if (modal) {

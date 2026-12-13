@@ -61,7 +61,7 @@
             <x-ui.button type="submit" :disabled="! $configured">{{ $auth['authorised'] ? 'Re-authorise' : 'Authorise' }}</x-ui.button>
         </form>
         @if ($auth['authorised'])
-            <form method="POST" action="{{ route('admin.partner.disconnect') }}" onsubmit="return confirm('Disconnect? The stored refresh token is deleted and licence syncs stop until you authorise again.');">@csrf
+            <form method="POST" action="{{ route('admin.partner.disconnect') }}" data-confirm="Disconnect? The stored refresh token is deleted and licence syncs stop until you authorise again.">@csrf
                 <x-ui.button type="submit" variant="danger">Disconnect</x-ui.button>
             </form>
         @endif
@@ -104,7 +104,7 @@
                         <td>
                             <div class="ui-cluster">
                                 <form method="POST" action="{{ route('admin.partner.consent', $c) }}"
-                                      onsubmit="return confirm('This opens Microsoft to grant tenant-wide admin consent for {{ e(addslashes($c->business_name)) }}. Sign in with an account that has the Cloud Application Administrator or Application Administrator role for this customer. Continue?');">@csrf
+                                      data-confirm="This opens Microsoft to grant tenant-wide admin consent for {{ $c->business_name }}. Sign in with an account that has the Cloud Application Administrator or Application Administrator role for this customer. Continue?">@csrf
                                     <x-ui.button type="submit" size="sm" variant="secondary" :disabled="! $configured">Grant consent</x-ui.button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.m365.sync.client', $c) }}">@csrf<input type="hidden" name="return" value="settings">

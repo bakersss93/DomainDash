@@ -94,7 +94,7 @@
 @endif
 
 <div id="barracuda-toast" role="status" aria-live="polite" class="ui-alert ui-toast"></div>
-<script>
+<script @nonce>
 (function () {
     const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const toast = document.getElementById('barracuda-toast');

@@ -78,7 +78,7 @@
     @if ($canRequestCancellation)
         <x-ui.card class="ui-card--stack" title="Request cancellation" description="This logs a request with our support team. Your service stays active until we confirm the cancellation with you.">
             <form method="POST" action="{{ route('internet.request-cancellation', $serviceId) }}"
-                  onsubmit="return confirm('Log a cancellation request for this service?');">
+                  data-confirm="Log a cancellation request for this service?">
                 @csrf
                 <label for="reason">Reason (optional)</label>
                 <textarea id="reason" name="reason" class="dd-input" rows="3" maxlength="2000"></textarea>

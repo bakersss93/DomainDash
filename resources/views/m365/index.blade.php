@@ -7,7 +7,7 @@
     @if ($clients->count() > 1)
         <form method="GET" action="{{ route('m365.index') }}" class="ui-toolbar">
             <label for="m365-client" class="sr-only">Account</label>
-            <select id="m365-client" name="client" class="dd-input" style="flex:0 1 18rem;" onchange="this.form.submit()">
+            <select id="m365-client" name="client" class="dd-input" style="flex:0 1 18rem;" data-autosubmit>
                 @foreach ($clients as $c)<option value="{{ $c->id }}" @selected($c->id === $client->id)>{{ $c->business_name }}</option>@endforeach
             </select>
             <noscript><x-ui.button type="submit" variant="primary">Show</x-ui.button></noscript>

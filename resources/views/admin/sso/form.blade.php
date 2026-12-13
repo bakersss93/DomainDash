@@ -226,14 +226,14 @@
 
         @if ($c->exists)
             <form id="sso-refresh" method="POST" action="{{ route('admin.sso.refresh', $c) }}">@csrf</form>
-            <form method="POST" action="{{ route('admin.sso.destroy', $c) }}" onsubmit="return confirm('Delete this connection? Linked users keep their account but can no longer sign in with SSO.');">
+            <form method="POST" action="{{ route('admin.sso.destroy', $c) }}" data-confirm="Delete this connection? Linked users keep their account but can no longer sign in with SSO.">
                 @csrf @method('DELETE')
                 <x-ui.button type="submit" variant="danger">Delete connection</x-ui.button>
             </form>
         @endif
     </div>
 
-    <script>
+    <script @nonce>
         (function () {
             // Certificate upload / paste: normalise to bare Base64 and ask the server to describe it.
             var infoUrl = @json(route('admin.sso.certificate-info'));

@@ -90,7 +90,7 @@
                             The links are ignored for staff sign-in but should be removed.
                             @role('Administrator')
                                 <button type="submit" class="dd-account-secondary" form="remove-client-links" style="margin-top:.5rem;"
-                                        onclick="return confirm('Remove all client organisation links from this staff account?');">Remove organisation links</button>
+                                        data-confirm="Remove all client organisation links from this staff account?">Remove organisation links</button>
                             @endrole
                         </x-ui.alert>
                     @endif
@@ -122,7 +122,7 @@
 
                     <div class="dd-account-actions" style="justify-content:flex-start;">
                         <button type="submit" class="btn-accent">Save changes</button>
-                        <button type="button" class="dd-account-secondary" onclick="window.location.href='{{ route('admin.users') }}'">Cancel</button>
+                        <button type="button" class="dd-account-secondary" data-click="ddGo" data-args='["{{ route('admin.users') }}"]'>Cancel</button>
                     </div>
                 </form>
 
@@ -141,7 +141,7 @@
                         <h3 style="margin-top:0;">Microsoft account</h3>
                         <p style="font-size:13px;color:var(--text-muted);">Linked to tenant <code>{{ $user->microsoft_tid }}</code> since {{ optional($user->microsoft_linked_at)->toDayDateTimeString() }}.</p>
                         @role('Administrator')
-                        <form method="POST" action="{{ route('admin.users.microsoft.unlink', $user) }}" onsubmit="return confirm('Unlink this Microsoft account? The user will have to link again.');">
+                        <form method="POST" action="{{ route('admin.users.microsoft.unlink', $user) }}" data-confirm="Unlink this Microsoft account? The user will have to link again.">
                             @csrf
                             <button type="submit" class="dd-account-secondary">Unlink Microsoft account</button>
                         </form>
@@ -151,7 +151,7 @@
                     <hr style="margin:14px 0;border-color:var(--border-subtle);">
                     <h3 style="margin-top:0;">Danger Zone</h3>
                     <p style="font-size:13px;color:var(--text-muted);">Delete this user account permanently.</p>
-                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this user account permanently?');">
+                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}" data-confirm="Delete this user account permanently?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="dd-account-secondary" style="border-color:var(--danger-text);color:var(--danger-text);">Delete User</button>
@@ -198,7 +198,7 @@
         </div>
     </div>
 
-    <script>
+    <script @nonce>
         (function () {
             const picker = document.getElementById('clientPicker');
             const toggle = document.getElementById('clientPickerToggle');

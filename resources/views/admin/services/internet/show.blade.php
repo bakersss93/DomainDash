@@ -35,7 +35,7 @@
                         &nbsp;·&nbsp; <span id="txn-checked">Last checked {{ $service->last_polled_at->diffForHumans() }}</span>
                     @endif
                 </div>
-                <x-ui.button id="poll-btn" size="sm" onclick="pollStatus()">Check status</x-ui.button>
+                <x-ui.button id="poll-btn" size="sm" data-click="pollStatus">Check status</x-ui.button>
             </div>
         </x-ui.alert>
     @endif
@@ -246,7 +246,7 @@
                         </div>
                         <div id="halo-svc-ri-msg" role="status" aria-live="polite" class="ui-field-msg"></div>
                     </div>
-                    <script>
+                    <script @nonce>
                     (function () {
                         var box = document.getElementById('halo-svc-ri-box');
                         if (!box) { return; }
@@ -342,7 +342,7 @@
                             @csrf
                             <input type="hidden" name="status" value="SUSPEND">
                             <x-ui.button type="submit" variant="secondary" block
-                                    onclick="return confirm('Suspend this service? The end user will lose connectivity.');">Suspend Service</x-ui.button>
+                                    data-confirm="Suspend this service? The end user will lose connectivity.">Suspend Service</x-ui.button>
                         </form>
                     @elseif($service->canChangeStatus() && $service->supportsSuspendResume() && $service->service_status === 'SUSPEND')
                         <form method="POST" action="{{ route('admin.services.internet.setStatus', $service) }}">
@@ -360,7 +360,7 @@
                             @csrf
                             <input type="hidden" name="status" value="INACTIVE">
                             <x-ui.button type="submit" variant="danger" block
-                                    onclick="return confirm('Cancel this service? This action cannot be undone. Vocus will deactivate the NBN connection.');">Cancel Service</x-ui.button>
+                                    data-confirm="Cancel this service? This action cannot be undone. Vocus will deactivate the NBN connection.">Cancel Service</x-ui.button>
                         </form>
                     @endif
                 </div>
@@ -383,7 +383,7 @@
                     @csrf
                     <input type="hidden" name="type" value="DISCONNECT">
                     <x-ui.button type="submit" variant="secondary"
-                            onclick="return confirm('Disconnect the current active session for this service?');">Disconnect Session</x-ui.button>
+                            data-confirm="Disconnect the current active session for this service?">Disconnect Session</x-ui.button>
                 </form>
             </div>
         @endif
@@ -430,7 +430,7 @@
     </x-ui.card>
 </div>
 
-<script>
+<script @nonce>
 function showTxnAlert(variant, text) {
     const box = document.getElementById('txn-alert');
     if (!box) return;

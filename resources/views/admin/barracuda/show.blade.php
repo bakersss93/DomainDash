@@ -57,11 +57,11 @@
                                 <div class="ui-cluster">
                                     <x-ui.button size="sm" variant="secondary" data-barracuda-link="{{ $r['product'] }}" data-name="{{ $r['name'] }}" :disabled="(bool) $haloProblem || ! $r['state']">{{ $link ? 'Change' : 'Link' }}</x-ui.button>
                                     @if ($link)
-                                        <form method="POST" action="{{ route('admin.barracuda.billing.unlink', [$client, $r['product']]) }}" onsubmit="return confirm('Remove this billing link?');">@csrf @method('DELETE')
+                                        <form method="POST" action="{{ route('admin.barracuda.billing.unlink', [$client, $r['product']]) }}" data-confirm="Remove this billing link?">@csrf @method('DELETE')
                                             <x-ui.button type="submit" size="sm" variant="danger">Unlink</x-ui.button>
                                         </form>
                                         @if ($r['reported'] !== null)
-                                            <form method="POST" action="{{ route('admin.barracuda.billing.push', [$client, $r['product']]) }}" onsubmit="return confirm('Set the HaloPSA line quantity to {{ $r['reported'] }}?');">@csrf
+                                            <form method="POST" action="{{ route('admin.barracuda.billing.push', [$client, $r['product']]) }}" data-confirm="Set the HaloPSA line quantity to {{ $r['reported'] }}?">@csrf
                                                 <input type="hidden" name="confirm" value="1">
                                                 <x-ui.button type="submit" size="sm" variant="secondary">Set HaloPSA to {{ $r['reported'] }}</x-ui.button>
                                             </form>
@@ -116,7 +116,7 @@
         <x-ui.button id="barracuda-link-save">Save link</x-ui.button>
     </x-slot>
 </x-ui.modal>
-<script>
+<script @nonce>
 (function () {
     var modal = document.getElementById('barracuda-link-modal'), inv = document.getElementById('barracuda-inv'), line = document.getElementById('barracuda-line');
     var msg = document.getElementById('barracuda-link-msg'), product = null, data = null;

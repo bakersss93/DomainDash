@@ -253,7 +253,7 @@
         </div>
     </div>
 
-    <script>
+    <script @nonce>
         document.addEventListener('DOMContentLoaded', function () {
             // Init searchable comboboxes for this page
             initDdComboboxes();

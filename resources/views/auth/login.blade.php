@@ -126,7 +126,7 @@
         .dd-password-toggle:hover { background: var(--dd-border); }
     </style>
 
-    <script>
+    <script @nonce>
         (function () {
             const passwordInput = document.getElementById('password');
             const toggleButton = document.getElementById('togglePassword');

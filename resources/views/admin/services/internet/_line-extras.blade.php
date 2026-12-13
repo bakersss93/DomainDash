@@ -52,7 +52,7 @@
     </div>
 @endif
 @if($copperVoice)
-<script>
+<script @nonce>
 (function () {
     var vc = document.getElementById('f-vc'), wrap = document.getElementById('lx-carrier-wrap'), car = document.getElementById('f-carrier'),
         vcWrap = document.getElementById('lx-vc-wrap'), note = document.getElementById('lx-new-note'), choice = document.getElementById('lc-choice');

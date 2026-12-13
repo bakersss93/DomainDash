@@ -587,7 +587,7 @@
     }
 </style>
 
-<script>
+<script @nonce>
 document.addEventListener('DOMContentLoaded', function () {
     const passwordModal = document.getElementById('dd-password-modal');
     const passwordInput = document.getElementById('dd-password-input');

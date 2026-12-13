@@ -39,7 +39,7 @@
         <p class="ui-help ui-help--flush"><strong>Grant admin consent</strong> on the API permissions page after adding them.</p>
     </div>
 </x-ui.card>
-<script>
+<script @nonce>
 (function () {
     var select = document.querySelector('select[name="source"]');
     var rows = document.querySelectorAll('[data-partner-sources]');

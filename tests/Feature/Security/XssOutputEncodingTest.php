@@ -62,10 +62,11 @@ class XssOutputEncodingTest extends TestCase
         $this->assertStringContainsString('window.ddEsc', $layout);
     }
 
-    public function test_https_page_uses_js_encoding_for_alpine_state(): void
+    public function test_https_page_passes_the_old_mode_through_an_escaped_attribute_not_script(): void
     {
         $src = file_get_contents(base_path('resources/views/admin/settings/https.blade.php'));
-        $this->assertStringContainsString('@js(old(\'mode\'', $src);
+        $this->assertStringContainsString('data-mode="{{ old(\'mode\'', $src);
+        $this->assertStringNotContainsString('x-data', $src);
         $this->assertStringNotContainsString("mode: '{{", $src);
     }
 }

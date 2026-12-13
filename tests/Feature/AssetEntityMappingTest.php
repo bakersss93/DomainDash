@@ -822,9 +822,9 @@ class AssetEntityMappingTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->get(route('admin.settings.area', 'halopsa'))
-            ->assertOk()->assertSee("openAssetSyncModal('halo', 'ssl_certificate')", false)
-            ->assertDontSee("openAssetSyncModal('halo', 'internet_service')", false);
+            ->assertOk()->assertSee('[&quot;halo&quot;,&quot;ssl_certificate&quot;]', false)
+            ->assertDontSee('[&quot;halo&quot;,&quot;internet_service&quot;]', false);
         $this->actingAs($admin)->get(route('admin.settings.area', 'itglue'))
-            ->assertOk()->assertDontSee("openAssetSyncModal('itglue'", false);
+            ->assertOk()->assertDontSee('[&quot;itglue&quot;,', false);
     }
 }

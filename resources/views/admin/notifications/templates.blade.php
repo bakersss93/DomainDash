@@ -292,7 +292,7 @@
         </div>
     </dialog>
 
-    <script>
+    <script @nonce>
         document.addEventListener('DOMContentLoaded', function () {
             const variableModal = document.getElementById('variable-library-modal');
             const templateCreateModal = document.getElementById('template-create-modal');

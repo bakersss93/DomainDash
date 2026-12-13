@@ -185,7 +185,7 @@
                     @endif
                     @if($ddCanSync)
                     @integration('ip2whois')
-                    <x-ui.action-tile icon="search" onclick="syncDomainWhois({{ $domain->id }}, @js($domain->name))">WHOIS sync</x-ui.action-tile>
+                    <x-ui.action-tile icon="search" data-click="syncDomainWhois" :data-args="json_encode([$domain->id, $domain->name])">WHOIS sync</x-ui.action-tile>
                     @endintegration
                     @endif
                     @if($ddIsStaff)
@@ -255,7 +255,7 @@
     @endif
 
 
-    <script>
+    <script @nonce>
         document.addEventListener('DOMContentLoaded', function () {
             // --- Bulk sync loading overlay ----------------------------------
             var bulkSyncForm = document.querySelector('form[action*="bulk-sync"]');

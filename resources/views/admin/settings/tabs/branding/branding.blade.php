@@ -53,7 +53,7 @@
             <span class="dd-login-bg__note" data-preview-note></span>
         </div>
     </fieldset>
-    <script>
+    <script @nonce>
     (function () {
         var root = document.currentScript.previousElementSibling; if (!root) return;
         var preview = root.querySelector('[data-preview]'), cap = root.querySelector('[data-preview-caption]'), note = root.querySelector('[data-preview-note]');

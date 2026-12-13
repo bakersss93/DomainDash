@@ -31,7 +31,7 @@
                 <div>
                     <label for="role">Filter by role</label>
                     <div class="role-filter-wrapper">
-                        <select name="role" id="role" class="role-filter-select" onchange="this.form.submit()">
+                        <select name="role" id="role" class="role-filter-select" data-autosubmit>
                             <option value="">All roles</option>
                             @foreach ($roles as $r)
                                 <option value="{{ $r->name }}" {{ request('role') === $r->name ? 'selected' : '' }}>{{ $r->name }}</option>
@@ -93,7 +93,7 @@
                                 {{-- Reset MFA --}}
                                 <form method="POST"
                                       action="{{ route('admin.users.mfa.reset', $user) }}"
-                                      onsubmit="return confirm('Reset MFA for this user? They will need to re-enrol.');">
+                                      data-confirm="Reset MFA for this user? They will need to re-enrol.">
                                     @csrf
                                     <x-ui.icon-button icon="shield" label="Reset MFA" type="submit" />
                                 </form>
@@ -111,7 +111,7 @@
                                 {{-- Delete user --}}
                                 <form method="POST"
                                       action="{{ route('admin.users.destroy', $user) }}"
-                                      onsubmit="return confirm('Delete this user account permanently?');">
+                                      data-confirm="Delete this user account permanently?">
                                     @csrf
                                     @method('DELETE')
                                     <x-ui.icon-button icon="trash" label="Delete user" variant="danger" type="submit" />

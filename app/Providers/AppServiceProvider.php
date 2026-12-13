@@ -52,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // <script @nonce> carries this request's Content-Security-Policy nonce (empty when security headers are off).
+        \Illuminate\Support\Facades\Blade::directive('nonce', fn () => '<?php echo ($__n = \\Illuminate\\Support\\Facades\\Vite::cspNonce()) ? \'nonce="\'.e($__n).\'"\' : \'\'; ?>');
+
         // Links in emails (password reset, invitations) must use APP_URL, never the request's Host header (B1).
         if (! $this->app->environment('local') && ! $this->app->runningUnitTests()) {
             \App\Support\Security\UrlHardening::apply();

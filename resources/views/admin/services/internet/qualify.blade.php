@@ -24,8 +24,8 @@
                        type="text"
                        placeholder="e.g. 2/99 Example St, Melbourne VIC 3000"
                        style="flex:1;"
-                       oninput="clearResults()">
-                <button onclick="searchAddress()" class="btn-accent" style="padding:9px 18px;white-space:nowrap;">
+                       data-input="clearResults">
+                <button data-click="searchAddress" class="btn-accent" style="padding:9px 18px;white-space:nowrap;">
                     Search
                 </button>
             </div>
@@ -33,7 +33,7 @@
 
         {{-- Toggle for structured form --}}
         <div style="margin-bottom:12px;">
-            <button type="button" onclick="toggleStructured()" style="font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;">
+            <button type="button" data-click="toggleStructured" style="font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;padding:0;">
                 Can't find it? Enter address details manually ↓
             </button>
         </div>
@@ -108,7 +108,7 @@
                     </div>
                 </div>
             </div>
-            <button onclick="searchStructured()" class="btn-accent" style="padding:8px 16px;font-size:13px;">Search Address</button>
+            <button data-click="searchStructured" class="btn-accent" style="padding:8px 16px;font-size:13px;">Search Address</button>
         </div>
 
         {{-- Address results --}}
@@ -145,7 +145,7 @@
 </div>
 </div>
 
-<script>
+<script @nonce>
 let selectedAddress = null;
 let lookupMeta = { postcode: '', suburb: '', state: '' };
 

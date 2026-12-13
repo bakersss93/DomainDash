@@ -65,7 +65,7 @@
         <x-ui.button id="m365-link-save">Save link</x-ui.button>
     </x-slot>
 </x-ui.modal>
-<script>
+<script @nonce>
 (function () {
     var modal = document.getElementById('m365-link-modal'), inv = document.getElementById('m365-inv'), line = document.getElementById('m365-line');
     var msg = document.getElementById('m365-link-msg'), sku = null, data = null;

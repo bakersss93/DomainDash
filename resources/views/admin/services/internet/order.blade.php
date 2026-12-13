@@ -29,7 +29,7 @@
         <div style="display:flex;gap:10px;align-items:center;">
             <button type="submit" class="btn-accent" style="padding:10px 24px;font-size:14px;font-weight:600;"
                     @disabled($plans->isEmpty() || count($scopes) === 0)
-                    onclick="return confirm('Submit this NBN order to Vocus? This will initiate a real service order.');">
+                    data-confirm="Submit this NBN order to Vocus? This will initiate a real service order.">
                 Submit Order →
             </button>
             <a href="{{ route('admin.services.internet') }}" style="font-size:14px;color:var(--dd-text-soft);text-decoration:none;">Cancel</a>

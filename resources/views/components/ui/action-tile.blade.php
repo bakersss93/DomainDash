@@ -26,7 +26,7 @@
 @if($action && ! $disabled)
     <form method="{{ $method === 'GET' ? 'GET' : 'POST' }}" action="{{ $action }}" class="ui-action-form"
           @if($target) target="{{ $target }}" @endif
-          @if($confirm) onsubmit="return confirm({{ \Illuminate\Support\Js::from($confirm) }});" @endif>
+          @if($confirm) data-confirm="{{ $confirm }}" @endif>
         @if($method !== 'GET') @csrf @endif
         @if(! in_array($method, ['GET', 'POST'], true)) @method($method) @endif
         <button type="submit" {{ $attributes->class($classes) }}>{{ $inner }}</button>

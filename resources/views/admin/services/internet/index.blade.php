@@ -53,7 +53,7 @@
             <form method="POST" action="{{ route('admin.services.internet.sync') }}" data-vocus-queue>
                 @csrf
                 <button type="submit" class="ui-btn ui-btn--secondary"
-                        onclick="return confirm('Refresh status for all known internet services from Vocus? This runs in the background (about 2.5 seconds per service).');">
+                        data-confirm="Refresh status for all known internet services from Vocus? This runs in the background (about 2.5 seconds per service).">
                     <x-ui.icon name="refresh" :size="16" /> Sync
                 </button>
             </form>
@@ -61,7 +61,7 @@
                 <form method="POST" action="{{ route('admin.services.internet.halo-sync') }}" data-vocus-queue>
                     @csrf
                     <button type="submit" class="ui-btn ui-btn--secondary"
-                            onclick="return confirm('Sync all internet services that have a client to HaloPSA (subscriptions and recurring invoice lines)? Unchanged services are skipped. This runs in the background.');">
+                            data-confirm="Sync all internet services that have a client to HaloPSA (subscriptions and recurring invoice lines)? Unchanged services are skipped. This runs in the background.">
                         Sync to HaloPSA
                     </button>
                 </form>
@@ -171,7 +171,7 @@
     </x-ui.card>
 </div>
 
-<script>
+<script @nonce>
 // Expand / collapse the details row under a service.
 document.querySelectorAll('[data-row-toggle]').forEach(function (row) {
     row.addEventListener('click', function (e) {

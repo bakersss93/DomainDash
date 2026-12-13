@@ -59,7 +59,7 @@
 @endphp
 <main>
     <div class="toolbar">
-        <button type="button" onclick="window.print()">Print or save as PDF</button>
+        <button type="button" data-click="ddPrint">Print or save as PDF</button>
         <a href="{{ route('admin.audit.vocus', array_filter($filters)) }}">Back to Vocus transactions</a>
     </div>
 

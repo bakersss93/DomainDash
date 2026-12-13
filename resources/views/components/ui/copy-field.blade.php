@@ -26,7 +26,7 @@
         .dd-cf__btn:focus-visible { outline: 2px solid var(--dd-accent-text); outline-offset: 2px; }
     </style>
     <p class="sr-only" role="status" aria-live="polite" id="dd-copy-status"></p>
-    <script>
+    <script @nonce>
         (function () {
             function selectNode(node) {
                 var r = document.createRange(); r.selectNodeContents(node);

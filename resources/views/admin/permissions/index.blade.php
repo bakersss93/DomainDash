@@ -24,7 +24,7 @@
                             <p style="margin:0.2rem 0 0;color:var(--dd-text-soft);font-size:0.9rem;">Assign permissions for this group.</p>
                         </div>
                         @if($role->name !== 'Administrator')
-                            <form method="POST" action="{{ route('admin.permissions.roles.destroy', $role) }}" onsubmit="return confirm('Delete this role? Users assigned to it will lose role access.');">
+                            <form method="POST" action="{{ route('admin.permissions.roles.destroy', $role) }}" data-confirm="Delete this role? Users assigned to it will lose role access.">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="dd-account-secondary">Delete role</button>

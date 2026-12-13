@@ -32,7 +32,7 @@
                 </p>
             </div>
 
-            <button onclick="validateTransfer()" class="btn-accent" style="padding: 12px 32px;">
+            <button data-click="validateTransfer" class="btn-accent" style="padding: 12px 32px;">
                 Validate Transfer
             </button>
 
@@ -46,7 +46,7 @@
             <div style="margin-bottom: 16px;">
                 <label style="display: block; margin-bottom: 8px; font-weight: 500;">Link to Client</label>
                 <div class="fancy-select-wrapper" style="width: 100%;">
-                    <select id="client-type" class="fancy-select" onchange="toggleClientFields()">
+                    <select id="client-type" class="fancy-select" data-change="toggleClientFields">
                         <option value="existing">Link to Existing Client</option>
                         <option value="new">Create New Client</option>
                     </select>
@@ -133,7 +133,7 @@
             </div>
 
             <div style="margin-top: 24px;">
-                <button onclick="completeTransfer()" class="btn-accent" style="padding: 12px 32px; font-size: 16px;">
+                <button data-click="completeTransfer" class="btn-accent" style="padding: 12px 32px; font-size: 16px;">
                     Initiate Transfer
                 </button>
             </div>
@@ -141,7 +141,7 @@
     </div>
 </div>
 
-<script>
+<script @nonce>
 let validatedDomain = '';
 let validatedEppCode = '';
 

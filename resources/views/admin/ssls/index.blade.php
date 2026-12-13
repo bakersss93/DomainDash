@@ -192,7 +192,7 @@
         </div>
     </div>
 
-    <script>
+    <script @nonce>
         document.addEventListener('DOMContentLoaded', function () {
             var sslSyncForm = document.querySelector('form[action*="ssl/sync"]');
             var sslSyncOverlay = document.getElementById('ssl-sync-loading-overlay');

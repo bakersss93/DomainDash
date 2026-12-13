@@ -12,7 +12,7 @@
         {{-- Signed-out visitors have no dark_mode preference: follow the OS setting, unless the owner set a login
              background (Settings > Branding): then the login pages always use the light card on that colour. --}}
         @unless ($loginBg)
-        <script>
+        <script @nonce>
             try {
                 if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
                     document.documentElement.classList.add('dark');

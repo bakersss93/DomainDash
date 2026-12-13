@@ -113,7 +113,7 @@
         </x-slot:footer>
     </x-ui.modal>
 
-    <script>
+    <script @nonce>
     (function () {
         var $ = function (id) { return document.getElementById(id); };
         var portParam = @json($portParm), group = @json($group), tech = @json($techType), isTransfer = @json((bool) $transfer),

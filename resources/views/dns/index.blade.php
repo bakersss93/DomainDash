@@ -175,7 +175,7 @@
 
                                 <form method="POST"
                                       action="{{ route('dns.destroy', [$domain->id, $record->id]) }}"
-                                      onsubmit="return confirm('Delete this DNS record?');">
+                                      data-confirm="Delete this DNS record?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn-danger dd-pill-btn">
@@ -525,7 +525,7 @@
 </style>
 
 {{-- Inline JS for modals + dynamic NS visibility --}}
-<script>
+<script @nonce>
 document.addEventListener('DOMContentLoaded', function () {
     // ----- DNS options modal -----
     const optionsBtn   = document.getElementById('dd-dns-options-btn');

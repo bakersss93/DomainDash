@@ -155,7 +155,7 @@
     @endcan
 </div>
 
-<script>
+<script @nonce>
     document.addEventListener('DOMContentLoaded', function () {
         const openButton = document.getElementById('open-reply-modal');
         const closeButton = document.getElementById('close-reply-modal');

@@ -51,7 +51,7 @@
         @media (hover: none) { .dd-perms__copy { opacity: .7; } }
     </style>
     <p class="sr-only" role="status" aria-live="polite" id="dd-perms-status"></p>
-    <script>
+    <script @nonce>
         (function () {
             function copy(text, done) {
                 var fallback = function () {

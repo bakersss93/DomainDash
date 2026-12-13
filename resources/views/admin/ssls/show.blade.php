@@ -118,7 +118,7 @@
     </div>
 </div>
 
-<script>
+<script @nonce>
 document.addEventListener('DOMContentLoaded', function () {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 

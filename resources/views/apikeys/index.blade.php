@@ -379,7 +379,7 @@
 
                             {{-- Regenerate --}}
                             <form method="POST" action="{{ route('admin.apikeys.regenerate', $key) }}"
-                                  onsubmit="return confirm('Regenerate this key? The current key will stop working immediately.');"
+                                  data-confirm="Regenerate this key? The current key will stop working immediately."
                                   style="display:inline;">
                                 @csrf
                                 <button type="submit" class="ak-action-btn" title="Regenerate key" aria-label="Regenerate key">
@@ -410,7 +410,7 @@
                             {{-- Deactivate / Reactivate --}}
                             @if($isActive)
                                 <form method="POST" action="{{ route('admin.apikeys.deactivate', $key) }}"
-                                      onsubmit="return confirm('Deactivate this API key? It will stop working immediately.');"
+                                      data-confirm="Deactivate this API key? It will stop working immediately."
                                       style="display:inline;">
                                     @csrf
                                     <button type="submit" class="ak-action-btn ak-action-btn-warning" title="Deactivate key" aria-label="Deactivate key">
@@ -436,7 +436,7 @@
 
                             {{-- Delete --}}
                             <form method="POST" action="{{ route('admin.apikeys.destroy', $key) }}"
-                                  onsubmit="return confirm('Permanently delete this API key? This cannot be undone.');"
+                                  data-confirm="Permanently delete this API key? This cannot be undone."
                                   style="display:inline;">
                                 @csrf
                                 @method('DELETE')
@@ -684,7 +684,7 @@
 </div>
 @endif
 
-<script>
+<script @nonce>
 document.addEventListener('DOMContentLoaded', function () {
 
     // ── Helpers ──────────────────────────────────────────────────────────

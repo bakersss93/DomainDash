@@ -4,6 +4,6 @@
         <x-settings.input label="API key" name="ip2whois[api_key]" :value="$s['api_key'] ?? ''" :secret="true" placeholder="Enter IP2WHOIS API key" help="Get your key from IP2Location.io under IP2WHOIS." />
     </div>
     <x-slot name="extra">
-        <button type="button" class="ui-btn ui-btn--secondary" onclick="openIp2whoisModal()">Sync WHOIS for selected domains</button>
+        <button type="button" class="ui-btn ui-btn--secondary" data-click="openIp2whoisModal">Sync WHOIS for selected domains</button>
     </x-slot>
 </x-settings.form-card>
