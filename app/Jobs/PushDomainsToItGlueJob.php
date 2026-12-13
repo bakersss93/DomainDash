@@ -69,6 +69,10 @@ class PushDomainsToItGlueJob implements ShouldQueue
         $started = microtime(true);
         $budget = $this->budgetSeconds ?? (int) config('integrations.sync.push_budget_seconds', 120);
         $run = $this->runId ? SyncRun::find($this->runId) : null;
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('itglue', $run, class_basename(static::class))) {
+            return;
+        }
+
         $remaining = array_values($this->domainIds);
 
         if (! ItGlueClient::isConfigured()) {

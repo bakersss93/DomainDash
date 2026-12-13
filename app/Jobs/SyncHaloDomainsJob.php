@@ -45,6 +45,10 @@ class SyncHaloDomainsJob implements ShouldQueue
     public function handle(): void
     {
         $run = $this->syncRun('halo', 'domains', $this->clientId)->markRunning();
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('halo', $run, class_basename(static::class))) {
+            return;
+        }
+
 
         if (! HaloPsaClient::isConfigured()) {
             $run->skip(HaloPsaClient::configurationProblem() ?? 'HaloPSA is not configured.');

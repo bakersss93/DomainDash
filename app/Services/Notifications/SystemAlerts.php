@@ -24,6 +24,7 @@ class SystemAlerts
         Providers\HttpsAlerts::class,
         Providers\MfaAlerts::class,
         Providers\PendingMigrationAlerts::class,
+        Providers\BarracudaProductAlerts::class,
     ];
 
     /** @return list<array<string,mixed>> every active alert, most severe first */

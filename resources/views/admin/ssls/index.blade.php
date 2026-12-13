@@ -49,7 +49,7 @@
                 </tr>
             </thead>
             <tbody>
-            @foreach($ssls as $ssl)
+            @forelse($ssls as $ssl)
                 @php
                     $rowId = 'ssl-'.$ssl->id;
                     $expiresInDays = null;
@@ -98,7 +98,9 @@
                         <x-ui.action-tile :action="route('admin.services.ssl.resendCompletionEmail', $ssl)" icon="mail">Resend completion email</x-ui.action-tile>
                     </x-ui.action-grid>
                 </x-ui.row-detail>
-            @endforeach
+            @empty
+                <x-ui.table-empty :colspan="6">No SSL certificates found.</x-ui.table-empty>
+            @endforelse
             </tbody>
         </x-ui.table>
 

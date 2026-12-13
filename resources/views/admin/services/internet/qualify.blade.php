@@ -40,8 +40,8 @@
 
         <div id="structured-form" style="display:none;border-top:1px solid var(--dd-border);padding-top:14px;">
             <p style="font-size:12px;color:var(--dd-text-soft);margin:0 0 10px;">Values follow the Vocus street address standard (street name up to 25 characters, suburb up to 40).</p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="dd-grid-2" style="gap:10px;margin-bottom:10px;">
+                <div class="dd-grid-2" style="gap:8px;">
                     <div>
                         <label for="f-unit-type" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;color:var(--dd-text-soft);">Unit type</label>
                         <select id="f-unit-type" style="width:100%;">
@@ -56,7 +56,7 @@
                         <input id="f-unit" type="text" placeholder="e.g. 2 or 2A" maxlength="6" style="width:100%;">
                     </div>
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="dd-grid-2" style="gap:8px;">
                     <div>
                         <label for="f-level-type" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;color:var(--dd-text-soft);">Level type</label>
                         <select id="f-level-type" style="width:100%;">
@@ -92,7 +92,7 @@
                     <label for="f-suburb" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;color:var(--dd-text-soft);">Suburb</label>
                     <input id="f-suburb" type="text" placeholder="e.g. Melbourne" maxlength="40" style="width:100%;">
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="dd-grid-2" style="gap:8px;">
                     <div>
                         <label for="f-state" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;color:var(--dd-text-soft);">State</label>
                         <select id="f-state" style="width:100%;">

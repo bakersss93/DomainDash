@@ -6,7 +6,9 @@ use App\Models\Domain;
 use App\Models\HostingService;
 use App\Models\InternetService;
 use App\Models\SslCertificate;
+use App\Support\Integrations\Integrations;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 
 class DashboardController extends Controller
 {
@@ -74,11 +76,28 @@ class DashboardController extends Controller
             });
         }
 
-        $domains = $domainsQuery->limit(50)->get();
-        $hostingServices = $hostingQuery->limit(50)->get();
-        $sslCertificates = $sslQuery->limit(50)->get();
-        $internetServices = $internetQuery->limit(50)->get();
+        // A product whose integration is switched off has no tile and no list (domains / hosting / SSL = Synergy, internet = Vocus).
+        $synergy = Integrations::enabled(Integrations::SYNERGY);
+        $vocus = Integrations::enabled(Integrations::VOCUS);
 
-        return view('dashboard', compact('search', 'domains', 'hostingServices', 'sslCertificates', 'internetServices'));
+        $domains = $synergy ? $domainsQuery->limit(50)->get() : new Collection();
+        $hostingServices = $synergy ? $hostingQuery->limit(50)->get() : new Collection();
+        $sslCertificates = $synergy ? $sslQuery->limit(50)->get() : new Collection();
+        $internetServices = $vocus ? $internetQuery->limit(50)->get() : new Collection();
+
+        // Customers only: a Microsoft 365 tile when one of their clients has real synced packages (staff use the admin pages).
+        $m365Clients = Integrations::enabled(Integrations::MICROSOFT_PARTNER) && $user && $user->can('m365.view')
+            ? \App\Services\Microsoft\Licensing\M365Overview::customerClientIds($user)->count() : 0;
+
+        $barracudaClients = Integrations::enabled(Integrations::BARRACUDA) && $user && $user->can('barracuda.view')
+            ? \App\Services\Barracuda\BarracudaOverview::customerClientIds($user)->count() : 0;
+
+        // Customers only get a tile for a service their own clients have; staff see every product's tile.
+        $tiles = [];
+        foreach (['domains', 'ssl', 'hosting', 'internet'] as $k) {
+            $tiles[$k] = $user && \App\Support\CustomerServices::has($user, $k);
+        }
+
+        return view('dashboard', compact('tiles', 'search', 'domains', 'hostingServices', 'sslCertificates', 'internetServices', 'synergy', 'vocus', 'm365Clients', 'barracudaClients'));
     }
 }

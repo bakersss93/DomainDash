@@ -172,7 +172,7 @@
                 <h2 id="template-modal-name" style="margin:0;font-size:20px;">Edit Template</h2>
                 <button type="button" id="close-template-editor" style="border:none;background:transparent;font-size:24px;line-height:1;cursor:pointer;color:var(--text-muted);">&times;</button>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+            <div class="dd-grid-2" style="gap:12px;margin-bottom:12px;">
                 <div>
                     <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Email title</label>
                     <input type="text" id="modal-title" name="title" style="width:100%;">
@@ -252,7 +252,7 @@
                     <input type="checkbox" name="admin_create_halo_ticket" id="admin_create_halo_ticket" value="1">
                     <span style="font-size:13px;font-weight:700;">Create HaloPSA ticket for this admin notification</span>
                 </label>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="halopsa-fields">
+                <div class="dd-grid-2" style="gap:10px;" id="halopsa-fields">
                     <div>
                         <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">HaloPSA board</label>
                         <input type="text" name="halo_ticket_board" placeholder="Service Desk" style="width:100%;">

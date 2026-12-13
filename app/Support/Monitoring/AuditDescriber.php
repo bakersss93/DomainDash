@@ -101,6 +101,7 @@ class AuditDescriber
         'DELETE admin/settings/asset-mappings/{provider}/{entity}' => ['Reset the {provider} asset mapping for {entity}', 'settings.asset_mapping'],
 
         'POST admin/settings' => ['Changed {settings} settings', 'settings.update'],
+        'POST admin/settings/vocus/plans/{plan}/halo-prices' => ['Refreshed Vocus plan {label} prices from HaloPSA', 'vocus.plan.halo_prices'],
         'PUT admin/settings/vocus/plans/{plan}/halo-item' => ['Linked Vocus plan {label} to a HaloPSA item', 'vocus.plan.halo_item'],
 
         'POST me/account' => ['Updated own account details', 'account.update'],

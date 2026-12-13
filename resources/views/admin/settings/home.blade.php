@@ -17,19 +17,30 @@
                 <h2 class="dd-set-cat" id="cat-{{ \Illuminate\Support\Str::slug($category['title']) }}">{{ $category['title'] }}</h2>
                 <div class="dd-set-grid">
                     @foreach ($category['areas'] as $slug)
-                        @php $a = $areas[$slug]; $configured = $status[$slug] ?? null; @endphp
-                        <a class="dd-set-tile" href="{{ \App\Support\Settings\SettingsAreas::href($slug) }}">
-                            <span class="dd-set-tile__icon"><x-ui.icon :name="$a['icon']" :size="18" /></span>
-                            <span class="min-w-0">
-                                <h3 class="dd-set-tile__title">
-                                    {{ $a['title'] }}
-                                    @if ($configured === true)
-                                        <x-ui.badge variant="success">Configured</x-ui.badge>
-                                    @elseif ($configured === false)
-                                        <x-ui.badge variant="neutral">Not set up</x-ui.badge>
-                                    @endif
-                                </h3>
+                        @php $a = $areas[$slug]; $st = $status[$slug] ?? null; @endphp
+                        {{-- Every tile: head (icon + title), full-width description, and a footer pinned to the bottom for the status. --}}
+                        <a class="dd-set-tile" href="{{ \App\Support\Settings\SettingsAreas::href($slug) }}" data-tile="{{ $slug }}">
+                            <span class="dd-set-tile__head">
+                                <span class="dd-set-tile__icon"><x-ui.icon :name="$a['icon']" :size="18" /></span>
+                                <h3 class="dd-set-tile__title">{{ $a['title'] }}</h3>
+                            </span>
+                            <span class="dd-set-tile__body">
                                 <p class="dd-set-tile__desc">{{ $a['description'] }}</p>
+                                @if (! empty($notes[$slug] ?? null))
+                                    <p class="dd-set-tile__desc">{{ $notes[$slug] }}</p>
+                                @endif
+                            </span>
+                            <span class="dd-set-tile__footer{{ $st === null ? ' dd-set-tile__footer--none' : '' }}" data-tile-status>
+                                @if ($st !== null)
+                                    @if ($st['enabled'])
+                                        <x-ui.badge variant="success">Enabled</x-ui.badge>
+                                    @else
+                                        <x-ui.badge variant="neutral">Disabled</x-ui.badge>
+                                    @endif
+                                    @if ($st['needs_setup'])
+                                        <span class="dd-set-tile__warn" data-tile-warning><x-ui.icon name="alert" :size="12" />Needs setup</span>
+                                    @endif
+                                @endif
                             </span>
                         </a>
                     @endforeach

@@ -37,18 +37,7 @@
 
                     <h3 class="dd-account-subtitle">Access Controls</h3>
 
-                    <div class="dd-account-field">
-                        <label for="role">Permission Group</label>
-                        <select class="dd-account-input" id="role" name="role" required>
-                            <option value="">Select role</option>
-                            <option value="Administrator" {{ $currentRole === 'Administrator' ? 'selected' : '' }}>Administrator</option>
-                            <option value="Technician" {{ $currentRole === 'Technician' ? 'selected' : '' }}>Technician</option>
-                            <option value="Customer" {{ $currentRole === 'Customer' ? 'selected' : '' }}>Customer</option>
-                        </select>
-                        @error('role')<div class="ui-error" role="alert" style="margin-top:0.25rem;">{{ $message }}</div>@enderror
-                    </div>
-
-
+                    @include('admin.users.partials.account-type', ['selectedRole' => $currentRole, 'editing' => $user])
                     <div class="dd-account-field dd-account-toggle-field">
                         <input type="hidden" name="is_active" value="0">
                         <label class="dd-account-checkbox-row">
@@ -69,8 +58,44 @@
                         @error('mfa_preference')<div class="ui-error" role="alert" style="margin-top:0.25rem;">{{ $message }}</div>@enderror
                     </div>
 
-                    <div class="dd-account-field">
-                        <label>Client Organisation(s)</label>
+                    @role('Administrator')
+                    <div class="dd-account-field dd-account-toggle-field">
+                        <input type="hidden" name="sso_enabled" value="0">
+                        <label class="dd-account-checkbox-row">
+                            <input class="dd-account-checkbox" type="checkbox" name="sso_enabled" value="1" {{ old('sso_enabled', (int) $user->sso_enabled) ? 'checked' : '' }}>
+                            <span>Enable Microsoft sign-in</span>
+                        </label>
+                        <small class="dd-account-help-text">Required before this user can sign in with Microsoft. Off by default.
+                            <span data-for-type="staff" @if (old('account_type', $accountType) !== 'staff') hidden @endif>For staff this is the staff SAML connection (your organisation's Microsoft Entra).</span>
+                            <span data-for-type="client" @if (old('account_type', $accountType) !== 'client') hidden @endif>For clients this is Microsoft sign-in with their own Microsoft work account.</span></small>
+                        @error('sso_enabled')<div class="ui-error" role="alert" style="margin-top:0.25rem;">{{ $message }}</div>@enderror
+                    </div>
+                    @endrole
+
+                    @role('Administrator')
+                    <div class="dd-account-field dd-account-toggle-field">
+                        <input type="hidden" name="password_login_allowed" value="0">
+                        <label class="dd-account-checkbox-row">
+                            <input class="dd-account-checkbox" type="checkbox" name="password_login_allowed" value="1" {{ old('password_login_allowed', (int) $user->password_login_allowed) ? 'checked' : '' }}>
+                            <span>May also use a password (exception to the login-method policy)</span>
+                        </label>
+                        <small class="dd-account-help-text">Effective sign-in policy for this user: <strong>{{ \App\Services\Auth\LoginPolicy::describe($user) }}</strong>.</small>
+                        @error('password_login_allowed')<div class="ui-error" role="alert" style="margin-top:0.25rem;">{{ $message }}</div>@enderror
+                    </div>
+                    @endrole
+
+                    @if ($accountType === 'staff' && $user->clients->isNotEmpty())
+                        <x-ui.alert variant="warning" title="This staff account still has client organisation links">
+                            Staff accounts should not belong to a client organisation: {{ $user->clients->pluck('business_name')->implode(', ') }}.
+                            The links are ignored for staff sign-in but should be removed.
+                            @role('Administrator')
+                                <button type="submit" class="dd-account-secondary" form="remove-client-links" style="margin-top:.5rem;"
+                                        onclick="return confirm('Remove all client organisation links from this staff account?');">Remove organisation links</button>
+                            @endrole
+                        </x-ui.alert>
+                    @endif
+                    <div class="dd-account-field" id="orgBlock" @if (old('account_type', $accountType) !== 'client') hidden @endif>
+                        <label>Client Organisation(s) <span class="ui-required" aria-hidden="true">*</span></label>
                         <div class="client-picker" id="clientPicker">
                             <div class="client-picker-toggle" id="clientPickerToggle" style="width:100%;min-width:0;">
                                 <span class="client-picker-label" id="clientPickerLabel">{{ $user->clients->count() ? $user->clients->pluck('business_name')->implode(', ') : 'Select client organisation(s)' }}</span>
@@ -110,6 +135,18 @@
                         <li>Reset MFA if needed.</li>
                     </ul>
                     <button type="button" class="dd-account-password-btn" id="openPasswordControls">Reset Password</button>
+
+                    @if ($user->microsoft_oid)
+                        <hr style="margin:14px 0;border-color:var(--border-subtle);">
+                        <h3 style="margin-top:0;">Microsoft account</h3>
+                        <p style="font-size:13px;color:var(--text-muted);">Linked to tenant <code>{{ $user->microsoft_tid }}</code> since {{ optional($user->microsoft_linked_at)->toDayDateTimeString() }}.</p>
+                        @role('Administrator')
+                        <form method="POST" action="{{ route('admin.users.microsoft.unlink', $user) }}" onsubmit="return confirm('Unlink this Microsoft account? The user will have to link again.');">
+                            @csrf
+                            <button type="submit" class="dd-account-secondary">Unlink Microsoft account</button>
+                        </form>
+                        @endrole
+                    @endif
 
                     <hr style="margin:14px 0;border-color:var(--border-subtle);">
                     <h3 style="margin-top:0;">Danger Zone</h3>

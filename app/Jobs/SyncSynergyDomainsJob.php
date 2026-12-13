@@ -29,6 +29,10 @@ class SyncSynergyDomainsJob implements ShouldQueue
 
     public function handle(SynergyWholesaleClient $synergy): void
     {
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('synergy', null, class_basename(static::class))) {
+            return;
+        }
+
         $names = Domain::pluck('name')->all();
         $failedBatches = 0;
         $updated = 0;

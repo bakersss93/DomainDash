@@ -1419,6 +1419,47 @@ class HaloPsaClient
     }
 
     /**
+     * Find one item by id without depending on GET /api/Item/{id}, which some Halo API applications may not call
+     * (HTTP 403 when the agent cannot view single Items). The list/search endpoint the picker uses is tried first
+     * (pass the item name as $hint), then GET /api/Item/{id}. A refused single GET raises an actionable message.
+     */
+    public function resolveItem(int $itemId, ?string $hint = null): ?array
+    {
+        $hint = trim((string) $hint);
+        if ($hint !== '') {
+            for ($page = 1; $page <= 3; $page++) {
+                try {
+                    $found = $this->searchItems($hint, true, $page, 100);
+                } catch (IntegrationApiException $e) {
+                    break;
+                }
+                foreach ($found['items'] as $item) {
+                    if ($item['id'] === $itemId) {
+                        return $item;
+                    }
+                }
+                if (! $found['has_more']) {
+                    break;
+                }
+            }
+        }
+
+        try {
+            return $this->getItem($itemId);
+        } catch (IntegrationApiException $e) {
+            if ($e->status === 404) {
+                return null;
+            }
+            if ($e->status === 403) {
+                throw new IntegrationApiException(self::ITEM_FORBIDDEN_MESSAGE, 'halo', 403, null, false, null, $e);
+            }
+            throw $e;
+        }
+    }
+
+    public const ITEM_FORBIDDEN_MESSAGE = 'HaloPSA refused to read this item (HTTP 403 Forbidden). In HaloPSA, give the agent used by the DomainDash API application permission to view Items, then try again.';
+
+    /**
      * Only what the UI needs: id, name, code (first of internalreference / externalreference / supplier_part_code /
      * qbosku), price (baseprice), recurring price, cost, recurring flag (isrecurringitem), group.
      */
@@ -1446,6 +1487,7 @@ class HaloPsaClient
             'price' => $num($row['baseprice'] ?? null),
             'recurring_price' => $num($row['recurringprice'] ?? null),
             'cost' => $num($row['costprice'] ?? null),
+            'recurring_cost' => $num($row['recurringcost'] ?? null),
             'recurring' => (bool) ($row['isrecurringitem'] ?? false),
             'group' => trim((string) ($row['assetgroup_name'] ?? '')),
             'inactive' => (bool) ($row['inactive'] ?? false),

@@ -27,6 +27,7 @@
                    value="{{ old('abn') }}">
         </div>
 
+@integration('halo')
         <div style="margin-bottom:12px;">
             <label for="halopsa_reference" style="display:block;font-size:14px;margin-bottom:4px;">
                 HaloPSA Reference
@@ -35,6 +36,8 @@
                    value="{{ old('halopsa_reference') }}">
         </div>
 
+@endintegration
+@integration('itglue')
         <div style="margin-bottom:12px;">
             <label for="itglue_org_name" style="display:block;font-size:14px;margin-bottom:4px;">
                 ITGlue Organisation
@@ -54,6 +57,8 @@
             <input type="hidden" id="itglue_org_id" name="itglue_org_id"
                    value="{{ old('itglue_org_id') }}">
         </div>
+
+@endintegration
 
         {{-- Status as checkbox --}}
         <div style="margin-bottom:16px;">

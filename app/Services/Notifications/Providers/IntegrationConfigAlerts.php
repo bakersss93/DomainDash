@@ -26,6 +26,11 @@ class IntegrationConfigAlerts implements AlertProvider
         $out = [];
 
         foreach (self::PROVIDERS as $key => [$label, $area]) {
+            // A switched-off integration raises no alerts: it is off on purpose.
+            if (! \App\Support\Integrations\Integrations::enabled($key)) {
+                continue;
+            }
+
             $settings = [];
             try {
                 $settings = (array) Setting::get($key, []);

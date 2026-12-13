@@ -133,6 +133,7 @@ class NotificationCentreTest extends TestCase
 
         $this->travel(61)->minutes();
         Cache::flush();
+        $this->flushSession(); // an hour later: a fresh browser session (the idle timeout would end the old one)
         $this->assertContains('queue-worker', $this->keys($admin));
     }
 

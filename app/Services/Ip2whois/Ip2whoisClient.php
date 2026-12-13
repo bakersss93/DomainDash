@@ -22,6 +22,11 @@ class Ip2whoisClient
      */
     public function lookup(string $domain): array
     {
+        // Switched off in Settings > IP2WHOIS: no request, callers fall back to what they already have.
+        if (! \App\Support\Integrations\Integrations::enabled(\App\Support\Integrations\Integrations::IP2WHOIS)) {
+            return ['success' => false, 'skipped' => true, 'error' => \App\Support\Integrations\Integrations::skippedMessage(\App\Support\Integrations\Integrations::IP2WHOIS)];
+        }
+
         if (!$this->apiKey) {
             return ['success' => false, 'error' => 'IP2WHOIS API key is not configured'];
         }

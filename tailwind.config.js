@@ -16,8 +16,17 @@ export default {
 
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
+        // Framework pages rendered at runtime (health check /up, error and mail views) that used to be picked up
+        // only via the compiled-views folder.
+        './vendor/laravel/framework/src/Illuminate/Foundation/resources/*.blade.php',
+        './vendor/laravel/framework/src/Illuminate/Foundation/resources/views/**/*.blade.php',
+        './vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/views/*.blade.php',
+        './vendor/laravel/framework/src/Illuminate/Notifications/resources/views/**/*.blade.php',
+        './vendor/laravel/framework/src/Illuminate/Mail/resources/views/**/*.blade.php',
+        './vendor/livewire/livewire/src/**/*.blade.php',
         './vendor/laravel/jetstream/**/*.blade.php',
-        './storage/framework/views/*.php',
+        // storage/framework/views (compiled copies of the same templates) is not scanned: it is private to the web
+        // user, and the build runs as an unprivileged build account (deploy/deploy.sh).
         './resources/views/**/*.blade.php',
     ],
 

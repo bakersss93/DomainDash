@@ -98,7 +98,13 @@
             }
 
             if (run.error && run.status !== 'ok') {
-                card.appendChild(el('div', 'dd-run__error', (run.status === 'skipped' ? 'Skipped: ' : (run.retrying ? '' : 'Error: ')) + run.error));
+                var errBox = el('div', 'dd-run__error', (run.status === 'skipped' ? 'Skipped: ' : (run.retrying ? '' : 'Error: ')) + run.error);
+                if (run.help_url) {
+                    var a = document.createElement('a');
+                    a.href = run.help_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open the setup guide';
+                    errBox.appendChild(document.createTextNode(' ')); errBox.appendChild(a);
+                }
+                card.appendChild(errBox);
             }
 
             if (run.failures && run.failures.length) {

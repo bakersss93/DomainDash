@@ -20,6 +20,8 @@ class QueueWorkerAlerts implements AlertProvider
             'title' => 'Queue worker not running',
             'text' => (string) ($status['message'] ?? 'No queue worker is processing jobs.'),
             'url' => route('admin.settings.area', 'sync'),
+            // Permission-gated link to the in-portal guide (opens in a new tab); null when the user may not read it.
+            'help_url' => \App\Support\Help\HelpHint::url(\App\Support\Help\HelpHint::QUEUE),
             'at' => $status['heartbeat_at'],
         ]];
     }

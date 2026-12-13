@@ -31,6 +31,10 @@ class PollVocusTransactionsJob implements ShouldQueue, ShouldBeUnique
 
     public function handle(): void
     {
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('vocus', null, class_basename(static::class))) {
+            return;
+        }
+
         if (VocusWsmClient::configurationProblem()) {
             return;
         }

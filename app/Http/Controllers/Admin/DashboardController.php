@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Domain;
 use App\Services\Synergy\SynergyWholesaleClient;
 use App\Models\User;
+use App\Support\Integrations\Integrations;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -32,12 +33,19 @@ class DashboardController extends Controller
             ->limit(100)
             ->get(['id', 'name', 'email', 'mfa_preference']);
 
+        $integrations = Integrations::all();
+
         // The registrar being unreachable (or ext-soap missing) must not take the whole dashboard down.
-        try {
-            $balanceResponse = $synergy->balanceQuery();
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Dashboard: Synergy balance unavailable', ['message' => $e->getMessage()]);
-            $balanceResponse = ['status' => 'Unavailable: ' . $e->getMessage()];
+        // With Synergy Wholesale switched off the registrar is not called at all.
+        if (! $integrations['synergy']) {
+            $balanceResponse = ['status' => 'Disabled'];
+        } else {
+            try {
+                $balanceResponse = $synergy->balanceQuery();
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Dashboard: Synergy balance unavailable', ['message' => $e->getMessage()]);
+                $balanceResponse = ['status' => 'Unavailable: ' . $e->getMessage()];
+            }
         }
         [$availableBalance, $balanceCurrency, $balanceStatus] = $this->balanceMetrics($balanceResponse);
 
@@ -81,7 +89,8 @@ class DashboardController extends Controller
             'domainsNotSyncedItglue',
             'usersWithMfa',
             'usersWithoutMfa',
-            'usersWithoutMfaConfigured'
+            'usersWithoutMfaConfigured',
+            'integrations'
         ));
     }
 

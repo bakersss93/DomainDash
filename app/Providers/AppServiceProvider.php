@@ -32,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
         // One client (and one credentials lookup / WSDL parse) per request or
         // queue job; scoped instances are flushed between queued jobs.
         $this->app->scoped(\App\Services\Synergy\SynergyWholesaleClient::class);
+        $this->app->scoped(\App\Services\Barracuda\BarracudaProductTypes::class);
         $this->app->scoped(\App\Services\Vocus\VocusWsmClient::class);
         // Monitoring settings + integration request logger: one instance per request / queued job.
         $this->app->scoped(\App\Services\Monitoring\MonitoringSettings::class);
@@ -51,6 +52,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Links in emails (password reset, invitations) must use APP_URL, never the request's Host header (B1).
+        if (! $this->app->environment('local') && ! $this->app->runningUnitTests()) {
+            \App\Support\Security\UrlHardening::apply();
+        }
+
         \Illuminate\Validation\Rules\Password::defaults(function () {
             // Strong policy in production; Laravel's default (min 8) elsewhere so local/test data stays easy.
             return $this->app->isProduction()
@@ -67,13 +73,27 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('halo-api', fn () => Limit::perMinute((int) config('integrations.halo.rate_limit_per_minute', 120)));
         RateLimiter::for('itglue-api', fn () => Limit::perMinute((int) config('integrations.itglue.rate_limit_per_minute', 400)));
 
+        // @integration('vocus') ... @endintegration: markup that only exists while that integration is switched on.
+        \Illuminate\Support\Facades\Blade::if('integration', fn (string $key) => \App\Support\Integrations\Integrations::enabled($key));
+
         \App\Models\InternetService::observe(\App\Observers\InternetServiceObserver::class);
 
         if (Schema::hasTable('settings')) {
             MailSettings::applyFromDatabase();
+
+            // Laravel's own session lifetime must never be shorter than the longest idle timeout, or it would end sessions
+            // earlier than the settings say. The idle timeout itself is enforced by EnforceSessionTimeouts.
+            config(['session.lifetime' => max((int) config('session.lifetime'), \App\Services\Auth\SessionPolicy::largestIdleMinutes())]);
         }
 
+        // Never let reset / invitation links be written to the log mailer in production (B11).
+        Event::listen(\Illuminate\Mail\Events\MessageSending::class, \App\Listeners\RefuseSensitiveMailViaLogMailer::class);
+
         // Monitoring: meaningful events only. See App\Support\Monitoring\SystemEventAuditor and docs/review/19-monitoring-logs.md.
+        Event::listen(Login::class, \App\Listeners\PromotePendingSsoSession::class);
+        Event::listen(Login::class, \App\Listeners\EnforceSsoOnRememberLogin::class);
+        Event::listen(Login::class, \App\Listeners\ApplySessionRememberPolicy::class);
+        Event::listen(\Illuminate\Auth\Events\Logout::class, [\App\Listeners\ApplySessionRememberPolicy::class, 'handleLogout']);
         Event::listen(Login::class, function (Login $event): void {
             SystemEventAuditor::auth('auth.login', 'Signed in: ' . $event->user->email, $event->user->email, [
                 'user_id' => $event->user->id,

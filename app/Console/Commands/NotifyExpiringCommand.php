@@ -15,6 +15,13 @@ class NotifyExpiringCommand extends Command
 
     public function handle(EmailTemplateMailer $mailer): int
     {
+        // Domains and SSL certificates are Synergy Wholesale products: hidden and not notified about while it is off.
+        if (\App\Support\Integrations\Integrations::skipIfDisabled(\App\Support\Integrations\Integrations::SYNERGY, null, 'domaindash:notify-expiring')) {
+            $this->info(\App\Support\Integrations\Integrations::skippedMessage(\App\Support\Integrations\Integrations::SYNERGY));
+
+            return self::SUCCESS;
+        }
+
         $domainCount = 0;
         $sslCount = 0;
 

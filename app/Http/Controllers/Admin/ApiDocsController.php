@@ -23,6 +23,12 @@ class ApiDocsController extends Controller
             1
         );
 
+        // Endpoints of switched-off integrations are omitted (they answer 404).
+        if (\App\Support\Integrations\OpenApiFilter::disabled() !== []) {
+            $spec = \Symfony\Component\Yaml\Yaml::parse($yaml);
+            $yaml = \Symfony\Component\Yaml\Yaml::dump(\App\Support\Integrations\OpenApiFilter::apply($spec), 12, 2, \Symfony\Component\Yaml\Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
+        }
+
         return response($yaml, 200, [
             'Content-Type'        => 'application/yaml; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="domaindash-openapi.yaml"',
@@ -33,6 +39,7 @@ class ApiDocsController extends Controller
     {
         $spec = json_decode(file_get_contents(resource_path(self::JSON_PATH)), true, 512, JSON_THROW_ON_ERROR);
         $spec['servers'][0]['variables']['baseUrl']['default'] = $this->baseUrl();
+        $spec = \App\Support\Integrations\OpenApiFilter::apply($spec);
 
         return response(
             json_encode($spec, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
@@ -46,6 +53,6 @@ class ApiDocsController extends Controller
 
     private function baseUrl(): string
     {
-        return rtrim((string) config('app.url'), '/');
+        return (\App\Support\Security\UrlHardening::rootUrl() ?: rtrim((string) config('app.url'), '/'));
     }
 }

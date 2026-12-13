@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission'        => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission'=> \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'mfa.policy'        => \App\Http\Middleware\EnsureMfaPolicy::class,
+            'integration'       => \App\Http\Middleware\EnsureIntegrationEnabled::class,
         ]);
 
         // Trusted proxies (SEC-16): TRUSTED_PROXIES env -> config/trustedproxy.php, which
@@ -31,13 +32,23 @@ return Application::configure(basePath: dirname(__DIR__))
             | \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT
             | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO);
 
+        // Host-header poisoning (B1): only the APP_URL host is accepted (skipped for local env / unit tests by Laravel).
+        $middleware->trustHosts(
+            at: fn () => \App\Support\Security\UrlHardening::trustedHostPatterns(),
+            subdomains: false,
+        );
+
         $middleware->web(prepend: [
             \App\Http\Middleware\ForceHttps::class,
         ]);
 
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
+            // Idle timeout / maximum session length for every audience. Before impersonation so the admin's own limits apply.
+            \App\Http\Middleware\EnforceSessionTimeouts::class,
             \App\Http\Middleware\ApplyImpersonation::class,
+            // MFA / is_active policy for EVERY authenticated web request (Jetstream, Fortify, Livewire too).
+            \App\Http\Middleware\EnsureMfaPolicy::class,
             \App\Http\Middleware\AuditRequestActions::class,
         ]);
 

@@ -77,6 +77,10 @@ class SyncVocusServicesJob implements ShouldQueue
     public function handle(): void
     {
         $run = $this->syncRun('vocus', 'services')->markRunning();
+        if (\App\Support\Integrations\Integrations::skipIfDisabled('vocus', $run, class_basename(static::class))) {
+            return;
+        }
+
 
         if (($problem = VocusWsmClient::configurationProblem()) !== null) {
             $run->skip($problem);

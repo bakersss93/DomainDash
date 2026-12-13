@@ -126,11 +126,9 @@
                     </x-ui.action-grid>
                 </x-ui.row-detail>
             @empty
-                <tr>
-                    <td colspan="7" class="ui-muted" style="text-align:center;padding:1.5rem 0;">
+                <x-ui.table-empty :colspan="7">
                         No hosting services found. Try syncing from Synergy.
-                    </td>
-                </tr>
+                    </x-ui.table-empty>
             @endforelse
             </tbody>
         </x-ui.table>

@@ -292,6 +292,7 @@
     {{-- Header --}}
     <x-ui.page-header title="API Keys" subtitle="Create and manage keys for the DomainDash REST API.">
         <x-slot name="actions">
+            <x-ui.help-link article="security/api-keys-and-scopes" />
             <button id="btn-new-key" class="ui-btn ui-btn--primary" type="button">
                 <x-ui.icon name="plus" :size="16" /> New API key
             </button>
@@ -313,11 +314,18 @@
             </div>
         </div>
 
+        @if (! empty($offIntegrations))
+            <p data-api-off-note style="font-size:13px;color:var(--text-muted);margin:12px 0 0;">
+                Integrations that are turned off are left out of the downloaded document, and their endpoints answer 404:
+                @foreach ($offIntegrations as $name => $url)<a href="{{ $url }}">{{ $name }}</a>@if (! $loop->last), @endif @endforeach.
+            </p>
+        @endif
+
         <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-subtle);font-size:13px;color:var(--text);">
             <div style="font-weight:600;margin-bottom:6px;">Rewst setup</div>
             <ol style="margin:0;padding-left:20px;color:var(--text-muted);line-height:1.7;">
                 <li>In Rewst, create a custom integration and import the downloaded OpenAPI file.</li>
-                <li>Set the base URL to <code>{{ rtrim(config('app.url'), '/') }}/api</code> (the document's <code>baseUrl</code> variable is pre-filled with <code>{{ rtrim(config('app.url'), '/') }}</code>).</li>
+                <li>Set the base URL to <code>{{ url('/api') }}</code> (the document's <code>baseUrl</code> variable is pre-filled with <code>{{ url('/') }}</code>).</li>
                 <li>Authenticate with an API key sent in the <code>x-api-key</code> header (not a Bearer token). Create a key below and grant only the scopes your workflows need.</li>
                 <li>Send <code>Accept: application/json</code> on requests so errors come back as JSON.</li>
             </ol>
@@ -505,7 +513,7 @@
                 </div>
 
                 <div class="ak-field" style="margin-bottom:0;">
-                    <label class="ak-label">Scopes <span>(optional — leave all unchecked for full access)</span></label>
+                    <label class="ak-label">Scopes <span>(required — select at least one)</span></label>
 
                     @php
                         $selectedScopes = old('scopes', []);
@@ -596,7 +604,7 @@
                 </div>
 
                 <div class="ak-field" style="margin-bottom:0;">
-                    <label class="ak-label">Scopes <span>(leave all unchecked for full access)</span></label>
+                    <label class="ak-label">Scopes <span>(required — select at least one)</span></label>
                     <div style="margin-top:6px;" id="edit-scopes-container">
                         @foreach($scopeGroups as $groupLabel => $groupScopes)
                             <div class="ak-scope-group">

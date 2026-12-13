@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class VocusPlan extends Model
 {
-    protected $fillable = ['plan_id', 'name', 'scopes', 'speed_tier', 'technology', 'mapping', 'download_mbps', 'upload_mbps', 'cost_price', 'sell_price', 'active', 'halo_item_id', 'halo_item_name'];
+    protected $fillable = ['plan_id', 'name', 'scopes', 'speed_tier', 'technology', 'mapping', 'download_mbps', 'upload_mbps', 'cost_price', 'sell_price', 'active', 'halo_item_id', 'halo_item_name', 'halo_item_code', 'halo_prices_synced_at'];
 
     protected $casts = [
         'scopes'     => 'array',
@@ -17,6 +17,7 @@ class VocusPlan extends Model
         'sell_price' => 'decimal:2',
         'active'     => 'boolean',
         'halo_item_id' => 'integer',
+        'halo_prices_synced_at' => 'datetime',
     ];
 
     public function scopeActive($query)
@@ -127,6 +128,10 @@ class VocusPlan extends Model
             'active'     => (bool) $this->active,
             'halo_item_id'   => $this->halo_item_id ? (int) $this->halo_item_id : null,
             'halo_item_name' => $this->halo_item_name,
+            'halo_item_code' => $this->halo_item_code,
+            'prices_from_halo' => (bool) $this->halo_item_id,
+            'halo_prices_at' => $this->halo_prices_synced_at?->toIso8601String(),
+            'halo_prices_at_human' => $this->halo_prices_synced_at?->timezone(config('app.timezone'))->format('j M Y H:i'),
         ];
     }
 }
