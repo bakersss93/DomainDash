@@ -44,14 +44,18 @@ class BarracudaBilling
      *
      * @return list<array{product:string,name:string,state:?string,trial:bool,active:bool,link:?BarracudaBillingLink,status:string,billed:?int,reported:?int,delta:?int}>
      */
-    public static function rowsFor(Client $client): array
+    public static function rowsFor(Client $client, ?BarracudaAccount $account = null, bool $preloaded = false): array
     {
-        $account = BarracudaAccount::query()->where('client_id', $client->id)->first();
-        $products = $account ? $account->products()->visible()->get()->keyBy('product') : collect();
+        if (! $preloaded) {
+            $account = BarracudaAccount::query()->where('client_id', $client->id)->first();
+        }
+        $products = $account ? ($preloaded ? $account->products->reject(fn ($p) => in_array($p->product, app(BarracudaProductTypes::class)->disabledCodes(), true))->keyBy('product') : $account->products()->visible()->get()->keyBy('product')) : collect();
         // Links of a disabled product are ignored (not flagged, not counted); they are kept and return when it is re-enabled.
         $off = app(BarracudaProductTypes::class)->disabledCodes();
         $links = BarracudaBillingLink::query()->where('client_id', $client->id)->when($off !== [], fn ($q) => $q->whereNotIn('product', $off))->get()->keyBy('product');
-        $reported = $account ? BarracudaWidgets::reportedQuantity((array) $account->reports()->where('report', 'ValueReport')->value('widgets')) : null;
+        $reported = $account ? BarracudaWidgets::reportedQuantity((array) ($preloaded
+            ? $account->reports->firstWhere('report', 'ValueReport')?->widgets
+            : $account->reports()->where('report', 'ValueReport')->value('widgets'))) : null;
 
         $rows = [];
         foreach ($products as $code => $p) {
@@ -105,8 +109,9 @@ class BarracudaBilling
     public static function summaryByClient(array $clientIds): array
     {
         $out = [];
+        $accounts = BarracudaAccount::query()->whereIn('client_id', $clientIds)->with(['products', 'reports' => fn ($q) => $q->where('report', 'ValueReport')])->get()->keyBy('client_id');
         foreach (Client::query()->whereIn('id', $clientIds)->get(['id', 'business_name', 'halopsa_reference']) as $client) {
-            $rows = self::rowsFor($client);
+            $rows = self::rowsFor($client, $accounts->get($client->id), true);
             $out[$client->id] = [
                 'flagged' => self::flagged($rows),
                 'unlinked' => count(array_filter($rows, fn ($r) => $r['status'] === 'unlinked')),

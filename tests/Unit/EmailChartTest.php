@@ -31,4 +31,27 @@ class EmailChartTest extends TestCase
         $this->assertSame('Bad url', $r[1]['label']);
         $this->assertSame(50.0, $r[1]['pct']);
     }
+
+    public function test_range_is_limited_to_offered_values_the_data_covers(): void
+    {
+        $this->assertSame(14, EmailChart::range('14', 30));
+        $this->assertSame(30, EmailChart::range('99', 30));
+        $this->assertSame(14, EmailChart::range(null, 14));
+        $this->assertSame(7, EmailChart::range('30', 7));
+    }
+
+    public function test_window_recomputes_totals_and_threats_for_the_latest_days(): void
+    {
+        $dir = [
+            'daily' => ['2026-12-01' => ['allowed' => 90, 'blocked' => 10], '2026-12-02' => ['allowed' => 50, 'quarantined' => 5], '2026-12-03' => ['allowed' => 40, 'blocked' => 2]],
+            'threat_daily' => ['2026-12-01' => ['spam' => 10], '2026-12-02' => ['virus' => 5], '2026-12-03' => ['spam' => 2]],
+            'threats' => ['spam' => 12, 'virus' => 5],
+        ];
+        $w = EmailChart::window($dir, 2);
+        $this->assertSame(97, $w['total']);
+        $this->assertSame(2, $w['actions']['blocked']);
+        $this->assertSame(['virus' => 5, 'spam' => 2], $w['threats']);
+        $this->assertTrue($w['threats_exact']);
+        $this->assertFalse(EmailChart::window(['daily' => $dir['daily'], 'threats' => $dir['threats']], 2)['threats_exact']);
+    }
 }

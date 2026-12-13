@@ -4,14 +4,24 @@
     <x-ui.empty-state title="Email statistics are not available for this account" text="Barracuda does not provide email figures for this account yet. If you expected them, ask your support team." />
 @elseif ($email['source'] === 'egd')
     @php
-        $in = $email['egd']['inbound']; $out = $email['egd']['outbound'];
+        $avail = (int) $email['egd']['count'];
+        $days = \App\Services\Barracuda\EmailChart::range(request()->query('range'), $avail);
+        $in = \App\Services\Barracuda\EmailChart::window($email['egd']['inbound'], $days);
+        $out = \App\Services\Barracuda\EmailChart::window($email['egd']['outbound'], $days);
         $rate = \App\Services\Barracuda\EmailChart::stoppedRate($in);
         $chart = \App\Services\Barracuda\EmailChart::stacked($in['daily'] ?? []);
         $threats = \App\Services\Barracuda\EmailChart::ranked($in['threats'] ?? []);
         $colours = ['blocked' => 'var(--dd-danger)', 'quarantined' => 'var(--dd-warning)', 'deferred' => 'var(--dd-info)'];
         $names = ['blocked' => 'Blocked', 'quarantined' => 'Quarantined', 'deferred' => 'Deferred'];
     @endphp
-    <p class="ui-muted" style="font-size:var(--dd-text-sm);margin-bottom:1rem;">Last {{ $email['egd']['count'] }} days of inbound email, from Email Gateway Defense{{ $email['synced_at'] ? ', updated '.$email['synced_at']->diffForHumans() : '' }}.</p>
+    <div class="dd-emrange">
+        <p class="ui-muted" style="font-size:var(--dd-text-sm);margin:0;">Inbound email for the last {{ $days }} days, from Email Gateway Defense{{ $email['synced_at'] ? ', updated '.$email['synced_at']->diffForHumans() : '' }}.</p>
+        <div class="dd-emrange__opts" role="group" aria-label="Date range">
+            @foreach (\App\Services\Barracuda\EmailChart::RANGES as $r)
+                @if ($r <= max($avail, 7))<a href="{{ request()->fullUrlWithQuery(['range' => $r]) }}" class="ui-btn ui-btn--sm {{ $r === $days ? 'ui-btn--primary' : 'ui-btn--secondary' }}" @if ($r === $days) aria-current="true" @endif>{{ $r }} days</a>@endif
+            @endforeach
+        </div>
+    </div>
     <div class="ui-stat-grid" style="margin-bottom:1.25rem;">
         <x-ui.stat label="Emails received" :value="number_format($in['total'])" hint="Inbound" />
         <x-ui.stat label="Delivered" :value="number_format($in['actions']['allowed'] ?? 0)" hint="Reached your inboxes" />
@@ -48,7 +58,7 @@
     @endif
 
     @if ($threats !== [])
-        <h3 class="dd-emchart__title" style="margin-top:1.5rem;">Why mail was stopped</h3>
+        <h3 class="dd-emchart__title" style="margin-top:1.5rem;">Why mail was stopped{{ $in['threats_exact'] ? '' : ' (whole period; refreshes on next sync)' }}</h3>
         <ul class="dd-rank">
             @foreach ($threats as $t)
                 <li><span class="dd-rank__label">{{ $t['label'] }}</span><span class="dd-rank__track"><span class="dd-rank__fill" style="width:{{ $t['pct'] }}%"></span></span><span class="dd-rank__value">{{ number_format($t['value']) }}</span></li>

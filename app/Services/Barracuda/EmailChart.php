@@ -9,6 +9,50 @@ namespace App\Services\Barracuda;
 final class EmailChart
 {
     public const SERIES = ['blocked', 'quarantined', 'deferred'];
+    public const RANGES = [7, 14, 30];
+
+    /** The requested range if it is offered and the data covers it, otherwise the longest offered range the data covers. */
+    public static function range(mixed $requested, int $available): int
+    {
+        $offered = array_values(array_filter(self::RANGES, fn (int $r) => $r <= max($available, self::RANGES[0])));
+        $r = (int) $requested;
+
+        return in_array($r, $offered, true) ? $r : (int) end($offered);
+    }
+
+    /**
+     * Narrow one direction of the reduced statistics to its most recent $days days, recomputing totals from the daily
+     * series. threats_exact is false for data synced before per-day threats were kept (the full period is shown then).
+     *
+     * @return array{total:int,actions:array<string,int>,threats:array<string,int>,daily:array<string,array<string,int>>,threats_exact:bool}
+     */
+    public static function window(array $dir, int $days): array
+    {
+        $daily = array_slice((array) ($dir['daily'] ?? []), -$days, null, true);
+        $actions = array_fill_keys(['allowed', 'blocked', 'quarantined', 'deferred'], 0);
+        $total = 0;
+        foreach ($daily as $counts) {
+            foreach ($counts as $a => $n) {
+                $actions[$a] = ($actions[$a] ?? 0) + (int) $n;
+                $total += (int) $n;
+            }
+        }
+
+        $exact = isset($dir['threat_daily']);
+        $threats = [];
+        if ($exact) {
+            foreach (array_intersect_key((array) $dir['threat_daily'], $daily) as $day) {
+                foreach ($day as $t => $n) {
+                    $threats[$t] = ($threats[$t] ?? 0) + (int) $n;
+                }
+            }
+            arsort($threats);
+        } else {
+            $threats = (array) ($dir['threats'] ?? []);
+        }
+
+        return ['total' => $total, 'actions' => $actions, 'threats' => $threats, 'daily' => $daily, 'threats_exact' => $exact];
+    }
 
     /** Share of inbound mail that was stopped (blocked or quarantined), as a percentage with one decimal. */
     public static function stoppedRate(array $inbound): float

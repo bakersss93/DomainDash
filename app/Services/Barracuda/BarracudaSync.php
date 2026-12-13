@@ -92,8 +92,9 @@ class BarracudaSync
                 try {
                     $reports[$report] = $this->api->reportData($account->account_id, $report, 'LAST_30_DAYS');
                 } catch (BarracudaException $e) {
-                    // A report that is not available for this account (e.g. no AI risk report) is not a sync failure.
-                    if (! in_array($e->reason, ['not_found', 'forbidden', 'api_error'], true) || ($e->status ?? 0) >= 500) {
+                    // Only a report that is genuinely unavailable for this account (404/403, e.g. no AI risk report) is not a
+                    // sync failure. A 400, 5xx or throttle fails the account, so a stored report is never deleted by an error.
+                    if (! in_array($e->reason, ['not_found', 'forbidden'], true)) {
                         throw $e;
                     }
                     $reports[$report] = null;

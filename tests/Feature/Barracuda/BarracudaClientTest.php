@@ -142,4 +142,32 @@ class BarracudaClientTest extends BarracudaTestCase
         $tokenCalls = collect(Http::recorded())->filter(fn ($p) => str_contains($p[0]->url(), 'authorization/token'))->count();
         $this->assertSame(2, $tokenCalls);
     }
+
+    public function test_transient_throttle_is_retried_then_succeeds(): void
+    {
+        Http::fake([
+            '*/authorization/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
+            '*/accounts/*' => Http::sequence()->push(['code' => 'rate'], 429)->push(['code' => 'oops'], 503)->push(['accounts' => []], 200),
+            '*' => Http::response(['accounts' => []], 200),
+        ]);
+
+        $this->assertIsArray(app(BarracudaClient::class)->childAccounts());
+        Http::assertSentCount(4);   // token + 429 + 503 + 200
+    }
+
+    public function test_client_error_is_not_retried(): void
+    {
+        Http::fake([
+            '*/authorization/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
+            '*' => Http::response(['code' => 'bad'], 400),
+        ]);
+
+        try {
+            app(BarracudaClient::class)->childAccounts();
+            $this->fail('A 400 should throw.');
+        } catch (BarracudaException $e) {
+            $this->assertSame('api_error', $e->reason);
+        }
+        Http::assertSentCount(2);   // token + one data call, no retries
+    }
 }

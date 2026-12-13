@@ -23,6 +23,8 @@ use Throwable;
  */
 class BarracudaClient
 {
+    use RetriesTransientFailures;
+
     public const HOST = 'data.barracudanetworks.com';
     public const BASE = 'https://data.barracudanetworks.com/b1';
 
@@ -174,7 +176,7 @@ class BarracudaClient
 
         try {
             $response = Http::withHeaders(['User-Agent' => self::userAgent()])->withToken($token)->withoutRedirecting()
-                ->connectTimeout(10)->timeout(30)->acceptJson()->get(self::BASE.$path, $query);
+                ->connectTimeout(10)->timeout(30)->retry(...$this->retryPolicy())->acceptJson()->get(self::BASE.$path, $query);
         } catch (Throwable $e) {
             throw new BarracudaException('Barracuda could not be reached ('.class_basename($e).').', 'unreachable');
         }
@@ -248,7 +250,7 @@ class BarracudaClient
 
         try {
             $response = Http::asForm()->withHeaders(['User-Agent' => self::userAgent()])->withoutRedirecting()
-                ->connectTimeout(10)->timeout(15)->acceptJson()
+                ->connectTimeout(10)->timeout(15)->retry(...$this->retryPolicy())->acceptJson()
                 ->post(self::BASE.'/v1/authorization/token', [
                     'grant_type' => 'client_credentials',
                     'client_id' => $id,

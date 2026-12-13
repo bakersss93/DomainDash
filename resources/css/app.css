@@ -1213,6 +1213,18 @@ html.dark {
         padding: 1.25rem 1.5rem;
     }
 
+    /* x-ui.modal: fixed header and footer, only the body scrolls (the footer can never be pushed off screen). */
+    .ui-modal__dialog {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 2rem);
+        max-height: calc(100dvh - 2rem);
+        overflow: hidden;
+    }
+    .ui-modal__header { flex: 0 0 auto; }
+    .ui-modal__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .ui-modal__dialog > .ui-modal__footer { flex: 0 0 auto; padding-top: 0.75rem; border-top: 1px solid var(--dd-border); }
+
     .ui-modal__dialog--lg,
     .dd-modal-dialog--lg {
         width: min(50rem, 100%);
@@ -3135,3 +3147,5 @@ body.notif-lock { overflow: hidden; }
 .dd-rank__fill { display: block; height: 100%; border-radius: inherit; background: var(--dd-accent); }
 .dd-rank__value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
 @media (max-width: 40rem) { .dd-rank li { grid-template-columns: 1fr 3rem; } .dd-rank__track { grid-column: 1 / -1; order: 3; } }
+.dd-emrange { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.dd-emrange__opts { display: flex; gap: 0.375rem; }
