@@ -3,18 +3,57 @@
 @if ($email === null)
     <x-ui.empty-state title="Email statistics are not available for this account" text="Barracuda does not provide email figures for this account yet. If you expected them, ask your support team." />
 @elseif ($email['source'] === 'egd')
-    @php $in = $email['egd']['inbound']; $out = $email['egd']['outbound']; @endphp
-    <p class="ui-muted" style="font-size:var(--dd-text-sm);margin-bottom:1rem;">Last {{ $email['egd']['count'] }} days, from Email Gateway Defense{{ $email['synced_at'] ? ', updated '.$email['synced_at']->diffForHumans() : '' }}.</p>
-    <div class="ui-stat-grid" style="margin-bottom:1rem;">
-        <x-ui.stat label="Inbound messages" :value="number_format($in['total'])" />
-        @foreach ($labels as $k => $label)<x-ui.stat :label="$label" :value="number_format($in['actions'][$k] ?? 0)" :variant="in_array($k, ['blocked', 'quarantined']) && ($in['actions'][$k] ?? 0) > 0 ? 'warning' : null" hint="Inbound" />@endforeach
-        <x-ui.stat label="Outbound messages" :value="number_format($out['total'])" />
+    @php
+        $in = $email['egd']['inbound']; $out = $email['egd']['outbound'];
+        $rate = \App\Services\Barracuda\EmailChart::stoppedRate($in);
+        $chart = \App\Services\Barracuda\EmailChart::stacked($in['daily'] ?? []);
+        $threats = \App\Services\Barracuda\EmailChart::ranked($in['threats'] ?? []);
+        $colours = ['blocked' => 'var(--dd-danger)', 'quarantined' => 'var(--dd-warning)', 'deferred' => 'var(--dd-info)'];
+        $names = ['blocked' => 'Blocked', 'quarantined' => 'Quarantined', 'deferred' => 'Deferred'];
+    @endphp
+    <p class="ui-muted" style="font-size:var(--dd-text-sm);margin-bottom:1rem;">Last {{ $email['egd']['count'] }} days of inbound email, from Email Gateway Defense{{ $email['synced_at'] ? ', updated '.$email['synced_at']->diffForHumans() : '' }}.</p>
+    <div class="ui-stat-grid" style="margin-bottom:1.25rem;">
+        <x-ui.stat label="Emails received" :value="number_format($in['total'])" hint="Inbound" />
+        <x-ui.stat label="Delivered" :value="number_format($in['actions']['allowed'] ?? 0)" hint="Reached your inboxes" />
+        <x-ui.stat label="Stopped" :value="$rate.'%'" :hint="number_format(($in['actions']['blocked'] ?? 0) + ($in['actions']['quarantined'] ?? 0)).' blocked or quarantined'" :variant="$rate > 0 ? 'warning' : null" />
+        <x-ui.stat label="Sent by you" :value="number_format($out['total'])" hint="Outbound" />
     </div>
-    @if (! empty($in['threats']))
-        <x-ui.table>
-            <thead><tr><th>Blocked or quarantined by type</th><th class="is-numeric">Messages</th></tr></thead>
-            <tbody>@foreach (array_slice($in['threats'], 0, 8, true) as $threat => $n)<tr><td>{{ ucfirst(str_replace('_', ' ', $threat)) }}</td><td class="is-numeric">{{ number_format($n) }}</td></tr>@endforeach</tbody>
-        </x-ui.table>
+
+    @if ($chart['days'] !== [])
+        <figure class="dd-emchart" aria-labelledby="emchart-title">
+            <figcaption id="emchart-title" class="dd-emchart__title">Mail stopped each day</figcaption>
+            <ul class="dd-emchart__legend">
+                @foreach ($names as $k => $n)<li><span class="dd-emchart__swatch" style="background:{{ $colours[$k] }}"></span>{{ $n }} <strong>{{ number_format($in['actions'][$k] ?? 0) }}</strong></li>@endforeach
+            </ul>
+            <div class="dd-emchart__plot" role="img" aria-label="Daily blocked, quarantined and deferred email over {{ count($chart['days']) }} days">
+                <div class="dd-emchart__axis" aria-hidden="true">@foreach (array_reverse($chart['ticks']) as $t)<span>{{ number_format($t) }}</span>@endforeach</div>
+                <div class="dd-emchart__bars">
+                    @foreach ($chart['days'] as $d)
+                        <div class="dd-emchart__col" title="{{ $d['label'] }}: {{ $d['blocked'] }} blocked, {{ $d['quarantined'] }} quarantined, {{ $d['deferred'] }} deferred">
+                            <div class="dd-emchart__stack" style="height:{{ round($d['total'] / max(1, $chart['max']) * 100, 2) }}%">
+                                @foreach (\App\Services\Barracuda\EmailChart::SERIES as $s)@if ($d[$s] > 0)<span style="flex:{{ $d[$s] }};background:{{ $colours[$s] }}"></span>@endif @endforeach
+                            </div>
+                            <span class="dd-emchart__x">{{ $loop->first || $loop->last || $loop->iteration % 5 === 0 ? $d['label'] : '' }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            <details class="dd-emchart__data"><summary>View as a table</summary>
+                <x-ui.table>
+                    <thead><tr><th>Day</th><th class="is-numeric">Blocked</th><th class="is-numeric">Quarantined</th><th class="is-numeric">Deferred</th></tr></thead>
+                    <tbody>@foreach (array_reverse($chart['days']) as $d)<tr><td>{{ $d['label'] }}</td><td class="is-numeric">{{ number_format($d['blocked']) }}</td><td class="is-numeric">{{ number_format($d['quarantined']) }}</td><td class="is-numeric">{{ number_format($d['deferred']) }}</td></tr>@endforeach</tbody>
+                </x-ui.table>
+            </details>
+        </figure>
+    @endif
+
+    @if ($threats !== [])
+        <h3 class="dd-emchart__title" style="margin-top:1.5rem;">Why mail was stopped</h3>
+        <ul class="dd-rank">
+            @foreach ($threats as $t)
+                <li><span class="dd-rank__label">{{ $t['label'] }}</span><span class="dd-rank__track"><span class="dd-rank__fill" style="width:{{ $t['pct'] }}%"></span></span><span class="dd-rank__value">{{ number_format($t['value']) }}</span></li>
+            @endforeach
+        </ul>
     @endif
     @if (! empty($email['domains']))
         <p class="ui-muted" style="font-size:var(--dd-text-sm);margin-top:1rem;">Protected domains: {{ collect($email['domains'])->pluck('name')->take(12)->implode(', ') }}{{ count($email['domains']) > 12 ? ' and '.(count($email['domains']) - 12).' more' : '' }}.</p>
