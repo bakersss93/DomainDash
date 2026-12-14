@@ -37,6 +37,22 @@ class SyncAndMappingTest extends BarracudaTestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'barracuda.sync.completed']);
     }
 
+    public function test_resync_keeps_product_row_ids_and_drops_products_the_api_no_longer_returns(): void
+    {
+        $acc = BarracudaAccount::create(['account_id' => '1001', 'name' => 'Acme', 'client_id' => $this->clientA->id]);
+        $gone = BarracudaProduct::create(['barracuda_account_id' => $acc->id, 'product' => 'OLD_PRODUCT', 'state' => 'Active']);
+        $this->fakeApi();
+
+        app(BarracudaSync::class)->run();
+        $first = BarracudaProduct::where('barracuda_account_id', $acc->id)->pluck('id', 'product')->all();
+        app(BarracudaSync::class)->run();
+        $second = BarracudaProduct::where('barracuda_account_id', $acc->id)->pluck('id', 'product')->all();
+
+        $this->assertArrayNotHasKey('OLD_PRODUCT', $first);
+        $this->assertSame($first, $second);            // upsert: ids are stable across syncs
+        $this->assertSame(1, count($second));
+    }
+
     public function test_one_failing_account_is_recorded_and_does_not_stop_the_others(): void
     {
         $this->account($this->clientA, '1001', 'Acme');

@@ -133,14 +133,20 @@ class BarracudaSync
     {
         $now = now();
         DB::transaction(function () use ($account, $products, $alerts, $reports, $now) {
-            BarracudaProduct::query()->where('barracuda_account_id', $account->id)->delete();
             $types = app(BarracudaProductTypes::class);
+            $rows = [];
             foreach ($products as $p) {
                 $types->discover((string) $p['product'], $p['category']);   // unknown code: row flagged New + admin notification
-                BarracudaProduct::query()->create([
+                $rows[$p['product']] = [
                     'barracuda_account_id' => $account->id, 'product' => $p['product'], 'category' => $p['category'], 'state' => $p['state'],
                     'is_trial' => $p['is_trial'], 'serial' => $p['serial'], 'last_updated' => $p['last_updated'], 'synced_at' => $now,
-                ]);
+                    'created_at' => $now, 'updated_at' => $now,
+                ];
+            }
+            // Upsert on (account, product) keeps row ids stable; products the API no longer returns are removed.
+            BarracudaProduct::query()->where('barracuda_account_id', $account->id)->whereNotIn('product', array_keys($rows))->delete();
+            if ($rows) {
+                BarracudaProduct::query()->upsert(array_values($rows), ['barracuda_account_id', 'product'], ['category', 'state', 'is_trial', 'serial', 'last_updated', 'synced_at', 'updated_at']);
             }
 
             BarracudaAlert::query()->where('barracuda_account_id', $account->id)->delete();
