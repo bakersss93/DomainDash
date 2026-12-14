@@ -69,8 +69,12 @@ class CustomerAccessTest extends BarracudaTestCase
         $this->account($this->clientB, '1002', 'Beta');
         $user = $this->customer($this->clientA);
 
-        $html = $this->actingAs($user)->get(route('barracuda.index'))->assertOk()->getContent();
-        foreach (['Alert for Acme', 'SN-1001', 'Value for Acme'] as $own) {
+        // Every tab of the page counts: overview, product areas and requests.
+        $html = '';
+        foreach (['overview', 'email', 'backup', 'other', 'requests'] as $tab) {
+            $html .= $this->actingAs($user)->get(route('barracuda.index', ['tab' => $tab]))->assertOk()->getContent();
+        }
+        foreach (['Alert for Acme', 'SN-1001', 'Emails scanned'] as $own) {
             $this->assertStringContainsString($own, $html);
         }
         foreach (['Alert for Beta', 'SN-1002', 'Value for Beta', '1002', 'Beta Co'] as $leak) {
@@ -165,7 +169,7 @@ class CustomerAccessTest extends BarracudaTestCase
     {
         $a = $this->account($this->clientA, '1001', 'Acme');
         $a->reports()->update(['widgets' => [['name' => 'Unrelated', 'data' => [1]]]]);
-        $this->actingAs($this->customer($this->clientA))->get(route('barracuda.index'))->assertOk()->assertSee('Email statistics are not available for this account');
+        $this->actingAs($this->customer($this->clientA))->get(route('barracuda.index', ['tab' => 'email']))->assertOk()->assertSee('Email statistics are not available for this account');
     }
 
     // ---- requests ----------------------------------------------------------------------------------------------
@@ -217,7 +221,7 @@ class CustomerAccessTest extends BarracudaTestCase
         $this->assertSame('4242', $r->halo_ticket_id);
         $this->assertSame($user->id, $r->user_id);
         $this->assertDatabaseHas('audit_logs', ['action' => 'barracuda.request.release']);
-        $this->actingAs($user)->get(route('barracuda.index'))->assertSee('Invoice');
+        $this->actingAs($user)->get(route('barracuda.index', ['tab' => 'requests']))->assertSee('Invoice');
     }
 
     public function test_a_request_for_another_clients_id_is_forbidden_and_creates_nothing(): void
@@ -266,7 +270,7 @@ class CustomerAccessTest extends BarracudaTestCase
 
         // The stored summary is the raw text (escaped once when displayed), not double-escaped.
         $this->assertStringContainsString('Release: Q&A <img', BarracudaRequest::first()->summary);
-        $this->actingAs($user)->get(route('barracuda.index'))->assertSee('Release: Q&A', true)->assertDontSee('&amp;amp;', false);
+        $this->actingAs($user)->get(route('barracuda.index', ['tab' => 'requests']))->assertSee('Release: Q&A', true)->assertDontSee('&amp;amp;', false);
     }
 
     public function test_allowblock_validates_choices_and_policy_needs_text(): void
