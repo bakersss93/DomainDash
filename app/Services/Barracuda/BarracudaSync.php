@@ -70,10 +70,15 @@ class BarracudaSync
 
         DB::transaction(function () use ($accounts, &$seen) {
             BarracudaAccount::query()->update(['listed' => false]);
+            $now = now();
+            $rows = [];
             foreach ($accounts as $a) {
                 $seen[] = $a['id'];
-                $row = BarracudaAccount::query()->firstOrNew(['account_id' => $a['id']]);
-                $row->fill(['name' => $a['name'], 'listed' => true])->save();
+                $rows[$a['id']] = ['account_id' => $a['id'], 'name' => $a['name'], 'listed' => true, 'created_at' => $now, 'updated_at' => $now];
+            }
+            // One statement per chunk; mapping columns (client_id etc.) are untouched because only name/listed are updated.
+            foreach (array_chunk(array_values($rows), 200) as $chunk) {
+                BarracudaAccount::query()->upsert($chunk, ['account_id'], ['name', 'listed', 'updated_at']);
             }
         });
 
@@ -190,9 +195,13 @@ class BarracudaSync
 
         DB::transaction(function () use ($accounts) {
             BarracudaEgdAccount::query()->update(['listed' => false]);
+            $now = now();
+            $rows = [];
             foreach ($accounts as $a) {
-                BarracudaEgdAccount::query()->firstOrNew(['account_id' => $a['id']])
-                    ->fill(['name' => $a['name'], 'region' => $a['region'], 'status' => $a['status'], 'listed' => true])->save();
+                $rows[$a['id']] = ['account_id' => $a['id'], 'name' => $a['name'], 'region' => $a['region'], 'status' => $a['status'], 'listed' => true, 'created_at' => $now, 'updated_at' => $now];
+            }
+            foreach (array_chunk(array_values($rows), 200) as $chunk) {
+                BarracudaEgdAccount::query()->upsert($chunk, ['account_id'], ['name', 'region', 'status', 'listed', 'updated_at']);
             }
         });
 

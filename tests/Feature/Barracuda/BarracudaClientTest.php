@@ -134,6 +134,24 @@ class BarracudaClientTest extends BarracudaTestCase
         }
     }
 
+    public function test_retry_after_header_is_read_and_capped(): void
+    {
+        $policy = (new class {
+            use \App\Services\Barracuda\RetriesTransientFailures;
+
+            public function get(): array
+            {
+                return $this->retryPolicy();
+            }
+        })->get();
+        $mk = fn (string $after) => new \Illuminate\Http\Client\RequestException(new \Illuminate\Http\Client\Response(new \GuzzleHttp\Psr7\Response(429, ['Retry-After' => $after])));
+
+        $this->assertSame(2000, ($policy['sleepMilliseconds'])(1, $mk('2')));
+        $this->assertSame(5000, ($policy['sleepMilliseconds'])(1, $mk('600')));
+        $this->assertSame(300, ($policy['sleepMilliseconds'])(1, $mk('soon')));
+        $this->assertSame(1200, ($policy['sleepMilliseconds'])(2, $mk('')));
+    }
+
     public function test_a_401_gets_one_fresh_token_and_a_retry(): void
     {
         $this->fakeApi([self::BASE.'/v1/product-state/*' => Http::sequence()->push([], 401)->push([['productName' => 'EGD', 'productCategory' => 'EmailProtection', 'productState' => 'Healthy']])]);
