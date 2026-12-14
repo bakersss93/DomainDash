@@ -17,6 +17,9 @@ return [
         // Never sleep inline longer than this. A longer Retry-After is thrown
         // to the caller (queued jobs release themselves for that long).
         'max_inline_sleep' => (int) env('INTEGRATIONS_MAX_INLINE_SLEEP', 30),
+        // Request-time SSRF guard for admin-configured hosts (Halo, IT Glue, SAML metadata): https only, public
+        // addresses only, connection pinned to the vetted IPs. Leave on; tests switch it off for faked hosts.
+        'guard_destinations' => (bool) env('INTEGRATIONS_GUARD_DESTINATIONS', true),
     ],
 
     'halo' => [

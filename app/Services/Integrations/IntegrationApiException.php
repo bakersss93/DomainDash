@@ -46,7 +46,7 @@ class IntegrationApiException extends \RuntimeException
             $provider,
             null,
             null,
-            true,
+            ! ($e->getPrevious() instanceof \App\Support\Security\UnsafeDestinationException),   // a refused destination is not transient
             null,
             $e,
         );
