@@ -54,4 +54,29 @@ class EmailChartTest extends TestCase
         $this->assertTrue($w['threats_exact']);
         $this->assertFalse(EmailChart::window(['daily' => $dir['daily'], 'threats' => $dir['threats']], 2)['threats_exact']);
     }
+
+    public function test_previous_window_and_delta(): void
+    {
+        $daily = [];
+        for ($i = 1; $i <= 14; $i++) {
+            $daily[sprintf('2026-12-%02d', $i)] = ['allowed' => $i <= 7 ? 10 : 20, 'blocked' => 1];
+        }
+        $dir = ['daily' => $daily];
+
+        $prev = EmailChart::previous($dir, 7);
+        $this->assertSame(70, $prev['actions']['allowed']);
+        $this->assertNull(EmailChart::previous($dir, 14));       // not enough history to compare
+        $this->assertSame(['pct' => 100.0, 'dir' => 'up'], EmailChart::delta(140, 70));
+        $this->assertNull(EmailChart::delta(5, 0));
+        $this->assertSame('flat', EmailChart::delta(5, 5)['dir']);
+    }
+
+    public function test_spark_points(): void
+    {
+        $this->assertSame('', EmailChart::sparkPoints([5]));
+        $pts = explode(' ', EmailChart::sparkPoints([0, 10, 5]));
+        $this->assertCount(3, $pts);
+        $this->assertStringStartsWith('0,', $pts[0]);
+        $this->assertSame([3, 0, 0], EmailChart::dailySeries(['a' => ['blocked' => 2, 'quarantined' => 1], 'b' => [], 'c' => ['x' => 0]], 'total'));
+    }
 }

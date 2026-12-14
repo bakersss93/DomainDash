@@ -110,4 +110,67 @@ final class EmailChart
 
         return $out;
     }
+
+    /** The window of the same length immediately before the current one, or null when the data does not reach that far back. */
+    public static function previous(array $dir, int $days): ?array
+    {
+        $all = (array) ($dir['daily'] ?? []);
+        if (count($all) < $days * 2) {
+            return null;
+        }
+        $prev = array_slice($all, -$days * 2, $days, true);
+
+        $actions = array_fill_keys(['allowed', 'blocked', 'quarantined', 'deferred'], 0);
+        $total = 0;
+        foreach ($prev as $counts) {
+            foreach ($counts as $a => $n) {
+                $actions[$a] = ($actions[$a] ?? 0) + (int) $n;
+                $total += (int) $n;
+            }
+        }
+
+        return ['total' => $total, 'actions' => $actions, 'daily' => $prev];
+    }
+
+    /** @return array{pct:?float,dir:string}|null  change versus the previous period; null when there is nothing to compare with */
+    public static function delta(float|int $current, float|int|null $previous): ?array
+    {
+        if ($previous === null || $previous <= 0) {
+            return null;
+        }
+        $pct = round(($current - $previous) / $previous * 100, 1);
+
+        return ['pct' => $pct, 'dir' => $pct > 0 ? 'up' : ($pct < 0 ? 'down' : 'flat')];
+    }
+
+    /** SVG polyline points for a sparkline inside a width x height box (empty string for fewer than two points). */
+    public static function sparkPoints(array $values, int $width = 96, int $height = 24): string
+    {
+        $values = array_values(array_map('floatval', $values));
+        $n = count($values);
+        if ($n < 2) {
+            return '';
+        }
+        $max = max($values);
+        $min = min($values);
+        $span = max(1e-9, $max - $min);
+        $pts = [];
+        foreach ($values as $i => $v) {
+            $pts[] = round($i / ($n - 1) * $width, 1).','.round(($height - 2) - ($v - $min) / $span * ($height - 4) + 1, 1);
+        }
+
+        return implode(' ', $pts);
+    }
+
+    /** One value per day for a sparkline: 'total', 'allowed', 'stopped' (blocked + quarantined), or an action name. */
+    public static function dailySeries(array $daily, string $kind): array
+    {
+        return array_values(array_map(function ($c) use ($kind) {
+            return match ($kind) {
+                'total' => array_sum(array_map('intval', $c)),
+                'stopped' => (int) ($c['blocked'] ?? 0) + (int) ($c['quarantined'] ?? 0),
+                default => (int) ($c[$kind] ?? 0),
+            };
+        }, $daily));
+    }
 }

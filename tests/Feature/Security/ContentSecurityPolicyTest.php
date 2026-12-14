@@ -61,7 +61,7 @@ class ContentSecurityPolicyTest extends TestCase
             if (preg_match('/\son(click|change|submit|input|load|error|keyup|keydown|focus|blur|mouse\w+)\s*=/i', $src)) {
                 $problems[] = "$name: inline event handler (use data-click / data-confirm, see resources/js/dd-csp-bindings.js)";
             }
-            if (preg_match('/<script(?![^>]*\bsrc=)(?![^>]*@nonce)[^>]*>/i', $src)) {
+            if (preg_match('/<script(?![^>]*\bsrc=)(?![^>]*@nonce)(?![^>]*application\/json)[^>]*>/i', $src)) {
                 $problems[] = "$name: inline <script> without @nonce";
             }
             if (! preg_match($scaffold, $name) && preg_match('/\sx-(data|on:|show|model|init|bind)\b/', $src)) {

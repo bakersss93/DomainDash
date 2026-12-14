@@ -4,6 +4,7 @@ import './dd-mapping-table';
 import './dd-settings';
 import './notification-centre';
 import './dd-csp-bindings';
+import './dd-charts';
 
 const trackedFetchHints = ['/sync', '/bulk-sync'];
 const trackedFormHints = ['/sync', '/bulk-sync'];
