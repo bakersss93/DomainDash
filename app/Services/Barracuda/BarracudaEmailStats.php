@@ -33,7 +33,7 @@ class BarracudaEmailStats
         if (BarracudaSettings::egdConfigured()) {
             $egd = self::egdAccountFor($client);
             if ($egd && $egd->last_success_at && $egd->last_error === null && is_array($egd->statistics)) {
-                return ['source' => self::SOURCE_EGD, 'egd' => $egd->statistics, 'widgets' => [], 'synced_at' => $egd->last_success_at, 'domains' => (array) $egd->domains];
+                return ['source' => self::SOURCE_EGD, 'egd' => EgdHistory::extend($egd, $egd->statistics), 'widgets' => [], 'synced_at' => $egd->last_success_at, 'domains' => (array) $egd->domains];
             }
         }
 

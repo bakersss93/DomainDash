@@ -9,7 +9,7 @@ namespace App\Services\Barracuda;
 final class EmailChart
 {
     public const SERIES = ['blocked', 'quarantined', 'deferred'];
-    public const RANGES = [7, 14, 30];
+    public const RANGES = [7, 14, 30, 60, 90];
 
     /** The requested range if it is offered and the data covers it, otherwise the longest offered range the data covers. */
     public static function range(mixed $requested, int $available): int
@@ -17,7 +17,7 @@ final class EmailChart
         $offered = array_values(array_filter(self::RANGES, fn (int $r) => $r <= max($available, self::RANGES[0])));
         $r = (int) $requested;
 
-        return in_array($r, $offered, true) ? $r : (int) end($offered);
+        return in_array($r, $offered, true) ? $r : (in_array(30, $offered, true) ? 30 : (int) end($offered));
     }
 
     /**
@@ -68,16 +68,17 @@ final class EmailChart
 
     /**
      * @param  array<string,array<string,int>>  $daily  day => action => count
-     * @return array{days:list<array{day:string,label:string,blocked:int,quarantined:int,deferred:int,total:int}>,max:int,ticks:list<int>}
+     * @return array{days:list<array{day:string,label:string,total:int}>,max:int,ticks:list<int>}
      */
-    public static function stacked(array $daily): array
+    public static function stacked(array $daily, ?array $series = null): array
     {
+        $series ??= self::SERIES;
         $days = [];
         $max = 0;
         foreach ($daily as $day => $actions) {
             $row = ['day' => (string) $day, 'label' => date('j M', (int) strtotime((string) $day))];
             $sum = 0;
-            foreach (self::SERIES as $s) {
+            foreach ($series as $s) {
                 $row[$s] = max(0, (int) ($actions[$s] ?? 0));
                 $sum += $row[$s];
             }

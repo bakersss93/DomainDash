@@ -117,7 +117,7 @@ function mount(fig) {
             row.append(sw, label, n);
             tip.append(row);
         }
-        if (d.allowed !== undefined) {
+        if (d.allowed !== undefined && !data.series.includes('allowed')) {
             const r = document.createElement('div');
             r.className = 'dd-tip__row dd-tip__muted';
             r.textContent = `Delivered ${d.allowed.toLocaleString()}`;

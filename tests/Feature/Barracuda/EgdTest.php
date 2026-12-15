@@ -144,6 +144,34 @@ class EgdTest extends BarracudaTestCase
         $this->assertNull(BarracudaEmailStats::egdAccountFor($this->clientB));
     }
 
+    public function test_daily_history_is_archived_and_extends_the_api_window_beyond_30_days(): void
+    {
+        $this->egd();
+        $acc = \App\Models\BarracudaEgdAccount::create(['account_id' => 'h1', 'name' => 'H', 'listed' => true]);
+        $old = date('Y-m-d', strtotime('-50 days'));
+        $recent = date('Y-m-d', strtotime('-1 day'));
+        // An earlier sync stored a day that has since dropped out of the API's 30-day window.
+        \App\Models\BarracudaEgdDaily::create(['barracuda_egd_account_id' => $acc->id, 'day' => $old, 'direction' => 'inbound', 'actions' => ['allowed' => 5, 'blocked' => 2], 'threats' => ['spam' => 2]]);
+
+        $stats = ['period' => '24h', 'count' => 30,
+            'inbound' => ['total' => 10, 'actions' => ['allowed' => 8, 'blocked' => 2], 'threats' => ['spam' => 2], 'daily' => [$recent => ['allowed' => 8, 'blocked' => 2]], 'threat_daily' => [$recent => ['spam' => 2]]],
+            'outbound' => ['total' => 4, 'actions' => ['allowed' => 4], 'threats' => [], 'daily' => [$recent => ['allowed' => 4]], 'threat_daily' => []]];
+        \App\Services\Barracuda\EgdHistory::record($acc, $stats);
+        \App\Services\Barracuda\EgdHistory::record($acc, $stats);   // idempotent: same day is updated, not duplicated
+
+        $this->assertSame(3, \App\Models\BarracudaEgdDaily::count());
+        $merged = \App\Services\Barracuda\EgdHistory::extend($acc, $stats);
+        $this->assertSame([$old, $recent], array_keys($merged['inbound']['daily']));
+        $this->assertSame(17, $merged['inbound']['total']);
+        $this->assertSame(4, $merged['outbound']['total']);
+        $this->assertSame(['spam' => 4], $merged['inbound']['threats']);
+        $this->assertSame(30, $merged['count']);
+        // Only the days we have are offered: 60/90 appear once history reaches them.
+        $this->assertSame(30, \App\Services\Barracuda\EmailChart::range(null, 30));
+        $this->assertSame(60, \App\Services\Barracuda\EmailChart::range('60', 75));
+        $this->assertSame(30, \App\Services\Barracuda\EmailChart::range('90', 45));
+    }
+
     public function test_an_api_failure_is_reported_but_does_not_throw(): void
     {
         $this->egd();

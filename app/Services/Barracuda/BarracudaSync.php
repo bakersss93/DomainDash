@@ -226,6 +226,7 @@ class BarracudaSync
                 $domains = $this->egd->domains($egd->account_id);
                 $stats = EgdStatistics::reduce($this->egd->statistics($egd->account_id, '24h', 30));
                 $egd->forceFill(['domains' => $domains, 'statistics' => $stats, 'last_success_at' => now(), 'last_error' => null])->save();
+                EgdHistory::record($egd, $stats);
             } catch (BarracudaException $e) {
                 $failed++;
                 $egd->forceFill(['last_error' => mb_substr($e->getMessage(), 0, 500)])->save();
