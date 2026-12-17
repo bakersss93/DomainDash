@@ -96,7 +96,7 @@ class LoginStepController extends Controller
         if ($step['route']['type'] === 'saml') {
             // Navigate (not redirect): the form-action policy covers every redirect after a form POST, and a SAML IdP can be
             // on any host (ADFS, Okta, sovereign Entra clouds). A plain navigation to our own login route is not restricted.
-            return response()->view('admin.services.handoff', ['url' => route('saml.login', $step['route']['connection']->uuid), 'label' => 'your identity provider']);
+            return response()->view('admin.services.handoff', ['url' => route('saml.login', $step['route']['connection']->uuid), 'label' => 'your identity provider'])->header('Cache-Control', 'no-store, private');
         }
 
         return redirect()->away($this->oidc->begin($request->session(), $email, $step['user']));

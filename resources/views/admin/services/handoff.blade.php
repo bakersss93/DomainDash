@@ -9,6 +9,6 @@
 <body style="font-family: system-ui, sans-serif; padding: 2rem;">
     {{-- A page's form-action CSP also covers the redirects after a form submission, so the sign-in URL is opened by navigation, not by a redirect. --}}
     <p>Opening {{ $label }}… If nothing happens, <a href="{{ $url }}" rel="noopener noreferrer">continue here</a>.</p>
-    <script @nonce>location.replace(@json($url));</script>
+    <script @nonce>location.replace({!! \Illuminate\Support\Js::from($url) !!});</script>
 </body>
 </html>
