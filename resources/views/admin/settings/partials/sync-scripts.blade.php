@@ -1,4 +1,4 @@
-<script>
+<script @nonce>
 
         // IP2WHOIS Modal
         function openIp2whoisModal() {
@@ -28,7 +28,7 @@
             const busy = sync && sync.active ? ' (refresh running: ' + sync.active.status + ')' : '';
             return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:13px;color:var(--text-muted);">
                 <span>${when}${busy}</span>
-                <button type="button" onclick="ddRefreshMirror('${url}', this)" style="padding:4px 12px;background:var(--surface-muted);border:1px solid var(--border-subtle);border-radius:6px;color:var(--text);cursor:pointer;">Refresh now</button>
+                <button type="button" data-click="ddRefreshMirror" data-args='["${url}","$el"]' style="padding:4px 12px;background:var(--surface-muted);border:1px solid var(--border-subtle);border-radius:6px;color:var(--text);cursor:pointer;">Refresh now</button>
             </div><div data-dd-runs></div>`;
         }
 
@@ -287,7 +287,7 @@
 
             let html = `
                 <div style="margin-bottom:16px;padding:12px;background:var(--surface-muted);border-radius:6px;display:grid;grid-template-columns:40px 1fr 1fr 140px 100px;gap:12px;align-items:center;font-weight:600;color:var(--dd-text-soft);font-size:13px;">
-                    <input type="checkbox" id="selectAllIp2whois" onchange="toggleAllIp2whois(this)" style="width:18px;height:18px;cursor:pointer;border-radius:4px;">
+                    <input type="checkbox" id="selectAllIp2whois" data-change="toggleAllIp2whois" data-args='["$el"]' style="width:18px;height:18px;cursor:pointer;border-radius:4px;">
                     <div>Name</div>
                     <div>Client</div>
                     <div>Last synced</div>

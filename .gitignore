@@ -22,3 +22,7 @@ yarn-error.log
 /.vscode
 /.zed
 Jargon-Charcoal-v2-rectangle.png
+# Local agent tooling state
+/.claude-flow/
+/.swarm/
+/.ruvector

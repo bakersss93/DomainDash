@@ -9,6 +9,7 @@ use App\Models\Client;
 use App\Models\SyncRun;
 use App\Services\AuditLogger;
 use App\Services\Barracuda\BarracudaBilling;
+use App\Services\Barracuda\BarracudaTabs;
 use App\Services\Barracuda\BarracudaOverview;
 use App\Services\Barracuda\BarracudaSettings;
 use App\Services\Sync\SyncDispatcher;
@@ -50,10 +51,14 @@ class BarracudaController extends Controller
 
         $canBilling = $request->user()->can('barracuda.billing');
         $data = BarracudaOverview::client($client, (string) $request->query('severity', ''), (string) $request->query('range', '30d'));
+        $tabs = BarracudaTabs::available($data, ['billing' => $canBilling, 'requests' => true]);
 
         return view('admin.barracuda.show', [
             'client' => $client,
             'data' => $data,
+            'tabs' => $tabs,
+            'tab' => BarracudaTabs::current($request->query('tab'), $tabs),
+            'backupTotals' => \App\Services\Barracuda\BackupTotals::forAccount($account),
             'canBilling' => $canBilling,
             'billingRows' => $canBilling ? BarracudaBilling::rowsFor($client) : [],
             'haloProblem' => $canBilling ? BarracudaBilling::haloProblem($client) : null,

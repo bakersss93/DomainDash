@@ -2,6 +2,8 @@
 
 namespace App\Services\Integrations;
 
+use App\Support\Security\OutboundGuard;
+use App\Support\Security\UnsafeDestinationException;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -28,6 +30,11 @@ class IntegrationHttp
         $request = Http::connectTimeout((int) config('integrations.http.connect_timeout', 5))
             ->timeout((int) config('integrations.http.timeout', 30))
             ->withoutRedirecting();
+
+        // Request-time SSRF guard: public addresses only, connection pinned to the vetted IPs (see OutboundGuard).
+        if (OutboundGuard::enabled()) {
+            $request = $request->withMiddleware(OutboundGuard::middleware());
+        }
 
         if ($baseUrl !== '') {
             $request = $request->baseUrl($baseUrl);
@@ -57,7 +64,8 @@ class IntegrationHttp
                 $response = $call();
             } catch (ConnectionException $e) {
                 $error = IntegrationApiException::fromConnection($provider, $method, $url, $e);
-                if ($attempt >= $maxAttempts) {
+                // A refused destination will not get better by waiting.
+                if ($e->getPrevious() instanceof UnsafeDestinationException || $attempt >= $maxAttempts) {
                     throw $error;
                 }
                 self::pause($attempt, null);

@@ -118,7 +118,7 @@
                                 @csrf
                                 @method('PUT')
                                 <input type="hidden" name="is_common" value="0">
-                                <input type="checkbox" name="is_common" value="1" onchange="this.form.submit()" {{ $pricing->is_common ? 'checked' : '' }}>
+                                <input type="checkbox" name="is_common" value="1" data-autosubmit {{ $pricing->is_common ? 'checked' : '' }}>
                             </form>
                             @else
                             <span>{{ $pricing->is_common ? 'Yes' : 'No' }}</span>
@@ -137,7 +137,7 @@
     </div>
 </div>
 
-<script>
+<script @nonce>
 (function () {
     const searchInput = document.getElementById('pricing-search');
     const onSaleCheckbox = document.getElementById('filter-on-sale');

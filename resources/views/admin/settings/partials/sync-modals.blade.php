@@ -3,7 +3,7 @@
         <div style="background:var(--surface-elevated);border:1px solid var(--border-subtle);border-radius:14px;max-width:1200px;width:90%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;">
             <div style="padding:20px 24px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
                 <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text);display:flex;align-items:center;gap:8px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Sync domains to HaloPSA</h2>
-                <button onclick="closeHaloSyncModal()" style="background:none;border:none;color:var(--dd-text-soft);font-size:24px;cursor:pointer;padding:0;line-height:1;">&times;</button>
+                <button data-click="closeHaloSyncModal" style="background:none;border:none;color:var(--dd-text-soft);font-size:24px;cursor:pointer;padding:0;line-height:1;">&times;</button>
             </div>
             <div style="padding:24px;overflow-y:auto;flex:1;">
                 @include('admin.sync._worker-banner')
@@ -11,11 +11,11 @@
                     <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
                         <h3 style="font-size:16px;font-weight:600;color:var(--text);margin:0;">Domain Assets</h3>
                         <div style="display:flex;gap:8px;">
-                            <button onclick="loadHaloDomains()" class="btn-accent" style="padding:8px 16px;font-size:14px;">
+                            <button data-click="loadHaloDomains" class="btn-accent" style="padding:8px 16px;font-size:14px;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                 Refresh List
                             </button>
-                            <button onclick="syncHaloDomains()" class="btn-accent" style="padding:8px 16px;font-size:14px;">
+                            <button data-click="syncHaloDomains" class="btn-accent" style="padding:8px 16px;font-size:14px;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                                 Sync Selected
                             </button>
@@ -28,7 +28,7 @@
                         </div>
                     </div>
                     <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:12px;">
-                        <button onclick="closeHaloSyncModal()" style="padding:10px 20px;background:var(--dd-status-danger-bg);border:1px solid color-mix(in srgb, var(--dd-danger) 35%, transparent);border-radius:10px;color:var(--dd-danger);cursor:pointer;">
+                        <button data-click="closeHaloSyncModal" style="padding:10px 20px;background:var(--dd-status-danger-bg);border:1px solid color-mix(in srgb, var(--dd-danger) 35%, transparent);border-radius:10px;color:var(--dd-danger);cursor:pointer;">
                             Cancel
                         </button>
                     </div>
@@ -60,7 +60,7 @@
                 </div>
             </div>
             <div style="padding:0 22px 18px;display:flex;justify-content:flex-end;">
-                <button onclick="closeSyncResultModal()" class="btn-accent" style="padding:9px 22px;">Done</button>
+                <button data-click="closeSyncResultModal" class="btn-accent" style="padding:9px 22px;">Done</button>
             </div>
         </div>
     </div>
@@ -70,7 +70,7 @@
         <div style="background:var(--surface-elevated);border:1px solid var(--border-subtle);border-radius:14px;max-width:1200px;width:90%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;">
             <div style="padding:20px 24px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
                 <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text);display:flex;align-items:center;gap:8px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Sync domains to IT Glue</h2>
-                <button onclick="closeItGlueSyncModal()" style="background:none;border:none;color:var(--dd-text-soft);font-size:24px;cursor:pointer;padding:0;line-height:1;">&times;</button>
+                <button data-click="closeItGlueSyncModal" style="background:none;border:none;color:var(--dd-text-soft);font-size:24px;cursor:pointer;padding:0;line-height:1;">&times;</button>
             </div>
             <div style="padding:24px;overflow-y:auto;flex:1;">
                 @include('admin.sync._worker-banner')
@@ -78,11 +78,11 @@
                     <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
                         <h3 style="font-size:16px;font-weight:600;color:var(--text);margin:0;">Configuration Items</h3>
                         <div style="display:flex;gap:8px;">
-                            <button onclick="loadItGlueConfigs()" class="btn-accent" style="padding:8px 16px;font-size:14px;">
+                            <button data-click="loadItGlueConfigs" class="btn-accent" style="padding:8px 16px;font-size:14px;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                 Refresh List
                             </button>
-                            <button onclick="syncItGlueConfigs()" class="btn-accent" style="padding:8px 16px;font-size:14px;">
+                            <button data-click="syncItGlueConfigs" class="btn-accent" style="padding:8px 16px;font-size:14px;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                                 Sync Selected
                             </button>
@@ -95,7 +95,7 @@
                         </div>
                     </div>
                     <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:12px;">
-                        <button onclick="closeItGlueSyncModal()" style="padding:10px 20px;background:var(--dd-status-danger-bg);border:1px solid color-mix(in srgb, var(--dd-danger) 35%, transparent);border-radius:10px;color:var(--dd-danger);cursor:pointer;">
+                        <button data-click="closeItGlueSyncModal" style="padding:10px 20px;background:var(--dd-status-danger-bg);border:1px solid color-mix(in srgb, var(--dd-danger) 35%, transparent);border-radius:10px;color:var(--dd-danger);cursor:pointer;">
                             Cancel
                         </button>
                     </div>
@@ -109,18 +109,18 @@
         <div style="background:var(--dd-surface);border:1px solid var(--dd-border);border-radius:14px;max-width:1200px;width:90%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;">
             <div style="padding:20px 24px;border-bottom:1px solid var(--dd-border);display:flex;justify-content:space-between;align-items:center;">
                 <h2 id="assetSyncTitle" style="font-size:20px;font-weight:700;margin:0;color:var(--dd-text);">Sync assets</h2>
-                <button type="button" onclick="closeAssetSyncModal()" aria-label="Close" style="background:none;border:none;color:var(--dd-text-soft);font-size:24px;cursor:pointer;padding:0;line-height:1;">&times;</button>
+                <button type="button" data-click="closeAssetSyncModal" aria-label="Close" style="background:none;border:none;color:var(--dd-text-soft);font-size:24px;cursor:pointer;padding:0;line-height:1;">&times;</button>
             </div>
             <div style="padding:24px;overflow-y:auto;flex:1;">
                 @include('admin.sync._worker-banner')
                 <div style="margin-bottom:16px;display:flex;justify-content:flex-end;gap:8px;">
-                    <button type="button" onclick="loadAssetList()" class="btn-accent" style="padding:8px 16px;font-size:14px;">Refresh List</button>
-                    <button type="button" onclick="syncAssetSelected()" class="btn-accent" style="padding:8px 16px;font-size:14px;">Sync Selected</button>
+                    <button type="button" data-click="loadAssetList" class="btn-accent" style="padding:8px 16px;font-size:14px;">Refresh List</button>
+                    <button type="button" data-click="syncAssetSelected" class="btn-accent" style="padding:8px 16px;font-size:14px;">Sync Selected</button>
                 </div>
                 <div id="assetSyncRunPanel" aria-live="polite"></div>
                 <div id="assetSyncList" style="background:var(--dd-surface-soft);border:1px solid var(--dd-border);border-radius:10px;padding:16px;"></div>
                 <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:12px;">
-                    <button type="button" onclick="closeAssetSyncModal()" class="ui-btn ui-btn--ghost">Close</button>
+                    <button type="button" data-click="closeAssetSyncModal" class="ui-btn ui-btn--ghost">Close</button>
                 </div>
             </div>
         </div>
@@ -131,14 +131,14 @@
         <div style="background:var(--surface-elevated);border:1px solid var(--border-subtle);border-radius:14px;max-width:900px;width:90%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;">
             <div style="padding:20px 24px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
                 <h2 style="font-size:20px;font-weight:700;margin:0;color:var(--text);display:flex;align-items:center;gap:8px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Sync WHOIS (IP2WHOIS)</h2>
-                <button onclick="closeIp2whoisModal()" style="background:none;border:none;color:var(--dd-text-soft);font-size:24px;cursor:pointer;padding:0;line-height:1;">&times;</button>
+                <button data-click="closeIp2whoisModal" style="background:none;border:none;color:var(--dd-text-soft);font-size:24px;cursor:pointer;padding:0;line-height:1;">&times;</button>
             </div>
             <div style="padding:24px;overflow-y:auto;flex:1;">
                 <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
                     <h3 style="font-size:16px;font-weight:600;color:var(--text);margin:0;">Domains</h3>
                     <div style="display:flex;gap:8px;">
-                        <button onclick="loadIp2whoisDomains()" class="btn-accent" style="padding:8px 16px;font-size:14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Refresh List</button>
-                        <button onclick="syncIp2whoisDomains()" class="btn-accent" style="padding:8px 16px;font-size:14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Sync Selected</button>
+                        <button data-click="loadIp2whoisDomains" class="btn-accent" style="padding:8px 16px;font-size:14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Refresh List</button>
+                        <button data-click="syncIp2whoisDomains" class="btn-accent" style="padding:8px 16px;font-size:14px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Sync Selected</button>
                     </div>
                 </div>
                 <div id="ip2whoisDomainList" style="background:var(--surface-muted);border:1px solid var(--border-subtle);border-radius:10px;padding:16px;">

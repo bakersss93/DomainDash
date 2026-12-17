@@ -363,7 +363,7 @@
     }
 </style>
 
-<script>
+<script @nonce>
 document.addEventListener('DOMContentLoaded', function () {
     var hostingSyncForm = document.querySelector('.dd-services-sync');
     var hostingSyncOverlay = document.getElementById('hosting-sync-loading-overlay');

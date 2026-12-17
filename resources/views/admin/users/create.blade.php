@@ -98,7 +98,7 @@
 
                     <div class="dd-account-actions" style="justify-content:flex-start;">
                         <button type="submit" class="btn-accent">Save user</button>
-                        <button type="button" class="dd-account-secondary" onclick="window.location.href='{{ route('admin.users') }}'">Cancel</button>
+                        <button type="button" class="dd-account-secondary" data-click="ddGo" data-args='["{{ route('admin.users') }}"]'>Cancel</button>
                     </div>
                 </form>
 
@@ -141,7 +141,7 @@
         </div>
     </div>
 
-    <script>
+    <script @nonce>
         (function () {
             const picker = document.getElementById('clientPicker');
             const toggle = document.getElementById('clientPickerToggle');

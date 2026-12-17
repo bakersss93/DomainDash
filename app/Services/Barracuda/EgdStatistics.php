@@ -25,11 +25,12 @@ final class EgdStatistics
         ];
     }
 
-    /** @return array{total:int,actions:array<string,int>,threats:array<string,int>,daily:array<string,array<string,int>>} */
+    /** @return array{total:int,actions:array<string,int>,threats:array<string,int>,daily:array<string,array<string,int>>,threat_daily:array<string,array<string,int>>} */
     private static function direction(array $series): array
     {
         $actions = array_fill_keys(self::ACTIONS, 0);
         $threats = [];
+        $threatDaily = [];
         $daily = [];
         $total = 0;
 
@@ -56,14 +57,16 @@ final class EgdStatistics
                 $actions[$action] = ($actions[$action] ?? 0) + $n;
                 if (in_array($action, ['blocked', 'quarantined'], true) && $threat !== 'none') {
                     $threats[$threat] = ($threats[$threat] ?? 0) + $n;
+                    $threatDaily[$day][$threat] = ($threatDaily[$day][$threat] ?? 0) + $n;
                 }
                 $daily[$day][$action] = ($daily[$day][$action] ?? 0) + $n;
             }
         }
 
         ksort($daily);
+        ksort($threatDaily);
         arsort($threats);
 
-        return ['total' => $total, 'actions' => $actions, 'threats' => $threats, 'daily' => $daily];
+        return ['total' => $total, 'actions' => $actions, 'threats' => $threats, 'daily' => $daily, 'threat_daily' => $threatDaily];
     }
 }

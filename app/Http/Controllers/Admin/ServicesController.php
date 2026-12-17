@@ -351,8 +351,8 @@ class ServicesController extends Controller
             // Extract the URL from the response
             $url = $result['url'] ?? $result['loginUrl'] ?? null;
 
-            if (!empty($url)) {
-                return redirect()->away($url);
+            if (is_string($url) && preg_match('#^https://[^\s]+$#i', $url)) {
+                return response()->view('admin.services.handoff', ['url' => $url, 'label' => 'cPanel'])->header('Cache-Control', 'no-store, private');
             }
 
             $errorMsg = $result['errorMessage'] ?? 'Unable to get cPanel login URL from Synergy.';

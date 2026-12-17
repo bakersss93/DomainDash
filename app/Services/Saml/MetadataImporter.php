@@ -66,6 +66,7 @@ class MetadataImporter
         try {
             $res = Http::timeout((int) config('saml.metadata_timeout', 10))
                 ->withOptions(['allow_redirects' => false])
+                ->withMiddleware(\App\Support\Security\OutboundGuard::middleware())
                 ->accept('application/xml,text/xml')
                 ->get($url);
         } catch (Throwable $e) {

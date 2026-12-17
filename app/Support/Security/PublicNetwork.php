@@ -31,22 +31,57 @@ class PublicNetwork
 
     public static function isPublic(string $ip): bool
     {
-        // IPv4-mapped IPv6 (::ffff:10.0.0.1) is judged by the embedded IPv4 address.
-        if (preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $m)) {
-            $ip = $m[1];
-        }
-
-        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        $bin = @inet_pton($ip);
+        if ($bin === false) {
             return false;
         }
 
-        // CGNAT 100.64.0.0/10 and IPv6 link-local are not covered by the PHP flags on every version.
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            $long = ip2long($ip);
+        if (strlen($bin) === 16) {
+            // IPv6 forms that carry an IPv4 address are judged by that address, whichever way they are written:
+            // ::ffff:a.b.c.d / ::ffff:7f00:1 (mapped), ::a.b.c.d (compatible), 64:ff9b::/96 (NAT64), 2002::/16 (6to4), ::ffff:0:a.b.c.d (SIIT).
+            $zeros10 = substr($bin, 0, 10) === str_repeat("\0", 10);
+            if ($zeros10 && substr($bin, 10, 2) === "\xff\xff") {
+                return self::isPublic(inet_ntop(substr($bin, 12, 4)));
+            }
+            if (substr($bin, 0, 12) === str_repeat("\0", 12)) {
+                return $bin === str_repeat("\0", 16) || $bin === str_repeat("\0", 15)."\1" ? false : self::isPublic(inet_ntop(substr($bin, 12, 4)));
+            }
+            if (substr($bin, 0, 12) === "\x00\x64\xff\x9b".str_repeat("\0", 8)) {
+                return self::isPublic(inet_ntop(substr($bin, 12, 4)));
+            }
+            if (substr($bin, 0, 2) === "\x20\x02") {
+                return self::isPublic(inet_ntop(substr($bin, 2, 4)));
+            }
+            if (substr($bin, 0, 8) === str_repeat("\0", 8) && substr($bin, 8, 4) === "\xff\xff\x00\x00") {
+                return self::isPublic(inet_ntop(substr($bin, 12, 4)));
+            }
+            $first = ord($bin[0]);
+            $second = ord($bin[1]);
+            // multicast ff00::/8, link-local fe80::/10, deprecated site-local fec0::/10, unique-local fc00::/7 (PHP flags cover fc00::/7 too; kept explicit)
+            if ($first === 0xff || ($first === 0xfe && ($second & 0xc0) >= 0x80) || ($first & 0xfe) === 0xfc) {
+                return false;
+            }
+            // documentation 2001:db8::/32
+            if (substr($bin, 0, 4) === "\x20\x01\x0d\xb8") {
+                return false;
+            }
 
-            return ! (($long & 0xFFC00000) === ip2long('100.64.0.0'));
+            return (bool) filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
         }
 
-        return ! str_starts_with(strtolower($ip), 'fe80:');
+        // IPv4: private and reserved per PHP, plus the ranges its flags miss.
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return false;
+        }
+        $long = ip2long($ip);
+        foreach (['100.64.0.0/10', '192.0.0.0/24', '192.0.2.0/24', '198.18.0.0/15', '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/3'] as $cidr) {
+            [$net, $bits] = explode('/', $cidr);
+            $mask = -1 << (32 - (int) $bits);
+            if (($long & $mask) === (ip2long($net) & $mask)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

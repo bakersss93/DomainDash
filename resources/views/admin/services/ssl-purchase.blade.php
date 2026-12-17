@@ -82,13 +82,13 @@
             </p>
         </div>
 
-        <button onclick="purchaseSSL()" class="btn-accent" style="padding: 12px 32px; font-size: 16px;">
+        <button data-click="purchaseSSL" class="btn-accent" style="padding: 12px 32px; font-size: 16px;">
             Purchase SSL Certificate
         </button>
     </div>
 </div>
 
-<script>
+<script @nonce>
 function purchaseSSL() {
     const productId = document.getElementById('product-id').value;
     const domain = document.getElementById('domain').value.trim();

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<script>
+<script @nonce>
     // Names/references come from external systems (IT Glue, HaloPSA): always escape before innerHTML.
     window.ddEscHtml = function (value) {
         return String(value ?? '').replace(/[&<>"']/g, function (c) {
@@ -159,7 +159,7 @@
                         </div>
                         <div id="halo-ri-msg" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;min-height:1em;"></div>
                     </div>
-                    <script>
+                    <script @nonce>
                     (function () {
                         var box = document.getElementById('halo-ri-box');
                         if (!box) { return; }
@@ -341,7 +341,7 @@
                                 Sync domains to ITGlue with DNS records from Synergy
                             </p>
                             <button type="button"
-                                    onclick="syncToItglue({{ $client->id }})"
+                                    data-click="syncToItglue" data-args='[{{ $client->id }}]'
                                     class="btn-accent"
                                     style="padding:6px 12px;font-size:13px;">
                                 Sync Domains to ITGlue
@@ -371,7 +371,7 @@
                                     Update HaloPSA asset notes with DNS records ({{ $domainsWithAssets }} domain{{ $domainsWithAssets !== 1 ? 's' : '' }})
                                 </p>
                                 <button type="button"
-                                        onclick="syncDnsToHalo({{ $client->id }})"
+                                        data-click="syncDnsToHalo" data-args='[{{ $client->id }}]'
                                         class="btn-accent"
                                         style="padding:6px 12px;font-size:13px;">
                                     Sync DNS to HaloPSA
@@ -609,7 +609,7 @@
     </div>
 
     {{-- Inline JS for ITGlue picker and form --}}
-    <script>
+    <script @nonce>
         console.log('Client form loaded');
         
         (function () {

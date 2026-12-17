@@ -82,7 +82,7 @@
     </x-slot:footer>
 </x-ui.modal>
 
-<script>
+<script @nonce>
 (function () {
     var form = document.getElementById('vr-form'), input = document.getElementById('vr-confirm'), submit = document.getElementById('vr-submit');
     if (!form) { return; }

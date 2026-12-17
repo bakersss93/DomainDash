@@ -134,6 +134,24 @@ class BarracudaClientTest extends BarracudaTestCase
         }
     }
 
+    public function test_retry_after_header_is_read_and_capped(): void
+    {
+        $policy = (new class {
+            use \App\Services\Barracuda\RetriesTransientFailures;
+
+            public function get(): array
+            {
+                return $this->retryPolicy();
+            }
+        })->get();
+        $mk = fn (string $after) => new \Illuminate\Http\Client\RequestException(new \Illuminate\Http\Client\Response(new \GuzzleHttp\Psr7\Response(429, ['Retry-After' => $after])));
+
+        $this->assertSame(2000, ($policy['sleepMilliseconds'])(1, $mk('2')));
+        $this->assertSame(5000, ($policy['sleepMilliseconds'])(1, $mk('600')));
+        $this->assertSame(300, ($policy['sleepMilliseconds'])(1, $mk('soon')));
+        $this->assertSame(1200, ($policy['sleepMilliseconds'])(2, $mk('')));
+    }
+
     public function test_a_401_gets_one_fresh_token_and_a_retry(): void
     {
         $this->fakeApi([self::BASE.'/v1/product-state/*' => Http::sequence()->push([], 401)->push([['productName' => 'EGD', 'productCategory' => 'EmailProtection', 'productState' => 'Healthy']])]);
@@ -141,5 +159,33 @@ class BarracudaClientTest extends BarracudaTestCase
         $this->assertCount(1, app(BarracudaClient::class)->productState('1001'));
         $tokenCalls = collect(Http::recorded())->filter(fn ($p) => str_contains($p[0]->url(), 'authorization/token'))->count();
         $this->assertSame(2, $tokenCalls);
+    }
+
+    public function test_transient_throttle_is_retried_then_succeeds(): void
+    {
+        Http::fake([
+            '*/authorization/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
+            '*/accounts/*' => Http::sequence()->push(['code' => 'rate'], 429)->push(['code' => 'oops'], 503)->push(['accounts' => []], 200),
+            '*' => Http::response(['accounts' => []], 200),
+        ]);
+
+        $this->assertIsArray(app(BarracudaClient::class)->childAccounts());
+        Http::assertSentCount(4);   // token + 429 + 503 + 200
+    }
+
+    public function test_client_error_is_not_retried(): void
+    {
+        Http::fake([
+            '*/authorization/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
+            '*' => Http::response(['code' => 'bad'], 400),
+        ]);
+
+        try {
+            app(BarracudaClient::class)->childAccounts();
+            $this->fail('A 400 should throw.');
+        } catch (BarracudaException $e) {
+            $this->assertSame('api_error', $e->reason);
+        }
+        Http::assertSentCount(2);   // token + one data call, no retries
     }
 }

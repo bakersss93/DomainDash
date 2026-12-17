@@ -37,7 +37,7 @@ class ActionTilesTest extends TestCase
         $this->assertStringContainsString('<form method="POST" action="/renew"', $form);
         $this->assertStringContainsString('target="_blank"', $form);
         $this->assertStringContainsString('name="_token"', $form);
-        $this->assertStringContainsString('onsubmit="return confirm(', $form);
+        $this->assertStringContainsString('data-confirm="', $form);
     }
 
     public function test_tile_danger_and_disabled_variants(): void

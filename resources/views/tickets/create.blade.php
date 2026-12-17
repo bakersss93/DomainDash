@@ -100,7 +100,7 @@
     @endif
 </div>
 
-<script>
+<script @nonce>
     document.addEventListener('DOMContentLoaded', function () {
         const clientSelect = document.getElementById('client_id');
         const referenceTypeSelect = document.getElementById('reference_type');

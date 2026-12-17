@@ -22,6 +22,8 @@ use Throwable;
  */
 class EgdClient
 {
+    use RetriesTransientFailures;
+
     public const SCOPE = 'ess:account:read';
     private const MAX_PAGES = 50;
     private const PAGE_SIZE = 100;
@@ -119,7 +121,7 @@ class EgdClient
 
         try {
             $response = Http::withHeaders(['User-Agent' => BarracudaClient::userAgent()])->withToken($token)->withoutRedirecting()
-                ->connectTimeout(10)->timeout(30)->acceptJson()->get($base.$path, $query);
+                ->connectTimeout(10)->timeout(30)->retry(...$this->retryPolicy())->acceptJson()->get($base.$path, $query);
         } catch (Throwable $e) {
             throw new BarracudaException('The Email Gateway Defense API could not be reached ('.class_basename($e).').', 'unreachable');
         }
@@ -187,7 +189,7 @@ class EgdClient
 
         try {
             $response = Http::asForm()->withBasicAuth($id, $secret)->withHeaders(['User-Agent' => BarracudaClient::userAgent()])->withoutRedirecting()
-                ->connectTimeout(10)->timeout(15)->acceptJson()
+                ->connectTimeout(10)->timeout(15)->retry(...$this->retryPolicy())->acceptJson()
                 ->post($url, ['grant_type' => 'client_credentials', 'scope' => self::SCOPE]);
         } catch (Throwable $ex) {
             throw new BarracudaException('Barracuda Token Service could not be reached ('.class_basename($ex).').', 'token_unreachable');

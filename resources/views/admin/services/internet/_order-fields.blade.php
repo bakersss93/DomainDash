@@ -270,7 +270,7 @@
     <textarea id="f-notes" name="notes" class="dd-input" style="width:100%;min-height:80px;resize:vertical;" placeholder="Optional internal notes or your own customer reference (not sent to Vocus)" maxlength="500">{{ old('notes') }}</textarea>
 </div>
 
-<script>
+<script @nonce>
 (function () {
     var scope = document.getElementById('f-scope');
     var hiddenScope = document.getElementById('f-scope-hidden');

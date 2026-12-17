@@ -37,6 +37,52 @@ class SyncAndMappingTest extends BarracudaTestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'barracuda.sync.completed']);
     }
 
+    public function test_resync_keeps_product_row_ids_and_drops_products_the_api_no_longer_returns(): void
+    {
+        $acc = BarracudaAccount::create(['account_id' => '1001', 'name' => 'Acme', 'client_id' => $this->clientA->id]);
+        $gone = BarracudaProduct::create(['barracuda_account_id' => $acc->id, 'product' => 'OLD_PRODUCT', 'state' => 'Active']);
+        $this->fakeApi();
+
+        app(BarracudaSync::class)->run();
+        $first = BarracudaProduct::where('barracuda_account_id', $acc->id)->pluck('id', 'product')->all();
+        app(BarracudaSync::class)->run();
+        $second = BarracudaProduct::where('barracuda_account_id', $acc->id)->pluck('id', 'product')->all();
+
+        $this->assertArrayNotHasKey('OLD_PRODUCT', $first);
+        $this->assertSame($first, $second);            // upsert: ids are stable across syncs
+        $this->assertSame(1, count($second));
+    }
+
+    public function test_backup_totals_are_stored_per_range_and_a_failed_extra_range_keeps_the_old_figures(): void
+    {
+        $this->account($this->clientA, '1001', 'Acme');
+        $widgets = fn (int $n) => ['widgetsData' => [['widgetName' => 'Backups by source', 'data' => [['source' => 'exchange', 'count' => $n]]], ['widgetName' => 'Data size backed up', 'data' => [['count' => 100 * $n]]]]];
+        $this->fakeApi([
+            self::BASE.'/v1/reports/report-data*relativeDateRange=LAST_7_DAYS*' => Http::response($widgets(7)),
+            self::BASE.'/v1/reports/report-data*relativeDateRange=LAST_90_DAYS*' => Http::response($widgets(90)),
+            self::BASE.'/v1/reports/report-data*' => Http::response($widgets(30)),
+        ]);
+
+        app(BarracudaSync::class)->run();
+        $a = BarracudaAccount::where('account_id', '1001')->first();
+        $totals = \App\Services\Barracuda\BackupTotals::forAccount($a);
+        $this->assertSame([7, 30, 90], array_keys($totals));
+        $this->assertSame(['Email (Exchange)' => 90], $totals[90]['sources']);
+        $this->assertSame(3000, $totals[30]['size']);
+
+        // 90 day window now fails: the old figure stays and the account still counts as synced.
+        $this->fakeApi([
+            self::BASE.'/v1/reports/report-data*relativeDateRange=LAST_90_DAYS*' => Http::response(['code' => 'x'], 500),
+            self::BASE.'/v1/reports/report-data*relativeDateRange=LAST_7_DAYS*' => Http::response($widgets(7)),
+            self::BASE.'/v1/reports/report-data*' => Http::response($widgets(31)),
+        ]);
+        $stats = app(BarracudaSync::class)->run();
+        $this->assertSame(1, $stats['ok']);
+        $totals = \App\Services\Barracuda\BackupTotals::forAccount($a);
+        $this->assertSame(90, $totals[90]['total']);
+        $this->assertSame(31, $totals[30]['total']);
+    }
+
     public function test_one_failing_account_is_recorded_and_does_not_stop_the_others(): void
     {
         $this->account($this->clientA, '1001', 'Acme');

@@ -105,7 +105,7 @@
     </div>
 </div>
 
-<script>
+<script @nonce>
     document.addEventListener('DOMContentLoaded', function () {
         const loadingOverlay = document.getElementById('ticket-loading-overlay');
         const loadingText = document.getElementById('ticket-loading-text');

@@ -18,7 +18,7 @@
             <button type="button" class="ui-btn ui-btn--secondary" id="ddIdleDismiss">Dismiss</button>
         </div>
     </div>
-    <script>
+    <script @nonce>
         (function () {
             const box = document.getElementById('ddIdleWarning');
             if (!box || !window.fetch) return;

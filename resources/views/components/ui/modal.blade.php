@@ -16,7 +16,7 @@
             </button>
         </div>
 
-        <div>{{ $slot }}</div>
+        <div class="ui-modal__body">{{ $slot }}</div>
 
         @isset($footer)
             <div class="ui-modal__footer">{{ $footer }}</div>

@@ -22,6 +22,14 @@ use Throwable;
  */
 class PartnerGraphClient
 {
+    use \App\Services\Barracuda\RetriesTransientFailures;
+
+    /** Graph sends Retry-After in the tens of seconds when throttling; these calls run in queued jobs, so wait up to 20 s inline. */
+    protected function retryAfterCapMs(): int
+    {
+        return 20000;
+    }
+
     public const LOGIN_HOST = 'login.microsoftonline.com';
     public const GRAPH_HOST = 'graph.microsoft.com';
     private const GRAPH = 'https://graph.microsoft.com/v1.0';
@@ -237,7 +245,7 @@ class PartnerGraphClient
         $token = $this->token();
 
         try {
-            $response = Http::withToken($token)->withoutRedirecting()->timeout(30)->acceptJson()->get($url);
+            $response = Http::withToken($token)->withoutRedirecting()->timeout(30)->retry(...$this->retryPolicy())->acceptJson()->get($url);
         } catch (Throwable $e) {
             throw new PartnerGraphException('Microsoft Graph could not be reached ('.class_basename($e).').', 'unreachable');
         }

@@ -14,7 +14,7 @@
         {{ $slot }}
     </div>
     @if ($dismissible)
-        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon" aria-label="Dismiss" onclick="this.closest('.ui-alert').remove()">
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon" aria-label="Dismiss" data-dismiss=".ui-alert">
             <x-ui.icon name="x" :size="16" />
         </button>
     @endif

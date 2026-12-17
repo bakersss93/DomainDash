@@ -70,10 +70,15 @@ class BarracudaSync
 
         DB::transaction(function () use ($accounts, &$seen) {
             BarracudaAccount::query()->update(['listed' => false]);
+            $now = now();
+            $rows = [];
             foreach ($accounts as $a) {
                 $seen[] = $a['id'];
-                $row = BarracudaAccount::query()->firstOrNew(['account_id' => $a['id']]);
-                $row->fill(['name' => $a['name'], 'listed' => true])->save();
+                $rows[$a['id']] = ['account_id' => $a['id'], 'name' => $a['name'], 'listed' => true, 'created_at' => $now, 'updated_at' => $now];
+            }
+            // One statement per chunk; mapping columns (client_id etc.) are untouched because only name/listed are updated.
+            foreach (array_chunk(array_values($rows), 200) as $chunk) {
+                BarracudaAccount::query()->upsert($chunk, ['account_id'], ['name', 'listed', 'updated_at']);
             }
         });
 
@@ -92,14 +97,16 @@ class BarracudaSync
                 try {
                     $reports[$report] = $this->api->reportData($account->account_id, $report, 'LAST_30_DAYS');
                 } catch (BarracudaException $e) {
-                    // A report that is not available for this account (e.g. no AI risk report) is not a sync failure.
-                    if (! in_array($e->reason, ['not_found', 'forbidden', 'api_error'], true) || ($e->status ?? 0) >= 500) {
+                    // Only a report that is genuinely unavailable for this account (404/403, e.g. no AI risk report) is not a
+                    // sync failure. A 400, 5xx or throttle fails the account, so a stored report is never deleted by an error.
+                    if (! in_array($e->reason, ['not_found', 'forbidden'], true)) {
                         throw $e;
                     }
                     $reports[$report] = null;
                 }
             }
             $this->store($account, $products, $alerts, $reports);
+            $this->syncBackupTotals($account, $reports['ValueReport']['widgets'] ?? null);
             $account->forceFill(['last_success_at' => now(), 'last_error_reason' => null, 'last_error' => null])->save();
 
             return 'ok';
@@ -118,6 +125,24 @@ class BarracudaSync
         }
     }
 
+    /**
+     * Per-platform backup totals for the last 7, 30 and 90 days. The 30 day figures come from the report already read; the
+     * other two windows are extra calls whose failure only leaves the previous figures in place (it never fails the account).
+     */
+    private function syncBackupTotals(BarracudaAccount $account, ?array $widgets30): void
+    {
+        if ($widgets30 !== null) {
+            BackupTotals::save($account, 'LAST_30_DAYS', $widgets30);
+        }
+        foreach (['LAST_7_DAYS', 'LAST_90_DAYS'] as $range) {
+            try {
+                BackupTotals::save($account, $range, $this->api->reportData($account->account_id, 'ValueReport', $range)['widgets']);
+            } catch (BarracudaException) {
+                // keep what we had; the next sync tries again
+            }
+        }
+    }
+
     private function recordError(BarracudaAccount $account, string $reason, string $message): void
     {
         $account->forceFill(['last_error_reason' => mb_substr($reason, 0, 40), 'last_error' => mb_substr($message, 0, 500)])->save();
@@ -127,14 +152,20 @@ class BarracudaSync
     {
         $now = now();
         DB::transaction(function () use ($account, $products, $alerts, $reports, $now) {
-            BarracudaProduct::query()->where('barracuda_account_id', $account->id)->delete();
             $types = app(BarracudaProductTypes::class);
+            $rows = [];
             foreach ($products as $p) {
                 $types->discover((string) $p['product'], $p['category']);   // unknown code: row flagged New + admin notification
-                BarracudaProduct::query()->create([
+                $rows[$p['product']] = [
                     'barracuda_account_id' => $account->id, 'product' => $p['product'], 'category' => $p['category'], 'state' => $p['state'],
                     'is_trial' => $p['is_trial'], 'serial' => $p['serial'], 'last_updated' => $p['last_updated'], 'synced_at' => $now,
-                ]);
+                    'created_at' => $now, 'updated_at' => $now,
+                ];
+            }
+            // Upsert on (account, product) keeps row ids stable; products the API no longer returns are removed.
+            BarracudaProduct::query()->where('barracuda_account_id', $account->id)->whereNotIn('product', array_keys($rows))->delete();
+            if ($rows) {
+                BarracudaProduct::query()->upsert(array_values($rows), ['barracuda_account_id', 'product'], ['category', 'state', 'is_trial', 'serial', 'last_updated', 'synced_at', 'updated_at']);
             }
 
             BarracudaAlert::query()->where('barracuda_account_id', $account->id)->delete();
@@ -189,9 +220,13 @@ class BarracudaSync
 
         DB::transaction(function () use ($accounts) {
             BarracudaEgdAccount::query()->update(['listed' => false]);
+            $now = now();
+            $rows = [];
             foreach ($accounts as $a) {
-                BarracudaEgdAccount::query()->firstOrNew(['account_id' => $a['id']])
-                    ->fill(['name' => $a['name'], 'region' => $a['region'], 'status' => $a['status'], 'listed' => true])->save();
+                $rows[$a['id']] = ['account_id' => $a['id'], 'name' => $a['name'], 'region' => $a['region'], 'status' => $a['status'], 'listed' => true, 'created_at' => $now, 'updated_at' => $now];
+            }
+            foreach (array_chunk(array_values($rows), 200) as $chunk) {
+                BarracudaEgdAccount::query()->upsert($chunk, ['account_id'], ['name', 'region', 'status', 'listed', 'updated_at']);
             }
         });
 
@@ -210,6 +245,7 @@ class BarracudaSync
                 $domains = $this->egd->domains($egd->account_id);
                 $stats = EgdStatistics::reduce($this->egd->statistics($egd->account_id, '24h', 30));
                 $egd->forceFill(['domains' => $domains, 'statistics' => $stats, 'last_success_at' => now(), 'last_error' => null])->save();
+                EgdHistory::record($egd, $stats);
             } catch (BarracudaException $e) {
                 $failed++;
                 $egd->forceFill(['last_error' => mb_substr($e->getMessage(), 0, 500)])->save();

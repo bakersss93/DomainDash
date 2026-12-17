@@ -39,7 +39,15 @@ class CustomerBarracudaController extends Controller
             }
         }
 
+        $tabs = \App\Services\Barracuda\BarracudaTabs::available($data, [
+            'stats' => $can('barracuda.stats.view'),
+            'reports' => $can('barracuda.reports.view'),
+            'requests' => $types !== [],
+        ]);
+
         return view('barracuda.index', [
+            'tabs' => $tabs,
+            'tab' => \App\Services\Barracuda\BarracudaTabs::current($request->query('tab'), $tabs),
             'clients' => $clients,
             'client' => $client,
             'data' => $data,

@@ -17,7 +17,7 @@
             <div style="margin-bottom: 24px;">
                 <label style="display: block; margin-bottom: 8px; font-weight: 500;">Hosting Package *</label>
                 <div class="fancy-select-wrapper" style="width: 100%;">
-                    <select id="plan-id" class="fancy-select" onchange="showPackageDetails()">
+                    <select id="plan-id" class="fancy-select" data-change="showPackageDetails">
                         <option value="">Select a hosting package</option>
                         @foreach($packages as $package)
                             <option value="{{ $package->package_name }}"
@@ -88,13 +88,13 @@
             </p>
         </div>
 
-        <button onclick="purchaseHosting()" class="btn-accent" style="padding: 12px 32px; font-size: 16px;">
+        <button data-click="purchaseHosting" class="btn-accent" style="padding: 12px 32px; font-size: 16px;">
             Purchase Hosting
         </button>
     </div>
 </div>
 
-<script>
+<script @nonce>
 function formatBytes(mb) {
     if (!mb || mb === 0) return '-';
     if (mb >= 1024) {

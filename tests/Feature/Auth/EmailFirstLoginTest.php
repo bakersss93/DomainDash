@@ -87,7 +87,7 @@ class EmailFirstLoginTest extends SsoTestCase
 
         $this->assertSame('password', $this->state($unknown));
         $this->assertSame('password', $this->state($plain));
-        $norm = fn (string $h, string $e) => preg_replace('/name="_token" value="[^"]+"/', '', str_replace($e, 'EMAIL', $h));
+        $norm = fn (string $h, string $e) => preg_replace(['/name="_token" value="[^"]+"/', '/nonce(-|=")[A-Za-z0-9+\/=]+/'], '', str_replace($e, 'EMAIL', $h));
         $this->assertSame($norm($unknown, 'nobody@contoso.com'), $norm($plain, 'plain@contoso.com'), 'pages must be byte-identical apart from the email');
     }
 
@@ -162,7 +162,7 @@ class EmailFirstLoginTest extends SsoTestCase
         $user = $this->staff();
 
         $res = $this->post(route('login.sso'), ['email' => 'tina@contoso.com', 'remember' => '1']);
-        $res->assertRedirect(route('saml.login', $c->uuid));
+        $res->assertOk()->assertSee(json_encode(route('saml.login', $c->uuid), JSON_UNESCAPED_SLASHES), false);   // handoff page, not a redirect: see LoginStepController
         $this->assertTrue(session('sso.remember'));
 
         $id = $this->startLogin($c); // GET saml.login consumes the flag into the pending request

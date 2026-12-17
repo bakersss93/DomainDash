@@ -92,14 +92,14 @@
             </x-ui.card>
 
             <x-ui.card title="Upload certificate" description="Use this when DNS is not on Synergy or you buy certificates elsewhere. Validated here and again by the helper.">
-                <form method="POST" action="{{ route('admin.https.upload') }}" enctype="multipart/form-data" class="space-y-3" x-data="{ mode: @js(old('mode', 'pem')) }">
+                <form method="POST" action="{{ route('admin.https.upload') }}" enctype="multipart/form-data" class="space-y-3" id="https-upload" data-mode="{{ old('mode', 'pem') }}">
                     @csrf
                     <x-ui.field label="Hostname the certificate must cover" name="hostname" :value="$defaultHost" required />
-                    <x-ui.field label="Format" name="mode" as="select" x-model="mode">
+                    <x-ui.field label="Format" name="mode" as="select">
                         <option value="pem" @selected(old('mode', 'pem') === 'pem')>PEM (certificate + private key + optional chain)</option>
                         <option value="pfx" @selected(old('mode') === 'pfx')>PFX / PKCS#12 (+ password)</option>
                     </x-ui.field>
-                    <div x-show="mode === 'pem'" class="space-y-3">
+                    <div data-mode-show="pem" class="space-y-3">
                         <x-ui.field label="Certificate (PEM)" name="certificate" as="textarea" rows="4" help="Or choose a file below." />
                         <input type="file" name="certificate_file" class="ui-input" aria-label="Certificate file">
                         <x-ui.field label="Private key (PEM, no passphrase)" name="private_key" as="textarea" rows="4" autocomplete="off" />
@@ -107,7 +107,7 @@
                         <x-ui.field label="Chain / intermediates (optional, leaf-issuer first)" name="chain" as="textarea" rows="3" />
                         <input type="file" name="chain_file" class="ui-input" aria-label="Chain file">
                     </div>
-                    <div x-show="mode === 'pfx'" class="space-y-3">
+                    <div data-mode-show="pfx" class="space-y-3">
                         <x-ui.field label="PFX / P12 file" name="pfx_file" type="file" />
                         <x-ui.field label="PFX password" name="pfx_password" type="password" autocomplete="off" />
                     </div>
@@ -151,4 +151,17 @@
             Auto-renewal runs twice daily via <code>domaindash-certbot-renew.timer</code>.
         </p>
     </div>
+<script @nonce>
+    (function () {
+        var form = document.getElementById('https-upload');
+        if (!form) return;
+        var select = form.querySelector('select[name="mode"]');
+        function sync() {
+            var mode = select ? select.value : form.getAttribute('data-mode');
+            form.querySelectorAll('[data-mode-show]').forEach(function (n) { n.hidden = n.getAttribute('data-mode-show') !== mode; });
+        }
+        if (select) select.addEventListener('change', sync);
+        sync();
+    })();
+</script>
 @endsection

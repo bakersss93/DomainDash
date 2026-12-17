@@ -63,7 +63,7 @@
     @endif
 </head>
 <body>
-    <script>
+    <script @nonce>
         // HTML-escape helper for every page that builds markup from server / API text (XSS defence).
         window.ddEsc = window.ddEsc || function (v) {
             return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -113,7 +113,7 @@
                 <!-- Domains (with submenu): part of the Synergy Wholesale product -->
                 @if($__showDomains)
                 <li class="nav-item nav-section {{ request()->routeIs('admin.domains*') ? 'expanded' : '' }}">
-                    <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                    <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
                         <span class="text">Domains</span>
                         <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -146,7 +146,7 @@
                 <!-- Services (with nested submenus for future expansion); each product only while its integration is on -->
                 @if($__showServices)
                 <li class="nav-item nav-section {{ request()->routeIs('admin.services.*') || request()->routeIs('admin.m365.*') || request()->routeIs('admin.barracuda.*') ? 'expanded' : '' }}">
-                    <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                    <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
                         <span class="text">Services</span>
                         <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -154,7 +154,7 @@
                     <ul class="nav-submenu">
                         @if($__showSsl)
                         <li class="nav-item nav-section {{ request()->routeIs('admin.services.ssl*') || request()->routeIs('admin.services.ssls') ? 'expanded' : '' }}">
-                            <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                            <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
                                 <span class="text">SSLs</span>
                                 <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -173,7 +173,7 @@
                             </ul>
                         </li>
                         <li class="nav-item nav-section {{ request()->routeIs('admin.services.hosting*') ? 'expanded' : '' }}">
-                            <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                            <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
                                 <span class="text">Hosting Services</span>
                                 <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -194,7 +194,7 @@
                         @endif
                         @if($__showInternetStaff)
                         <li class="nav-item nav-section {{ request()->routeIs('admin.services.internet*') ? 'expanded' : '' }}">
-                            <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                            <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>
                                 <span class="text">Internet</span>
                                 <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -222,7 +222,7 @@
                         @endif
                         @if($__showM365Staff)
                         <li class="nav-item nav-section {{ request()->routeIs('admin.m365.*') ? 'expanded' : '' }}">
-                            <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                            <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>
                                 <span class="text">Microsoft 365</span>
                                 <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -238,7 +238,7 @@
                         @endif
                         @if($__showBarracudaStaff)
                         <li class="nav-item nav-section {{ request()->routeIs('admin.barracuda.*') ? 'expanded' : '' }}">
-                            <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                            <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                                 <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
                                 <span class="text">Barracuda</span>
                                 <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -297,7 +297,7 @@
                 @endif
 
                 <li class="nav-item nav-section {{ request()->routeIs('tickets.*') || request()->routeIs('help.*') ? 'expanded' : '' }}">
-                    <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                    <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                         <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
                         <span class="text">Support</span>
                         <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -328,7 +328,7 @@
                 <!-- Admin Section (hidden for non-admin users) -->
                 @role('Administrator')
                     <li class="nav-item nav-section {{ request()->routeIs('admin.clients*') || request()->routeIs('admin.users*') || request()->routeIs('admin.settings*') || request()->routeIs('admin.sso.*') || request()->routeIs('admin.https*') || request()->routeIs('admin.notifications.templates*') || request()->routeIs('admin.apikeys') || request()->routeIs('admin.dashboard') || request()->routeIs('admin.domains.pricing*') || request()->routeIs('admin.audit.*') ? 'expanded' : '' }}">
-                        <button type="button" class="nav-link nav-toggle" onclick="toggleNav(this)" aria-expanded="false">
+                        <button type="button" class="nav-link nav-toggle" data-click="toggleNav" data-args='["$el"]' aria-expanded="false">
                             <span class="icon"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
                             <span class="text">Admin</span>
                             <span class="arrow"><svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
@@ -482,7 +482,7 @@
     </main>
 </div>
 
-<script>
+<script @nonce>
     document.addEventListener('DOMContentLoaded', function () {
         // Nav sections that start expanded expose that state to assistive tech.
         document.querySelectorAll('.nav-section.expanded > .nav-toggle').forEach(function (el) {
@@ -652,7 +652,7 @@
     </div>
 </div>
 
-<script>
+<script @nonce>
     window.ddRecoveryCodes = (function () {
         const modal = document.getElementById('recoveryCodesModal');
         const list = document.getElementById('recoveryCodesList');
@@ -716,7 +716,7 @@
     })();
 </script>
 
-<script>
+<script @nonce>
     (function () {
         const openBtn = document.getElementById('open-account-settings');
         const closeBtn = document.getElementById('closeAccountSettings');
@@ -965,7 +965,7 @@
     })();
 </script>
 
-<script>
+<script @nonce>
     (function () {
         const modal = document.getElementById('mfaSetupModal');
         if (!modal || !modal.classList.contains('is-visible')) {

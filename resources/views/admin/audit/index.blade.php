@@ -121,7 +121,7 @@
         'find' => route('admin.audit.find'),
     ],
 ]; @endphp
-<script type="application/json" id="mon-config">{!! json_encode($monConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+<script @nonce type="application/json" id="mon-config">{!! json_encode($monConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 
 <style>
     #monitoring-page [hidden], #mon-detail [hidden], .mon-ico[hidden] { display: none !important; }
@@ -197,7 +197,7 @@
     }
 </style>
 
-<script>
+<script @nonce>
 (function () {
     'use strict';
     var cfg = JSON.parse(document.getElementById('mon-config').textContent);

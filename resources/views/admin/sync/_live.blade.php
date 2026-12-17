@@ -17,7 +17,7 @@
     .dd-run__list li:last-child { border-bottom: 0; }
     .dd-run__actions { margin-top: .5rem; display: flex; gap: .5rem; flex-wrap: wrap; }
 </style>
-<script>
+<script @nonce>
     window.DDSync = (function () {
         const POLL_MS = 3000;
         const LABELS = { queued: 'Queued', running: 'Running', ok: 'Succeeded', partial: 'Partial', failed: 'Failed', skipped: 'Skipped' };

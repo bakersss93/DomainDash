@@ -104,7 +104,7 @@
     </div>
 </div>
 
-<script>
+<script @nonce>
     document.addEventListener('DOMContentLoaded', function () {
         const loadMoreButton = document.getElementById('support-ticket-load-more');
         if (!loadMoreButton) {

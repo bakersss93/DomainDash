@@ -7,4 +7,5 @@
     @if ($hint)
         <span class="ui-stat__hint">{{ $hint }}</span>
     @endif
+    {{ $slot }}
 </{{ $tag }}>

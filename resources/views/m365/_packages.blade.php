@@ -60,12 +60,12 @@
                             <div class="flex flex-wrap items-center gap-2" style="margin-top:0.375rem;">
                                 @if ($cmp['status'] === 'mismatch')
                                     <form method="POST" action="{{ route('admin.m365.billing.push', [$client, $s->sku_id]) }}"
-                                          onsubmit="return confirm('Update the HaloPSA recurring invoice line to {{ (int) $s->total() }} licences? This changes what the client is billed on its next invoice.');">
+                                          data-confirm="Update the HaloPSA recurring invoice line to {{ (int) $s->total() }} licences? This changes what the client is billed on its next invoice.">
                                         @csrf <input type="hidden" name="confirm" value="1">
                                         <x-ui.button type="submit" size="sm" variant="secondary">Set HaloPSA to {{ $s->total() }}</x-ui.button>
                                     </form>
                                 @endif
-                                <form method="POST" action="{{ route('admin.m365.billing.unlink', [$client, $s->sku_id]) }}" onsubmit="return confirm('Remove this billing link?');">
+                                <form method="POST" action="{{ route('admin.m365.billing.unlink', [$client, $s->sku_id]) }}" data-confirm="Remove this billing link?">
                                     @csrf @method('DELETE')
                                     <x-ui.button type="submit" size="sm" variant="ghost">Unlink</x-ui.button>
                                 </form>

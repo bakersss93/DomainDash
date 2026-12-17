@@ -35,7 +35,7 @@
                     </select>
                 </div>
 
-                <button onclick="searchDomain()" class="btn-accent" style="padding: 12px 32px; white-space: nowrap;">
+                <button data-click="searchDomain" class="btn-accent" style="padding: 12px 32px; white-space: nowrap;">
                     Check
                 </button>
             </div>
@@ -59,7 +59,7 @@
             <div style="margin-bottom: 16px;">
                 <label style="display: block; margin-bottom: 8px; font-weight: 500;">Preferred Eligibility Method</label>
                 <div class="fancy-select-wrapper" style="width: 100%;">
-                    <select id="au-method" class="fancy-select" onchange="toggleAuFields()">
+                    <select id="au-method" class="fancy-select" data-change="toggleAuFields">
                         <option value="Business">Business</option>
                         <option value="Individual">Individual</option>
                     </select>
@@ -78,7 +78,7 @@
                             </select>
                         </div>
                         <input type="text" id="au-id-number" class="dd-input" placeholder="Enter registration number" style="flex: 2;">
-                        <button onclick="validateAu()" class="btn-accent" style="padding: 12px 32px;">
+                        <button data-click="validateAu" class="btn-accent" style="padding: 12px 32px;">
                             Lookup Registrant
                         </button>
                     </div>
@@ -97,7 +97,7 @@
             <div style="margin-bottom: 16px;">
                 <label style="display: block; margin-bottom: 8px; font-weight: 500;">Search By</label>
                 <div class="fancy-select-wrapper" style="width: 100%;">
-                    <select id="client-type" class="fancy-select" onchange="toggleClientFields()">
+                    <select id="client-type" class="fancy-select" data-change="toggleClientFields">
                         <option value="existing">Existing Client</option>
                         <option value="new">New Client</option>
                     </select>
@@ -140,7 +140,7 @@
                 <div id="existing-client-summary" class="dd-existing-client-summary" style="display:none;">
                     <div class="dd-existing-client-summary-header">
                         <h3>Domain Registration Contact</h3>
-                        <button type="button" class="dd-account-password-btn" onclick="openExistingClientModal()">Edit details</button>
+                        <button type="button" class="dd-account-password-btn" data-click="openExistingClientModal">Edit details</button>
                     </div>
                     <dl class="dd-existing-client-grid">
                         <div><dt>Business</dt><dd id="summary-business-name"></dd></div>
@@ -215,7 +215,7 @@
             </div>
 
             <div style="margin-top: 24px;">
-                <button onclick="completePurchase()" class="btn-accent" style="padding: 12px 32px; font-size: 16px;">
+                <button data-click="completePurchase" class="btn-accent" style="padding: 12px 32px; font-size: 16px;">
                     Complete Purchase
                 </button>
             </div>
@@ -227,7 +227,7 @@
     <div class="dd-account-modal" role="dialog" aria-modal="true" aria-labelledby="existingClientModalTitle">
         <div class="dd-account-modal-header">
             <h2 id="existingClientModalTitle">Edit Registration Details</h2>
-            <button type="button" class="dd-account-modal-close" onclick="closeExistingClientModal()" aria-label="Close existing client editor">×</button>
+            <button type="button" class="dd-account-modal-close" data-click="closeExistingClientModal" aria-label="Close existing client editor">×</button>
         </div>
         <p class="dd-account-modal-intro">These details apply to this domain registration only and do not overwrite the base client record.</p>
         <div class="dd-account-modal-grid">
@@ -245,15 +245,15 @@
                     <div><label>Postcode</label><input type="text" id="edit-postcode"></div>
                 </div>
                 <div class="dd-account-actions" style="justify-content:flex-start;margin-top:1rem;">
-                    <button type="button" class="btn-accent" onclick="saveExistingClientModal()">Save details</button>
-                    <button type="button" class="dd-account-secondary" onclick="closeExistingClientModal()">Cancel</button>
+                    <button type="button" class="btn-accent" data-click="saveExistingClientModal">Save details</button>
+                    <button type="button" class="dd-account-secondary" data-click="closeExistingClientModal">Cancel</button>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<script>
+<script @nonce>
 let searchedDomain = '';
 let isAuDomain = false;
 let auRegistrantData = null;

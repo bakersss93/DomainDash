@@ -6,7 +6,7 @@
         $__itgOn = \App\Support\Integrations\Integrations::enabled('itglue');
         $__cols = 4 + (int) $__haloOn + (int) $__itgOn;
     @endphp
-<script>
+<script @nonce>
     // Names/references come from HaloPSA: always escape before innerHTML.
     window.ddEscHtml = function (value) {
         return String(value ?? '').replace(/[&<>"']/g, function (c) {
@@ -63,11 +63,11 @@
         <div class="dd-status-muted" id="dd-sync-bar" style="display:flex;flex-wrap:wrap;gap:0.75rem 1rem;align-items:center;margin:0 0 1rem;padding:0.625rem 0.875rem;font-size:13px;background:var(--dd-surface-soft);border:1px solid var(--dd-border);border-radius:var(--dd-radius);">
             @integration('halo')
             <span>HaloPSA: <strong id="dd-sync-halo">{{ $syncStatus['halo']['last_synced_human'] ?? null ? 'synced ' . $syncStatus['halo']['last_synced_human'] : 'never synced' }}</strong></span>
-            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" onclick="ddRefreshSync('/admin/sync/halo/refresh', this)">Refresh now</button>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-click="ddRefreshSync" data-args='["/admin/sync/halo/refresh","$el"]'>Refresh now</button>
             @endintegration
             @integration('itglue')
             <span>IT Glue: <strong id="dd-sync-itglue">{{ $syncStatus['itglue']['last_synced_human'] ?? null ? 'synced ' . $syncStatus['itglue']['last_synced_human'] : 'never synced' }}</strong></span>
-            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" onclick="ddRefreshSync('/admin/sync/itglue/refresh', this)">Refresh now</button>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" data-click="ddRefreshSync" data-args='["/admin/sync/itglue/refresh","$el"]'>Refresh now</button>
             @endintegration
             <span id="dd-sync-msg" role="status"></span>
         </div>
@@ -175,7 +175,7 @@
                             </td>
                             <td class="dd-cell-right">
                                 <a href="{{ route('admin.clients.edit', $client) }}"
-                                   onclick="event.stopPropagation();"
+                                   data-stop
                                    class="dd-edit-btn">
                                     Edit
                                 </a>
@@ -210,7 +210,7 @@
                                                     <strong>HaloPSA Ref:</strong> {{ $client->halopsa_reference }}
                                                     &middot; {{ $client->halo_synced_at ? 'synced ' . $client->halo_synced_at->diffForHumans() : 'not synced yet' }}
                                                     <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
-                                                            onclick="ddRefreshSync('/admin/sync/clients/{{ $client->id }}/halo/refresh', this, event)">Refresh now</button>
+                                                            data-click="ddRefreshSync" data-args='["/admin/sync/clients/{{ $client->id }}/halo/refresh","$el","$event"]'>Refresh now</button>
                                                 </div>
                                             @endif
                                             @if($__itgOn && $client->itglue_org_name)
@@ -229,7 +229,7 @@
                                             @if($__itgOn)
                                             @if($client->itglue_org_id)
                                                 <button type="button"
-                                                        onclick="syncClientToItglue({{ $client->id }}, event)"
+                                                        data-click="syncClientToItglue" data-args='[{{ $client->id }},"$event"]'
                                                         class="ui-btn ui-btn--secondary ui-btn--sm dd-sync-btn">
                                                     Sync Domains to ITGlue
                                                 </button>
@@ -251,7 +251,7 @@
 
                                                 {{-- Link Domains from Halo button --}}
                                                 <button type="button"
-                                                        onclick="linkDomainsFromHalo({{ $client->id }}, event)"
+                                                        data-click="linkDomainsFromHalo" data-args='[{{ $client->id }},"$event"]'
                                                         class="ui-btn ui-btn--secondary ui-btn--sm dd-sync-btn">
                                                     Link Domains from Halo
                                                 </button>
@@ -259,7 +259,7 @@
                                                 {{-- Sync DNS to HaloPSA --}}
                                                 @if($domainsWithAssets > 0)
                                                     <button type="button"
-                                                            onclick="syncClientDnsToHalo({{ $client->id }}, event)"
+                                                            data-click="syncClientDnsToHalo" data-args='[{{ $client->id }},"$event"]'
                                                             class="ui-btn ui-btn--secondary ui-btn--sm dd-sync-btn">
                                                         Sync DNS to HaloPSA ({{ $domainsWithAssets }})
                                                     </button>
@@ -374,7 +374,7 @@
                 <p id="clientSyncConfirmMessage" style="margin:0;color:var(--text);font-size:14px;line-height:1.5;"></p>
             </div>
             <div style="padding:0 22px 18px;display:flex;justify-content:flex-end;gap:12px;">
-                <button onclick="closeClientSyncConfirmModal()" style="padding:9px 22px;background:var(--dd-status-danger-bg);border:1px solid color-mix(in srgb, var(--dd-danger) 35%, transparent);border-radius:10px;color:var(--dd-danger);cursor:pointer;font-size:14px;">Cancel</button>
+                <button data-click="closeClientSyncConfirmModal" style="padding:9px 22px;background:var(--dd-status-danger-bg);border:1px solid color-mix(in srgb, var(--dd-danger) 35%, transparent);border-radius:10px;color:var(--dd-danger);cursor:pointer;font-size:14px;">Cancel</button>
                 <button id="clientSyncConfirmBtn" class="btn-accent" style="padding:9px 22px;">Confirm</button>
             </div>
         </div>
@@ -403,12 +403,12 @@
                 </div>
             </div>
             <div style="padding:0 22px 18px;display:flex;justify-content:flex-end;">
-                <button onclick="closeClientSyncResultModal()" class="btn-accent" style="padding:9px 22px;">Done</button>
+                <button data-click="closeClientSyncResultModal" class="btn-accent" style="padding:9px 22px;">Done</button>
             </div>
         </div>
     </div>
 
-    <script>
+    <script @nonce>
     document.addEventListener('DOMContentLoaded', function () {
         console.log('Client list loaded');
         

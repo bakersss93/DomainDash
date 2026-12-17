@@ -44,6 +44,72 @@ final class BarracudaWidgets
     }
 
     /**
+     * Pick a presentation for a schema-less widget from the shape of its rows. Conservative: anything unclear stays a table.
+     * kpi = one number; ranked = label + number rows; timeline = date + number rows; table = everything else.
+     *
+     * @return array{kind:string,value:?float,label:?string,items:list<array{label:string,value:float,pct:float}>,series:list<array{label:string,value:float}>,unit:?string}
+     */
+    public static function classify(array $widget): array
+    {
+        $base = ['kind' => 'table', 'value' => null, 'label' => null, 'items' => [], 'series' => [], 'unit' => null];
+        $rows = array_values(array_filter((array) ($widget['data'] ?? []), fn ($r) => is_array($r) || is_numeric($r)));
+        if ($rows === [] || count($rows) > 200) {
+            return $base;
+        }
+
+        if (count($rows) === 1) {
+            $one = $rows[0];
+            if (is_numeric($one)) {
+                return ['kind' => 'kpi', 'value' => (float) $one] + $base;
+            }
+            $nums = array_filter($one, 'is_numeric');
+            $others = array_filter($one, fn ($v) => ! is_numeric($v) && ! is_array($v) && $v !== null && $v !== '');
+            if (count($nums) === 1 && count($one) <= 3 && count($others) <= 1) {
+                return ['kind' => 'kpi', 'value' => (float) reset($nums), 'label' => self::label((string) array_key_first($nums))] + $base;
+            }
+
+            return $base;
+        }
+
+        // Every row must be a flat map with the same one label column and one numeric column.
+        $cols = null;
+        foreach ($rows as $r) {
+            if (! is_array($r)) {
+                return $base;
+            }
+            $labelKeys = array_keys(array_filter($r, fn ($v) => is_string($v) && ! is_numeric($v)));
+            $numKeys = array_keys(array_filter($r, fn ($v) => is_numeric($v)));
+            if (count($labelKeys) !== 1 || count($numKeys) !== 1 || count($r) !== 2) {
+                return $base;
+            }
+            $cols ??= [$labelKeys[0], $numKeys[0]];
+            if ($cols !== [$labelKeys[0], $numKeys[0]]) {
+                return $base;
+            }
+        }
+
+        [$lk, $nk] = $cols;
+        $pairs = array_map(fn ($r) => ['label' => (string) $r[$lk], 'value' => (float) $r[$nk]], $rows);
+        $isDate = fn (string $l) => preg_match('/^\d{4}-\d{2}(-\d{2})?/', $l) === 1;
+        $dates = count(array_filter($pairs, fn ($p) => $isDate($p['label'])));
+
+        if ($dates === count($pairs) && count($pairs) >= 3) {
+            usort($pairs, fn ($a, $b) => strcmp($a['label'], $b['label']));
+
+            return ['kind' => 'timeline', 'series' => $pairs, 'label' => self::label($nk)] + $base;
+        }
+        if ($dates === 0 && min(array_column($pairs, 'value')) >= 0) {
+            usort($pairs, fn ($a, $b) => $b['value'] <=> $a['value']);
+            $pairs = array_slice($pairs, 0, 10);
+            $max = max(1.0, max(array_column($pairs, 'value')));
+
+            return ['kind' => 'ranked', 'items' => array_map(fn ($p) => $p + ['pct' => round($p['value'] / $max * 100, 1)], $pairs), 'label' => self::label($nk)] + $base;
+        }
+
+        return $base;
+    }
+
+    /**
      * An account-level user / mailbox / seat count, when a widget clearly carries one. Barracuda documents no such
      * field, so this is a best-effort reading and null is the normal answer.
      */

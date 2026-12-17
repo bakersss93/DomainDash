@@ -199,7 +199,7 @@ class BillingAndStaffTest extends BarracudaTestCase
         }
 
         $admin = $this->admin();
-        $this->actingAs($admin)->get(route('admin.barracuda.show', $this->clientA))->assertOk()->assertSee('HaloPSA billing')->assertSee('HALO-LINE-LABEL');
+        $this->actingAs($admin)->get(route('admin.barracuda.show', ['client' => $this->clientA->id, 'tab' => 'billing']))->assertOk()->assertSee('HaloPSA billing')->assertSee('HALO-LINE-LABEL');
         $this->actingAs($admin)->delete(route('admin.barracuda.billing.unlink', [$this->clientA, 'EGD']))->assertRedirect();
         $this->assertSame(0, BarracudaBillingLink::count());
     }
@@ -235,7 +235,8 @@ class BillingAndStaffTest extends BarracudaTestCase
         $this->account($this->clientA, '1001', 'Acme');
         $tech = $this->technician();
 
-        $this->actingAs($tech)->get(route('admin.barracuda.show', $this->clientA))->assertOk()->assertSee('Alert for Acme')->assertSee('Customer requests');
+        $this->actingAs($tech)->get(route('admin.barracuda.show', $this->clientA))->assertOk()->assertSee('Alert for Acme');
+        $this->actingAs($tech)->get(route('admin.barracuda.show', ['client' => $this->clientA->id, 'tab' => 'requests']))->assertOk()->assertSee('Customer requests');
         $this->actingAs($tech)->get(route('admin.barracuda.show', ['client' => $this->clientA->id, 'severity' => 'Low']))->assertOk()->assertDontSee('Alert for Acme');
         $this->actingAs($tech)->get(route('admin.barracuda.show', $this->clientB))->assertNotFound();
     }

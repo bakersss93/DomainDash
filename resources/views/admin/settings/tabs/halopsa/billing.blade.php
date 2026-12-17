@@ -84,7 +84,7 @@
     <div data-preview-out role="status" aria-live="polite" style="margin-top:.75rem"></div>
 </x-ui.card>
 
-<script>
+<script @nonce>
 (function () {
     var box = document.querySelector('[data-dd-billing-preview]');
     if (!box) { return; }

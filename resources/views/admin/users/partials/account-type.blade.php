@@ -60,7 +60,7 @@
     .dd-type-option small { display: block; color: var(--dd-text-soft); font-size: var(--dd-text-xs); line-height: 1.4; margin-top: .125rem; }
     @media (max-width: 560px) { .dd-type-options { grid-template-columns: 1fr; } }
 </style>
-<script>
+<script @nonce>
     document.addEventListener('DOMContentLoaded', function () {
         var radios = document.querySelectorAll('[data-account-type]');
         if (!radios.length) return;

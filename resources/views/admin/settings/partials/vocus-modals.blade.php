@@ -24,7 +24,7 @@
     ];
     $__lbl = 'display:block;font-size:12px;font-weight:500;margin-bottom:4px;color:var(--dd-text-soft);';
 @endphp
-<script type="application/json" id="vocus-ordering-data">@json($__vo)</script>
+<script @nonce type="application/json" id="vocus-ordering-data">@json($__vo)</script>
 
 {{-- PPPoE realms are a mapping table now (Settings > Vocus > Ordering, MappingController vocus.realms). --}}
 
@@ -64,7 +64,7 @@
     </x-slot:footer>
 </x-ui.modal>
 
-<script>
+<script @nonce>
 (function () {
     var data = JSON.parse(document.getElementById('vocus-ordering-data').textContent);
     var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
