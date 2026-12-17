@@ -11,8 +11,18 @@ return new class extends Migration
     public function up(): void
     {
         // Collapse any existing duplicates (keep the newest row) before the index goes on.
-        $keep = DB::table('barracuda_products')->selectRaw('MAX(id) as id')->groupBy('barracuda_account_id', 'product');
-        DB::table('barracuda_products')->whereNotIn('id', $keep->pluck('id'))->delete();
+        // Rows that have a newer twin (same account + product, higher id), deleted in chunks. A self-join keeps this
+        // clear of MySQL error 1093 and of the placeholder limit a huge whereNotIn() list would hit.
+        $dupes = DB::table('barracuda_products as p')
+            ->join('barracuda_products as n', function ($j) {
+                $j->on('n.barracuda_account_id', '=', 'p.barracuda_account_id')
+                    ->on('n.product', '=', 'p.product')
+                    ->whereColumn('n.id', '>', 'p.id');
+            })
+            ->distinct()->pluck('p.id');
+        foreach ($dupes->chunk(1000) as $ids) {
+            DB::table('barracuda_products')->whereIn('id', $ids->all())->delete();
+        }
 
         // Add the unique index first: on MySQL the foreign key on barracuda_account_id needs an index that starts with
         // that column, so the old plain index can only be dropped once the unique one exists.

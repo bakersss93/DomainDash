@@ -162,7 +162,7 @@ class EmailFirstLoginTest extends SsoTestCase
         $user = $this->staff();
 
         $res = $this->post(route('login.sso'), ['email' => 'tina@contoso.com', 'remember' => '1']);
-        $res->assertRedirect(route('saml.login', $c->uuid));
+        $res->assertOk()->assertSee(json_encode(route('saml.login', $c->uuid), JSON_UNESCAPED_SLASHES), false);   // handoff page, not a redirect: see LoginStepController
         $this->assertTrue(session('sso.remember'));
 
         $id = $this->startLogin($c); // GET saml.login consumes the flag into the pending request

@@ -5,14 +5,14 @@
     usort($platforms, fn ($a, $b) => ($backupTotals[30]['sources'][$b] ?? 0) <=> ($backupTotals[30]['sources'][$a] ?? 0));
     $peak = max(1, ...array_map(fn ($c) => $backupTotals[$c]['total'] ?? 0, $cols));
 @endphp
-<x-ui.card title="Backups by platform" description="Number of backups completed per platform. Barracuda reports 7, 30 and 90 day windows, not single days." style="margin-bottom:1rem;">
+<x-ui.card title="Backups by platform" description="Number of backups completed per platform. Barracuda reports 7, 30 and 90 day windows, not single days. Data size is shown exactly as Barracuda returns it; its unit is not documented." style="margin-bottom:1rem;">
     @if ($backupTotals === [])
         <x-ui.empty-state title="No backup totals yet" text="They appear after the next sync, once Barracuda returns the Backups by source report for this account." />
     @else
         <div class="ui-stat-grid" style="margin-bottom:1rem;">
             @foreach ($cols as $c)
                 @if (isset($backupTotals[$c]))
-                    <x-ui.stat :label="'Last '.$c.' days'" :value="number_format($backupTotals[$c]['total'])" :hint="$backupTotals[$c]['size'] !== null ? \App\Services\Barracuda\BackupTotals::bytes($backupTotals[$c]['size']).' backed up' : 'Backups completed'" />
+                    <x-ui.stat :label="'Last '.$c.' days'" :value="number_format($backupTotals[$c]['total'])" :hint="$backupTotals[$c]['size'] !== null ? 'Data size as reported: '.number_format($backupTotals[$c]['size']) : 'Backups completed'" />
                 @endif
             @endforeach
         </div>

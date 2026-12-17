@@ -94,7 +94,9 @@ class LoginStepController extends Controller
         $request->session()->put('sso.remember', $request->boolean('remember'));
 
         if ($step['route']['type'] === 'saml') {
-            return redirect()->route('saml.login', $step['route']['connection']->uuid);
+            // Navigate (not redirect): the form-action policy covers every redirect after a form POST, and a SAML IdP can be
+            // on any host (ADFS, Okta, sovereign Entra clouds). A plain navigation to our own login route is not restricted.
+            return response()->view('admin.services.handoff', ['url' => route('saml.login', $step['route']['connection']->uuid), 'label' => 'your identity provider']);
         }
 
         return redirect()->away($this->oidc->begin($request->session(), $email, $step['user']));
