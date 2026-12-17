@@ -43,6 +43,7 @@
         <x-ui.card title="Products" :flush="true" style="margin-bottom:1rem;">@include('barracuda._products')</x-ui.card>
         <x-ui.card title="Open alerts" style="margin-bottom:1rem;">@include('barracuda._alerts', ['filterUrl' => route('admin.barracuda.show', $client), 'filterQuery' => ['tab' => 'overview']])</x-ui.card>
     @elseif (in_array($tab, ['email', 'backup', 'other'], true))
+        @if ($tab === 'backup')@include('barracuda._backup_totals', ['backupTotals' => $backupTotals])@endif
         @include('barracuda._tab_products', ['data' => $data, 'tab' => $tab])
     @elseif ($tab === 'billing')
         @if ($canBilling)

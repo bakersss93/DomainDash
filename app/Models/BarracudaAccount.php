@@ -28,6 +28,11 @@ class BarracudaAccount extends Model
         return $this->hasMany(BarracudaAlert::class);
     }
 
+    public function backupTotals(): HasMany
+    {
+        return $this->hasMany(BarracudaBackupTotal::class);
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(BarracudaReport::class);

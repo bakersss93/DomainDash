@@ -58,6 +58,7 @@ class BarracudaController extends Controller
             'data' => $data,
             'tabs' => $tabs,
             'tab' => BarracudaTabs::current($request->query('tab'), $tabs),
+            'backupTotals' => \App\Services\Barracuda\BackupTotals::forAccount($account),
             'canBilling' => $canBilling,
             'billingRows' => $canBilling ? BarracudaBilling::rowsFor($client) : [],
             'haloProblem' => $canBilling ? BarracudaBilling::haloProblem($client) : null,

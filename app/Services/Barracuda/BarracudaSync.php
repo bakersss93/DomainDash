@@ -106,6 +106,7 @@ class BarracudaSync
                 }
             }
             $this->store($account, $products, $alerts, $reports);
+            $this->syncBackupTotals($account, $reports['ValueReport']['widgets'] ?? null);
             $account->forceFill(['last_success_at' => now(), 'last_error_reason' => null, 'last_error' => null])->save();
 
             return 'ok';
@@ -121,6 +122,24 @@ class BarracudaSync
             $this->recordError($account, 'unexpected', 'Unexpected error ('.class_basename($e).').');
 
             return 'failed';
+        }
+    }
+
+    /**
+     * Per-platform backup totals for the last 7, 30 and 90 days. The 30 day figures come from the report already read; the
+     * other two windows are extra calls whose failure only leaves the previous figures in place (it never fails the account).
+     */
+    private function syncBackupTotals(BarracudaAccount $account, ?array $widgets30): void
+    {
+        if ($widgets30 !== null) {
+            BackupTotals::save($account, 'LAST_30_DAYS', $widgets30);
+        }
+        foreach (['LAST_7_DAYS', 'LAST_90_DAYS'] as $range) {
+            try {
+                BackupTotals::save($account, $range, $this->api->reportData($account->account_id, 'ValueReport', $range)['widgets']);
+            } catch (BarracudaException) {
+                // keep what we had; the next sync tries again
+            }
         }
     }
 
