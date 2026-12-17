@@ -1,0 +1,14 @@
+{
+  "entries": {
+    "cmd-1797491097334": {
+      "key": "cmd-1797491097334",
+      "value": "{\"command\":\"export APP_KEY=base64:$(head -c32 /dev/urandom | base64); timeout 115 php artisan test tests/Feature/Microsoft 2>&1 | grep -E \\\"⨯|Tests:|Failed asserting\\\" | head; grep -n \\\"429\\\\|throttl\\\" tests/Feature/Microsoft/*.php | head\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-12-17T07:04:57.334Z",
+      "lastAccessed": "2026-12-17T07:04:57.334Z",
+      "accessCount": 0,
+      "expiresAt": "2027-01-16T07:04:57.334Z"
+    }
+  },
+  "version": "3.0.0"
+}

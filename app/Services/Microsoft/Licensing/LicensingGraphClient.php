@@ -16,6 +16,14 @@ use Throwable;
  */
 class LicensingGraphClient
 {
+    use \App\Services\Barracuda\RetriesTransientFailures;
+
+    /** Graph sends Retry-After in the tens of seconds when throttling; these calls run in queued jobs, so wait up to 20 s inline. */
+    protected function retryAfterCapMs(): int
+    {
+        return 20000;
+    }
+
     private const GRAPH = 'https://graph.microsoft.com/v1.0';
     private const MAX_PAGES = 200;
 
@@ -127,7 +135,7 @@ class LicensingGraphClient
         $token = $this->auth->accessTokenFor($tenantId);
 
         try {
-            $response = \Illuminate\Support\Facades\Http::withToken($token)->withoutRedirecting()->timeout(30)->acceptJson()->get($url);
+            $response = \Illuminate\Support\Facades\Http::withToken($token)->withoutRedirecting()->timeout(30)->retry(...$this->retryPolicy())->acceptJson()->get($url);
         } catch (Throwable $e) {
             throw new LicensingException('Microsoft Graph could not be reached ('.class_basename($e).').', 'unreachable');
         }

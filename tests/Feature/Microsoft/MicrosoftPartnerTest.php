@@ -215,6 +215,22 @@ class MicrosoftPartnerTest extends MicrosoftTestCase
         }
     }
 
+    public function test_a_throttled_graph_call_is_retried_after_retry_after_then_succeeds(): void
+    {
+        $this->fakeGraph([
+            'graph.microsoft.com/*' => Http::sequence()->push('', 429, ['Retry-After' => '0'])->push('', 503)->push(['value' => []], 200),
+        ]);
+
+        $this->assertIsArray(app(PartnerGraphClient::class)->listCustomers());
+        $graph = 0;
+        Http::assertSent(function (HttpRequest $r) use (&$graph) {
+            $graph += str_contains($r->url(), 'graph.microsoft.com') ? 1 : 0;
+
+            return true;
+        });
+        $this->assertSame(3, $graph);
+    }
+
     public function test_redirects_from_graph_are_not_followed(): void
     {
         $this->fakeGraph([
