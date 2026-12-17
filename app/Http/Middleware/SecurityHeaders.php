@@ -64,7 +64,9 @@ class SecurityHeaders
             "connect-src 'self'{$dev}",
             "object-src 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
+            // Chromium also applies form-action to the redirects that follow a submission, and "Log in with Microsoft"
+            // POSTs to our own route which then redirects to Microsoft, so that origin must be listed.
+            "form-action 'self' https://login.microsoftonline.com",
             "frame-ancestors 'self'",
         ];
 

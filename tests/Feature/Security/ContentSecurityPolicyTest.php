@@ -30,6 +30,15 @@ class ContentSecurityPolicyTest extends TestCase
         $this->assertStringContainsString("script-src-attr 'none'", $csp);
     }
 
+    public function test_form_action_allows_only_self_and_the_microsoft_sign_in_redirect(): void
+    {
+        [$r, $csp] = $this->csp();
+        $dir = collect(explode(';', $csp))->map(fn ($d) => trim($d))->first(fn ($d) => str_starts_with($d, 'form-action '));
+
+        // "Log in with Microsoft" posts to our route, which redirects to Microsoft; Chromium applies form-action to that redirect.
+        $this->assertSame("form-action 'self' https://login.microsoftonline.com", $dir);
+    }
+
     public function test_every_inline_script_in_a_rendered_page_uses_the_request_nonce_and_nonce_changes_per_request(): void
     {
         [$a, $cspA] = $this->csp();
