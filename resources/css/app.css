@@ -3180,3 +3180,7 @@ body.notif-lock { overflow: hidden; }
 .dd-rank li[role="button"]:hover, .dd-rank li.is-active { background: var(--dd-accent-soft); }
 .dd-rank li:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dd-widget__title { margin: 0 0 0.5rem; font-size: var(--dd-text-sm); font-weight: 650; }
+.dd-widget__kpi { display: flex; align-items: baseline; gap: 0.5rem; }
+.dd-widget__num { font-size: var(--dd-text-2xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.dd-widget__bars { display: block; width: 100%; max-width: 40rem; height: auto; }
