@@ -3184,3 +3184,16 @@ body.notif-lock { overflow: hidden; }
 .dd-widget__kpi { display: flex; align-items: baseline; gap: 0.5rem; }
 .dd-widget__num { font-size: var(--dd-text-2xl); font-weight: 700; font-variant-numeric: tabular-nums; }
 .dd-widget__bars { display: block; width: 100%; max-width: 40rem; height: auto; }
+/* Review fixes: legend buttons, wrapping controls, truncation, scrolling tables */
+.dd-emchart__legbtn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2rem; padding: 0.125rem 0.5rem; border-radius: var(--dd-radius-sm); cursor: pointer; }
+.dd-emchart__legbtn:hover { background: var(--dd-surface-muted); }
+.dd-emchart__legbtn:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 1px; }
+.dd-emchart__legbtn[aria-disabled="true"] { cursor: default; }
+[data-dd-series].is-off .dd-emchart__legbtn { opacity: 0.5; text-decoration: line-through; }
+[data-dd-series] { padding: 0; }
+[data-dd-series].is-off { opacity: 1; text-decoration: none; }
+.dd-emrange__opts { flex-wrap: wrap; }
+.dd-rank__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-widget { min-width: 0; overflow-x: auto; }
+.dd-emchart__day:focus-visible .dd-emchart__hit { stroke: var(--dd-focus); stroke-width: 2; }
+@media (max-width: 40rem) { .dd-emchart__tick { font-size: 11px; } }
